@@ -10,6 +10,7 @@ Atualizado em **29/11/2026, 01:28** (commit-base `f8c6a40`).
 | **Fase** | F4 fechada, **1.1.0 publicada**. Nenhuma fase aberta. |
 | **Em execução** | **acúmulo de usabilidade** — você usa e reporta, eu anoto; correções em lote quando o ritmo cair |
 | **Na fila do próximo lote** | `ac02ab3` dedupe ao adicionar · item 30 marcar a faixa tocando (Biblioteca + Ir para a faixa) · item 31 remover faixas repetidas |
+| **Gatilho do lote** | **22 itens acumulados** — o mesmo tamanho do lote anterior, que levou 1 h 46 — **ou antes, se você pedir** (hoje: **3 de 22**) |
 | **Esperando decisão sua** | nada bloqueando |
 | **Próxima fase** | **F4B — Conversão de formatos** (não iniciada) |
 
