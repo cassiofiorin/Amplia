@@ -43,7 +43,6 @@ bool Playlist::removeAt(std::size_t index) {
 
 void Playlist::clear() {
   items_.clear();
-  queue_.clear();
   current_ = kNone;
 }
 
@@ -88,12 +87,6 @@ std::size_t Playlist::removeMissingFiles() {
     const auto it = std::find(items_.begin(), items_.end(), currentPath);
     current_ = it == items_.end() ? kNone : static_cast<std::size_t>(it - items_.begin());
   }
-  queue_.erase(std::remove_if(queue_.begin(), queue_.end(),
-                              [this](const std::string& path) {
-                                return std::find(items_.begin(), items_.end(), path) ==
-                                       items_.end();
-                              }),
-               queue_.end());
   return removed;
 }
 
@@ -116,37 +109,6 @@ std::size_t Playlist::previousIndex() const {
   if (current_ == kNone) return items_.size() - 1;
   if (current_ == 0) return items_.size() - 1;
   return current_ - 1;
-}
-
-void Playlist::enqueue(std::size_t index) {
-  if (index < items_.size()) queue_.push_back(items_[index]);
-}
-
-std::size_t Playlist::queuePosition(std::size_t index) const {
-  if (index >= items_.size()) return 0;
-  for (std::size_t i = 0; i < queue_.size(); ++i) {
-    if (queue_[i] == items_[index]) return i + 1;
-  }
-  return 0;
-}
-
-std::string Playlist::dequeue() {
-  if (queue_.empty()) return {};
-  std::string front = std::move(queue_.front());
-  queue_.erase(queue_.begin());
-  return front;
-}
-
-bool Playlist::removeFromQueue(std::size_t index) {
-  if (index >= items_.size()) return false;
-  const std::string& path = items_[index];
-  for (auto it = queue_.begin(); it != queue_.end(); ++it) {
-    if (*it == path) {
-      queue_.erase(it);
-      return true;
-    }
-  }
-  return false;
 }
 
 bool Playlist::recentlyPlayed(std::size_t index) const {

@@ -3262,3 +3262,30 @@ mudanças, todas de superfície:
 - **Janela que não corta botão**: os botões do rodapé da Biblioteca recebem a própria largura
   preferida e a janela um mínimo que comporta o rodapé inteiro. Entre cortar o rótulo e não
   deixar encolher, a segunda opção é a que o usuário entende.
+
+## D-155 — Existe uma fila só, e o playback fala com ela (1.1.x)
+
+O código tinha **duas filas**: `MainWindow::pathQueue_` (painel "Na fila", persistido em
+`queue/items`, com origem e semente) e `wamp::Playlist::queue_`, resíduo de antes do painel.
+Nada jamais enfileirava na segunda, mas era ela que `updateNextUp()`, `playNext()` e o caminho
+gapless consultavam. Resultado: a fila aparecia e não tocava — o "próximo" seguia a playlist,
+e com a playlist vazia o botão não fazia nada (o early return era `playlist_->empty()`).
+
+A decisão é que **a fila é uma só**: a da janela. O `Playlist` perde a API de fila inteira
+(`enqueue`, `dequeue`, `queueFront`, `queueSize`, `queueEmpty`, `queuePosition`,
+`removeFromQueue`) e o membro `queue_`; o prefetch, o botão próximo, o fim de faixa e o gapless
+passam a consumir `pathQueue_` pela frente, atualizando o painel e a reposição da estação no
+mesmo lugar.
+
+Duas consequências de desenho:
+
+- **A fila vale sem faixa atual.** `updateNextUp()` consulta `pathQueue_` antes de exigir playlist
+  com faixa corrente, então "próximo" com a playlist vazia toca a primeira da fila em vez de
+  não fazer nada.
+- **Uma tecla, dois sentidos.** O item do menu da playlist alterna: "Enfileirar" quando a faixa
+  não está na fila, "Tirar da fila" quando está — o rótulo agora diz a verdade porque o estado
+  é lido da fila real.
+
+O que ficou provado no teste de execução: fila `a, b, c` com playlist `a, b, c` — "próximo"
+tocou a, b, c na ordem e o quarto toque voltou à playlist (painel em `Fila (0)`); e, deixando
+a faixa terminar, o avanço automático consumiu a fila na ordem, sem toque nenhum.

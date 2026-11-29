@@ -375,8 +375,9 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
           .artPath = [this] { return artPath_; },
           .hasNext =
               [this] {
+                if (!pathQueue_.empty()) return true;
                 if (!playlist_ || playlist_->empty()) return false;
-                if (!playlist_->queueEmpty()) return true;
+                if (!playlist_->hasCurrent()) return true;
                 return shuffle_ || !playlist_->isLast(playlist_->currentIndex());
               },
           .hasPrevious =
@@ -2560,19 +2561,14 @@ void MainWindow::playIndex(std::size_t index) {
 }
 
 void MainWindow::playNext() {
-  if (playlist_->empty()) return;
-  if (!nextUpPath_.empty()) {
-    const QString next = QString::fromStdString(nextUpPath_);
-    if (nextUpFromQueue_) {
-      playlist_->dequeue();
-      refreshQueue();
-      maybeReplenishStation();
-    }
-    if (!openPath(next)) {
-      // Faixa da fila/nova não abriu (arquivo ausente): segue adiante pela lista.
-      playIndex(nextTrackIndex());
-    }
-    return;
+  // A fila toca antes da playlist — e vale mesmo sem faixa atual (playlist vazia).
+  while (!pathQueue_.empty()) {
+    const QString next = QString::fromStdString(pathQueue_.front().path);
+    pathQueue_.erase(pathQueue_.begin());
+    refreshQueuePanel();
+    maybeReplenishStation();
+    if (openPath(next)) return;
+    // Arquivo ausente: tenta a próxima da fila antes de cair na playlist.
   }
   if (!shuffle_ && playlist_->hasCurrent() && playlist_->isLast(playlist_->currentIndex())) {
     statusBar()->showMessage(tr("Fim da playlist"), 3000);
@@ -2584,10 +2580,6 @@ void MainWindow::playNext() {
 void MainWindow::updateNextUp() {
   nextUpPath_.clear();
   nextUpFromQueue_ = false;
-  if (playlist_->empty() || !playlist_->hasCurrent()) {
-    engine_->setNextTrack(std::string());
-    return;
-  }
 
   // "Parar depois desta": sem prefetch, o fim chega pelo onEnded e paramos ali.
   if (stopAfterCurrent_) {
@@ -2601,11 +2593,17 @@ void MainWindow::updateNextUp() {
     return;
   }
 
-  const std::string queued = playlist_->queueFront();
-  if (!queued.empty()) {
-    nextUpPath_ = queued;
+  // A fila vem antes da playlist, e não depende de existir faixa atual: com a
+  // playlist vazia (ou parada) a próxima ainda é a primeira da fila.
+  if (!pathQueue_.empty()) {
+    nextUpPath_ = pathQueue_.front().path;
     nextUpFromQueue_ = true;
-    engine_->setNextTrack(queued);
+    engine_->setNextTrack(nextUpPath_);
+    return;
+  }
+
+  if (playlist_->empty() || !playlist_->hasCurrent()) {
+    engine_->setNextTrack(std::string());
     return;
   }
 
@@ -2620,9 +2618,10 @@ void MainWindow::updateNextUp() {
 
 void MainWindow::applyGaplessTrackChange(const QString& path) {
   const std::string native = path.toStdString();
-  if (nextUpFromQueue_ && playlist_->queueFront() == native) {
-    playlist_->dequeue();
-    refreshQueue();
+  if (nextUpFromQueue_ && !pathQueue_.empty() && pathQueue_.front().path == native) {
+    pathQueue_.erase(pathQueue_.begin());
+    refreshQueuePanel();
+    maybeReplenishStation();
   }
 
   std::size_t index = wamp::Playlist::kNone;
@@ -3379,6 +3378,8 @@ void MainWindow::onTrackEnded() {
   if (!pathQueue_.empty()) {
     const std::string next = pathQueue_.front().path;
     pathQueue_.erase(pathQueue_.begin());
+    nextUpFromQueue_ = false;
+    refreshQueuePanel();
     maybeReplenishStation();
     if (openPath(QString::fromStdString(next))) return;
   }
@@ -3396,8 +3397,10 @@ void MainWindow::onTrackEnded() {
   if (!nextUpPath_.empty()) {
     const QString next = QString::fromStdString(nextUpPath_);
     if (nextUpFromQueue_) {
-      playlist_->dequeue();
-      refreshQueue();
+      if (!pathQueue_.empty()) pathQueue_.erase(pathQueue_.begin());
+      nextUpFromQueue_ = false;
+      refreshQueuePanel();
+      maybeReplenishStation();
     }
     if (!openPath(next)) {
       // Faixa da fila/nova não abriu (arquivo ausente): segue adiante pela lista.
@@ -3410,9 +3413,19 @@ void MainWindow::onTrackEnded() {
 
 void MainWindow::toggleQueue(int row) {
   if (row < 0 || static_cast<std::size_t>(row) >= playlist_->size()) return;
-  if (QListWidgetItem* item = list_->item(row)) {
-    enqueuePaths({item->data(Qt::UserRole).toString()}, 0);
+  const std::string path = playlist_->at(static_cast<std::size_t>(row));
+  // Mesma tecla, dois sentidos: quem já está na fila sai dela.
+  for (auto it = pathQueue_.begin(); it != pathQueue_.end(); ++it) {
+    if (it->path == path) {
+      pathQueue_.erase(it);
+      refreshQueuePanel();
+      maybeReplenishStation();
+      updateNextUp();
+      statusBar()->showMessage(tr("Tirada da fila"), 2000);
+      return;
+    }
   }
+  enqueuePaths({QString::fromStdString(path)}, 0);
   updateNextUp();
 }
 
@@ -3423,7 +3436,9 @@ void MainWindow::showListMenu(const QPoint& globalPos) {
 
   QMenu menu(this);
   QAction* play = menu.addAction(tr("Reproduzir"));
-  const bool queued = playlist_->queuePosition(static_cast<std::size_t>(row)) > 0;
+  const std::string rowPath = playlist_->at(static_cast<std::size_t>(row));
+  const bool queued = std::any_of(pathQueue_.begin(), pathQueue_.end(),
+                                  [&rowPath](const QueueEntry& entry) { return entry.path == rowPath; });
   QAction* queue = menu.addAction(queued ? tr("Tirar da fila")
                                          : tr("Enfileirar (Alt+clique esquerdo)"));
   menu.addSeparator();

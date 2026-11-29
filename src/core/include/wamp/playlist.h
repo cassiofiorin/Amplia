@@ -48,19 +48,6 @@ class Playlist {
   std::size_t previousIndex() const;
   bool isLast(std::size_t index) const { return !items_.empty() && index + 1 >= items_.size(); }
 
-  /// Fila: toca antes de seguir a ordem da playlist.
-  void enqueue(std::size_t index);
-  std::string dequeue();
-  /// Primeiro da fila sem consumir ("" quando vazia) — usado para prefetch.
-  std::string queueFront() const { return queue_.empty() ? std::string() : queue_.front(); }
-  std::size_t queueSize() const { return queue_.size(); }
-  bool queueEmpty() const { return queue_.empty(); }
-
-  /// Posição na fila, começando em 1; 0 quando o item não está enfileirado.
-  std::size_t queuePosition(std::size_t index) const;
-  /// Tira da fila o primeiro item com o caminho do índice dado. false se não estava.
-  bool removeFromQueue(std::size_t index);
-
   /// Próxima faixa com sorteio: `level` 0 é sequencial e 1 sorteia por toda a lista.
   /// A janela de sorteio cresce com o nível — é o "shuffle morph rate" do Winamp.
   std::size_t shuffledNextIndex(double level);
@@ -88,7 +75,6 @@ class Playlist {
   bool recentlyPlayed(std::size_t index) const;
 
   std::vector<std::string> items_;
-  std::vector<std::string> queue_;
   std::size_t current_ = kNone;
 
   std::mt19937 rng_{std::random_device{}()};

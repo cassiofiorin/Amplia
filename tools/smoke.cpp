@@ -169,13 +169,8 @@ int main(int argc, char** argv) {
     check(pl.previousIndex() == 1, "anterior volta um");
     pl.setCurrent(0);
     check(pl.previousIndex() == 2, "anterior dá a volta no começo");
-    pl.enqueue(1);
-    pl.enqueue(2);
-    check(pl.queuePosition(1) == 1, "fila numera a partir de 1");
-    check(pl.queuePosition(2) == 2, "segundo enfileirado é posição 2");
-    check(pl.queuePosition(0) == 0, "faixa fora da fila não tem posição");
-    check(pl.dequeue() == "/tmp/b.mp3", "fila entrega a faixa enfileirada");
-    check(pl.queuePosition(2) == 1, "posição anda quando a fila anda");
+    // A fila saiu do Playlist: hoje é estado da janela (MainWindow::pathQueue_) e é
+    // exercitada em teste de execução, não aqui.
 
     check(pl.shuffledNextIndex(0.0) == 1, "sorteio nível 0 é sequencial");
     pl.setCurrent(1);
@@ -186,13 +181,6 @@ int main(int argc, char** argv) {
       pl.setCurrent(picked);
     }
     check(shuffleOk, "sorteio nível 1 evita a faixa atual");
-
-    wamp::Playlist queued;
-    queued.addAll({"/tmp/x.mp3", "/tmp/y.mp3"});
-    queued.enqueue(1);
-    check(queued.removeFromQueue(1), "remove faixa da fila");
-    check(queued.queueEmpty(), "fila fica vazia depois de remover");
-    pl.dequeue();
 
     // Ordem da lista: inverter, embaralhar e tirar o que sumiu do disco.
     {
