@@ -1,14 +1,15 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **29/11/2026, 01:20** (commit-base `ac02ab3`).
+Atualizado em **29/11/2026, 01:28** (commit-base `f8c6a40`).
 
 ## Onde estamos agora
 
 | | |
 |---|---|
 | **Fase** | F4 fechada, **1.1.0 publicada**. Nenhuma fase aberta. |
-| **Em execução** | nada — correção do "Adicionar à playlist" (duplicata) **segurada para a próxima build** |
+| **Em execução** | **acúmulo de usabilidade** — você usa e reporta, eu anoto; correções em lote quando o ritmo cair |
+| **Na fila do próximo lote** | `ac02ab3` dedupe ao adicionar · item 30 marcar a faixa tocando (Biblioteca + Ir para a faixa) · item 31 remover faixas repetidas |
 | **Esperando decisão sua** | nada bloqueando |
 | **Próxima fase** | **F4B — Conversão de formatos** (não iniciada) |
 
