@@ -1,20 +1,23 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **28/11/2026, 23:45** (commit-base `e99343b`).
+Atualizado em **29/11/2026, 01:20** (commit-base `ac02ab3`).
 
 ## Onde estamos agora
 
 | | |
 |---|---|
 | **Fase** | F4 fechada, **1.1.0 publicada**. Nenhuma fase aberta. |
-| **Em execução** | nada — aguardando sua rodada de uso da 1.1.0 |
+| **Em execução** | nada — correção do "Adicionar à playlist" (duplicata) **segurada para a próxima build** |
 | **Esperando decisão sua** | nada bloqueando |
 | **Próxima fase** | **F4B — Conversão de formatos** (não iniciada) |
 
 ## O que está publicado
 
-`v1.1.0` → https://github.com/cassiofiorin/Amplia/releases/tag/v1.1.0 (milestone #2 fechada, CI verde)
+`v1.1.1` → https://github.com/cassiofiorin/Amplia/releases/tag/v1.1.1 (milestone #3 fechada, CI verde) —
+correção crítica: a fila do painel passou a ser consumida pelo playback (D-155).
+**No `main`, ainda sem release:** `ac02ab3` — "Adicionar à playlist" não cria mais linha
+repetida (entra na próxima build, por decisão sua).
 
 Entregue desde a 1.0.0: autotag por texto (MusicBrainz), lote de 250 com fila persistida, revisão
 página por página com consenso, busca do disco inteiro (opt-in), diário com desfazer, escrita por
