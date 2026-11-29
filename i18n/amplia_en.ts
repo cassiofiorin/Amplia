@@ -754,6 +754,10 @@ Amplia — %2</translation>
         <translation>Stopped at the end of the track</translation>
     </message>
     <message>
+        <source>Tirada da fila</source>
+        <translation>Removed from the queue</translation>
+    </message>
+    <message>
         <source>RÁDIO</source>
         <translation>RADIO</translation>
     </message>
