@@ -1062,8 +1062,20 @@ The files stay on disk.</numerusform>
         <translation>Playlist metadata loaded</translation>
     </message>
     <message>
+        <source>A faixa já está na playlist</source>
+        <translation>The track is already in the playlist</translation>
+    </message>
+    <message>
+        <source>As %1 faixas já estão na playlist</source>
+        <translation>All %1 tracks are already in the playlist</translation>
+    </message>
+    <message>
         <source>%1 faixa(s) adicionada(s) ao fim da playlist</source>
         <translation>%1 track(s) added to the end of the playlist</translation>
+    </message>
+    <message>
+        <source>%1 faixa(s) adicionada(s); %2 já estavam na playlist</source>
+        <translation>%1 track(s) added; %2 already there</translation>
     </message>
     <message>
         <source>Relendo as tags da faixa…</source>

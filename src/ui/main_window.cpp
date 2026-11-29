@@ -91,6 +91,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -5654,14 +5655,40 @@ void MainWindow::onMetadata(const std::string& path, const wamp::TrackInfo& info
 
 void MainWindow::appendToPlaylist(const QStringList& paths) {
   if (playlist_ == nullptr || paths.isEmpty()) return;
+
+  // "Adicionar à playlist" é ação explícita: re-adicionar o que já está lá só cria
+  // linha repetida na tela (o mesmo caminho duas vezes não é uma faixa a mais).
   std::vector<std::string> items = playlist_->items();
-  for (const QString& path : paths) items.push_back(path.toStdString());
+  std::set<std::string> known(items.begin(), items.end());
+  int added = 0;
+  int skipped = 0;
+  for (const QString& path : paths) {
+    const std::string native = path.toStdString();
+    if (!known.insert(native).second) {
+      ++skipped;
+      continue;
+    }
+    items.push_back(native);
+    ++added;
+  }
+
+  if (added == 0) {
+    statusBar()->showMessage(skipped == 1
+                                 ? tr("A faixa já está na playlist")
+                                 : tr("As %1 faixas já estão na playlist").arg(skipped),
+                             4000);
+    return;
+  }
+
   playlist_->setItems(items, playlist_->currentIndex());
   rebuildPlaylist();
   updateNextUp();
   refresh();
   statusBar()->showMessage(
-      tr("%1 faixa(s) adicionada(s) ao fim da playlist").arg(paths.size()), 4000);
+      skipped == 0
+          ? tr("%1 faixa(s) adicionada(s) ao fim da playlist").arg(added)
+          : tr("%1 faixa(s) adicionada(s); %2 já estavam na playlist").arg(added).arg(skipped),
+      4000);
 }
 
 void MainWindow::refreshTags(const QStringList& paths) {
