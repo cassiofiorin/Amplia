@@ -387,7 +387,9 @@ QString styleSheet(const Theme& t) {
   s += "QLineEdit, QComboBox, QSpinBox { background: " % hex(t.controlBg) % "; color: " %
        hex(t.windowText) % "; border: 1px solid " % hex(t.border) %
        "; border-radius: 3px; padding: 3px 6px; min-height: 20px; }\n";
-  s += "QDialog QPushButton, QDialog QToolButton { min-height: 20px; padding: 3px 10px; }\n";
+  // A regra vale para todo botão, não só dentro de diálogo: o rodapé da Biblioteca e a barra
+  // de filtros são janela, e ficavam com altura diferente das caixas ao lado.
+  s += "QPushButton, QToolButton { min-height: 20px; padding: 3px 10px; }\n";
   s += "QComboBox QAbstractItemView { background: " % hex(t.controlBg) % "; color: " %
        hex(t.windowText) % "; selection-background-color: " % hex(t.controlCheckedBg) % "; }\n";
   s += "QSlider::groove:horizontal { height: 4px; background: " % hex(t.groove) %

@@ -38,6 +38,7 @@
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
+#include <QVector>
 
 #include <algorithm>
 
@@ -346,7 +347,12 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   search_->setPlaceholderText(tr("Buscar por título, artista ou álbum…"));
   search_->setClearButtonEnabled(true);
   auto* clear = new QPushButton(tr("Limpar busca"), right);
-  searchRow->addWidget(new QLabel(tr("Buscar:"), right));
+  // Rótulos numa coluna de largura única: sem isso cada caixa começa num x diferente e a
+  // barra inteira parece torta, mesmo com as margens certas.
+  QVector<QLabel*> captionLabels;
+  auto* searchLabel = new QLabel(tr("Buscar:"), right);
+  captionLabels.append(searchLabel);
+  searchRow->addWidget(searchLabel);
   searchRow->addWidget(search_, 1);
   searchRow->addWidget(clear);
 
@@ -366,12 +372,17 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   artistBox_ = makeBox(tr("Filtrar por artista"));
   albumBox_ = makeBox(tr("Filtrar por álbum"));
   genreBox_ = makeBox(tr("Filtrar por gênero"));
-  filterLayout->addWidget(new QLabel(tr("Artista:"), filterRow));
-  filterLayout->addWidget(artistBox_, 1);
-  filterLayout->addWidget(new QLabel(tr("Álbum:"), filterRow));
-  filterLayout->addWidget(albumBox_, 1);
-  filterLayout->addWidget(new QLabel(tr("Gênero:"), filterRow));
-  filterLayout->addWidget(genreBox_, 1);
+  const QVector<QString> captions{tr("Artista:"), tr("Álbum:"), tr("Gênero:")};
+  const QVector<QComboBox*> boxes{artistBox_, albumBox_, genreBox_};
+  for (int i = 0; i < captions.size(); ++i) {
+    auto* label = new QLabel(captions.at(i), filterRow);
+    captionLabels.append(label);
+    filterLayout->addWidget(label);
+    filterLayout->addWidget(boxes.at(i), 1);
+  }
+  int captionWidth = 0;
+  for (const QLabel* label : captionLabels) captionWidth = std::max(captionWidth, label->sizeHint().width());
+  for (QLabel* label : captionLabels) label->setFixedWidth(captionWidth);
   auto* clearFilters = new QPushButton(tr("Limpar filtros"), filterRow);
   filterLayout->addWidget(clearFilters);
   for (QComboBox* box : {artistBox_, albumBox_, genreBox_}) {
