@@ -451,6 +451,7 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   blendRow->addWidget(blendHistoryLabel);
   stationProgress_ = new QLabel(stationPanel_);
   stationProgress_->setObjectName(QStringLiteral("hint"));
+  stationProgress_->setWordWrap(true);
   stationRulesToggle_ = new QToolButton(stationPanel_);
   stationRulesToggle_->setText(tr("Como a rádio aprende"));
   stationRulesToggle_->setCheckable(true);
@@ -547,6 +548,7 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
 
   humorProgress_ = new QLabel(humorPanel_);
   humorProgress_->setObjectName(QStringLiteral("hint"));
+  humorProgress_->setWordWrap(true);
   humorRulesToggle_ = new QToolButton(humorPanel_);
   humorRulesToggle_->setText(tr("Como a rádio aprende"));
   humorRulesToggle_->setCheckable(true);
@@ -848,9 +850,16 @@ QString LibraryWindow::albumFilter() const { return currentFilterText(albumBox_)
 QString LibraryWindow::genreFilter() const { return currentFilterText(genreBox_); }
 
 void LibraryWindow::setAnalysisProgress(int measured, int total) {
+  // Três perguntas na mesma frase: o quê, por quanto tempo e para quê. Sem a terceira,
+  // o número só informa; com ela, explica por que vale escutar.
   const QString text =
       total <= 0 ? QString()
-                 : tr("%1 de %2 faixas medidas — a análise acontece ao tocar").arg(measured).arg(total);
+                 : tr("%1 de %2 faixas com BPM e tom medidos. Medimos os primeiros 12 segundos de "
+                      "cada faixa que toca; o resultado fica no banco do Amplia e não altera as "
+                      "tags.\nEssas medições melhoram as sugestões da Rádio local e as listas da "
+                      "guia Humor.")
+                       .arg(measured)
+                       .arg(total);
   if (stationProgress_ != nullptr) stationProgress_->setText(text);
   if (humorProgress_ != nullptr) humorProgress_->setText(text);
 }
