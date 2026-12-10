@@ -694,6 +694,9 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
             }
             if (stationPanel_ != nullptr) stationPanel_->setVisible(stationActive_);
             if (humorPanel_ != nullptr) humorPanel_->setVisible(humorActive_);
+            // Clicar num cabeçalho é inspeção: serve para olhar a lista por dentro, não para
+            // mudar a ordem do nó. Trocar de visão volta a ordem para a chave escondida.
+            table_->sortByColumn(10, Qt::AscendingOrder);
             updateButtons();
             if (humorActive_) {
               // O nó do humor refaz a prévia pela MainWindow (o léxico e a mistura são dela).
@@ -932,7 +935,14 @@ void LibraryWindow::setRows(const std::vector<wamp::LibraryEntry>& rows) {
     if (!duration.isEmpty()) {
       table_->item(row, 4)->setData(Qt::UserRole, static_cast<qlonglong>(entry.info.durationMs));
     }
-    table_->setItem(row, 10, new QTableWidgetItem(orderKey(entry)));
+    // Na Biblioteca a coluna escondida é a chave Ano/Álbum/Faixa. Nas prévias de estação e
+    // humor a ordem é a da fila: a chave vira a posição, senão a lista se agrupa por álbum e
+    // passa a impressão de estação concentrada num artista só.
+    const bool queueOrder = stationActive_ || humorActive_;
+    table_->setItem(row, 10,
+                    new QTableWidgetItem(queueOrder
+                                             ? QString::number(row).rightJustified(4, QLatin1Char('0'))
+                                             : orderKey(entry)));
     // O motivo vem como chave de eixo; a tradução é daqui (o banco não sabe idioma).
     if (!entry.reason.empty()) {
       QString why;
