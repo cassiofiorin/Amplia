@@ -1726,12 +1726,44 @@ The files stay on disk.</numerusform>
         <translation>Finished: %1 measured, %2 not measured, %3 with errors.</translation>
     </message>
     <message>
+        <source>Parado às %1</source>
+        <translation>Stopped at %1</translation>
+    </message>
+    <message>
+        <source>Terminou às %1</source>
+        <translation>Finished at %1</translation>
+    </message>
+    <message>
+        <source>Previsão: calculando…</source>
+        <translation>Estimate: calculating…</translation>
+    </message>
+    <message>
+        <source>Previsão: %1 · termina por volta das %2</source>
+        <translation>Estimate: %1 · finishes around %2</translation>
+    </message>
+    <message>
         <source>Não medidas: faixa curta demais, introdução falada ou sem definição suficiente para BPM e tom.</source>
         <translation>Not measured: track too short, spoken intro, or not enough definition for BPM and key.</translation>
     </message>
     <message>
         <source>A avaliação lê 20 segundos de cada faixa direto do arquivo, sem tocar nenhum som, sem scrobbling e sem mexer na playlist. O resultado fica no banco do Amplia e é o que alimenta o BPM e o tom da Rádio local e do Humor.</source>
         <translation>The evaluation reads 20 seconds of each track straight from the file, without playing any sound, without scrobbling and without touching the playlist. The result stays in Amplia&apos;s database and is what feeds the BPM and key of Local radio and Mood.</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 h</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
     </message>
     <message>
         <source>%1 faixa(s) para avaliar.</source>

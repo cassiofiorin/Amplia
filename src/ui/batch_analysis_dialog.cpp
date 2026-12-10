@@ -19,6 +19,25 @@
 
 namespace wamp::ui {
 
+namespace {
+
+/// Duração curta e legível para a previsão: "45 segundos", "12 minutos", "1 hora e 5 minutos".
+QString estimateText(int seconds) {
+  if (seconds < 60) return QCoreApplication::translate("wamp::ui::BatchAnalysisDialog", "%1 s").arg(seconds);
+  const int minutes = (seconds + 30) / 60;
+  if (minutes < 60) {
+    return QCoreApplication::translate("wamp::ui::BatchAnalysisDialog", "%1 min").arg(minutes);
+  }
+  const int hours = minutes / 60;
+  const int rest = minutes % 60;
+  return rest == 0 ? QCoreApplication::translate("wamp::ui::BatchAnalysisDialog", "%1 h").arg(hours)
+                   : QCoreApplication::translate("wamp::ui::BatchAnalysisDialog", "%1 h %2 min")
+                         .arg(hours)
+                         .arg(rest);
+}
+
+}  // namespace
+
 BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
     : QDialog(parent), cache_(cache) {
   setWindowTitle(tr("Avaliação rápida da biblioteca"));
@@ -55,6 +74,12 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
   counters_ = new QLabel(this);
   counters_->setEnabled(false);
   layout->addWidget(counters_);
+
+  // Previsão de término: sai da taxa medida nesta rodada, então aparece depois das
+  // primeiras faixas (antes disso o número seria chute) e some quando a passada para.
+  eta_ = new QLabel(this);
+  eta_->setEnabled(false);
+  layout->addWidget(eta_);
 
   auto* buttons = new QHBoxLayout();
   startButton_ = new QPushButton(tr("Começar"), this);
@@ -94,6 +119,9 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
       status_->setText(tr("Terminou: %1 medida(s), %2 não medida(s), %3 com erro.")
                            .arg(measured).arg(skipped).arg(failed));
     }
+    // A previsão vira registro do que aconteceu: hora em que a passada acabou.
+    eta_->setText(stopped_ ? tr("Parado às %1").arg(QTime::currentTime().toString(QStringLiteral("HH:mm")))
+                           : tr("Terminou às %1").arg(QTime::currentTime().toString(QStringLiteral("HH:mm"))));
     startButton_->setEnabled(true);
     stopButton_->setEnabled(false);
     stopped_ = false;
@@ -143,6 +171,27 @@ void BatchAnalysisDialog::start() {
   run_->start(plan, first);
 }
 
+void BatchAnalysisDialog::updateEstimate() {
+  if (run_ == nullptr || !run_->running()) {
+    eta_->clear();
+    return;
+  }
+  const int done = run_->measured() + run_->skipped() + run_->failed();
+  const int total = run_->total();
+  const double seconds = rate_.elapsed() / 1000.0;
+  // Poucas faixas ainda dão taxa instável; abaixo de dez a previsão é chute.
+  if (done < 10 || total <= done || seconds <= 0.0) {
+    eta_->setText(tr("Previsão: calculando…"));
+    return;
+  }
+  const double perTrack = seconds / done;
+  const int remaining = static_cast<int>(perTrack * (total - done));
+  const QTime finish = QTime::currentTime().addSecs(remaining);
+  eta_->setText(tr("Previsão: %1 · termina por volta das %2")
+                    .arg(estimateText(remaining))
+                    .arg(finish.toString(QStringLiteral("HH:mm"))));
+}
+
 void BatchAnalysisDialog::stop() {
   stopped_ = true;
   if (run_ != nullptr) run_->stop();
@@ -168,6 +217,10 @@ void BatchAnalysisDialog::updateCounters(const QString& path, int measured, int 
                                                                        run_->failed()
                                                                    : 0)
                          .arg(run_->total()));
+  updateEstimate();
+
+  // A previsão só vale enquanto a passada anda: parada, o número mentiria.
+  eta_->setVisible(true);
 }
 
 }  // namespace wamp::ui

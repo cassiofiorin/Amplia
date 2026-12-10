@@ -3,6 +3,7 @@
 
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QTime>
 #include <QString>
 
 class QCheckBox;
@@ -36,6 +37,7 @@ class BatchAnalysisDialog final : public QDialog {
   void finished();
 
  private:
+  void updateEstimate();
   void updateCounters(const QString& path, int measured, int skipped, int failed);
 
   wamp::TagCache* cache_ = nullptr;
@@ -46,6 +48,7 @@ class BatchAnalysisDialog final : public QDialog {
   QLabel* intro_ = nullptr;
   QLabel* status_ = nullptr;
   QLabel* counters_ = nullptr;
+  QLabel* eta_ = nullptr;
   QProgressBar* progress_ = nullptr;
   QPushButton* startButton_ = nullptr;
   QPushButton* stopButton_ = nullptr;
