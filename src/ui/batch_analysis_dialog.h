@@ -19,7 +19,7 @@ namespace wamp::ui {
 
 class BatchAnalysis;
 
-/// Janela da avaliação rápida: escolhe o modo, mostra progresso e permite parar.
+/// Janela da avaliação rápida: mostra progresso, previsão de término e permite parar.
 class BatchAnalysisDialog final : public QDialog {
   Q_OBJECT
  public:
@@ -34,7 +34,10 @@ class BatchAnalysisDialog final : public QDialog {
   void stop();
 
  signals:
-  void finished();
+  /// A passada começou: a Biblioteca troca o número por um placeholder.
+  void started();
+  /// A passada parou (fim ou Parar), com os totais da rodada.
+  void finished(int measured, int skipped, int failed);
 
  private:
   void updateEstimate();

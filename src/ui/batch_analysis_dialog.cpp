@@ -2,6 +2,8 @@
 #include "batch_analysis_dialog.h"
 
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QTime>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -125,7 +127,7 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
     startButton_->setEnabled(true);
     stopButton_->setEnabled(false);
     stopped_ = false;
-    emit finished();
+    emit finished(measured, skipped, failed);
   });
 
   setPendingCount(cache_ ? static_cast<int>(cache_->tracksToAnalyze(0, false, 40, nullptr).size())
