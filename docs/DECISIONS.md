@@ -3289,3 +3289,30 @@ Duas consequências de desenho:
 O que ficou provado no teste de execução: fila `a, b, c` com playlist `a, b, c` — "próximo"
 tocou a, b, c na ordem e o quarto toque voltou à playlist (painel em `Fila (0)`); e, deixando
 a faixa terminar, o avanço automático consumiu a fila na ordem, sem toque nenhum.
+
+## D-156 — A avaliação rápida mede fora do player, e tem dois modos
+
+**Contexto.** A análise local só acontece ao tocar (D-116), então uma biblioteca de 7.651
+faixas com 1.470 horas acumulava 47 medições — e Rádio local e Humor dependem delas.
+
+**Decisão.** Existe uma avaliação em lote que **decodifica o arquivo fora do player** e
+empurra o PCM no mesmo `TrackAnalyzer` da reprodução: nada toca, nada é mutado, o scrobbler
+não é acionado e a playlist não muda. Cada faixa é lida em até três janelas (15%, 40% e 65%
+da duração), com 20 s cada, e fica a de maior confiança — mais que o piso (40) grava, e a
+partir da meta (60) para de tentar.
+
+**Por que 20 s e não 12.** O analisador exige 1024 hops de histórico (~10,9 s) antes da
+primeira janela e só publica confiança com 2 janelas: com 12 s a medição saía válida e com
+`bpm = 0, confiança = 0`. Com 20 s sobram ~19 janelas, e a mesma pasta passou a medir entre
+42 e 91 de confiança.
+
+**Modos.** "Segundo plano" usa 1 thread e roda enquanto o computador é usado; "focado" usa
+`n-2` threads. A diferença é só o tamanho do pool — o resto do caminho é idêntico.
+
+**Segurança.** A passada grava em lotes e para sozinha depois de 20 falhas sem nenhuma
+medição (foi o que faltou na primeira tentativa, que varreu a biblioteca falhando). A origem
+vai no banco (`analysis_source`) e o deslocamento também, o que responde "medido onde" na
+Alt+3.
+
+**Consequência.** O banco sobe para a versão 4 e o BPM/tom passa a ter duas procedências
+declaradas; a reprodução continua medindo como sempre, e as duas se completam.

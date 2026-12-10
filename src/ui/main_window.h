@@ -45,6 +45,7 @@ class QVBoxLayout;
 
 
 namespace wamp::ui {
+class BatchAnalysisDialog;
 class CoverCache;
 class DisplayPanel;
 class EqualizerDialog;
@@ -189,6 +190,7 @@ class MainWindow final : public QMainWindow {
   void buildTray();
   void updateTray();
   Q_INVOKABLE void openPreferences();
+  Q_INVOKABLE void openBatchAnalysis();
   /// Janela do equalizador (Alt+G): a mudança vale na hora, o áudio não para.
   void openEqualizer();
   void applyEqualizer();
@@ -501,6 +503,7 @@ class MainWindow final : public QMainWindow {
   QAction* customThemeAction_ = nullptr;
   QVector<wamp::ui::Theme> savedThemes_;
   ThemeDialog* themeDialog_ = nullptr;
+  wamp::ui::BatchAnalysisDialog* analysisDialog_ = nullptr;
   wamp::ui::Theme themeBeforeEditor_;
   QAction* repeatAction_ = nullptr;
   QAction* visualAction_ = nullptr;

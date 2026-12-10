@@ -293,13 +293,22 @@ QString FileInfoDialog::formatKey(int keyPitchClass, int keyMajor) const {
 }
 
 void FileInfoDialog::setAnalysis(bool valid, int bpm, int keyPitchClass, int keyMajor,
-                                 int confidence, double seconds) {
+                                 int confidence, double seconds, qint64 offsetMs) {
   const bool hasBpm = valid && bpm > 0;
   const QString bpmText = hasBpm ? QString::number(bpm) : QStringLiteral("—");
   // "31%, 12 s" diz mais que "31%": a confiança depende de quanto áudio foi lido, e uma
   // faixa com introdução falada mede pouco antes de a música começar.
   QString detail = tr("BPM percebido: %1").arg(bpmText);
-  if (confidence > 0 && seconds >= 1.0) {
+  if (confidence > 0 && seconds >= 1.0 && offsetMs > 0) {
+    // A avaliação rápida sabe de onde leu: "medidos em 0:43–0:55" é a diferença entre uma
+    // medição confiável e uma que pegou só a introdução.
+    detail = tr("BPM percebido: %1 (confiança %2%, %3 s medidos em %4–%5)")
+                 .arg(bpmText)
+                 .arg(confidence)
+                 .arg(QString::number(static_cast<int>(seconds)))
+                 .arg(formatDuration(offsetMs))
+                 .arg(formatDuration(offsetMs + static_cast<std::int64_t>(seconds * 1000.0)));
+  } else if (confidence > 0 && seconds >= 1.0) {
     detail = tr("BPM percebido: %1 (confiança %2%, %3 s de áudio)")
                  .arg(bpmText)
                  .arg(confidence)

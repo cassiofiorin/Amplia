@@ -78,7 +78,7 @@ namespace {
 /// Versão do esquema desta biblioteca. Subir de versão = acrescentar um passo em
 /// `ensureSchema` que leve um banco antigo até aqui, sem perder linha nenhuma.
 /// 1 = tudo o que existia até a 0.9.6 (tracks + raízes + fila + ignorados + presets).
-constexpr int kSchemaVersion = 3;
+constexpr int kSchemaVersion = 4;
 
 int readUserVersion(sqlite3* db) {
   int version = 0;
@@ -165,6 +165,11 @@ bool TagCache::ensureSchema(std::string* error) {
       // Versão 3 (item 36): quanto áudio a medição de BPM/tom usou. O Alt+3 mostra junto
       // da confiança — "31%, 12 s" diz mais que "31%" sozinho.
       "ALTER TABLE tracks ADD COLUMN analysis_seconds REAL NOT NULL DEFAULT 0;",
+      // Versão 4 (F4C): de onde veio a medição e onde ela começou. A avaliação rápida
+      // mede um trecho escolhido, não o começo da faixa; sem o deslocamento o Alt+3 não
+      // consegue dizer "medido em 0:43–0:55" e as duas origens ficariam indistintas.
+      "ALTER TABLE tracks ADD COLUMN analysis_offset_ms INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE tracks ADD COLUMN analysis_source TEXT NOT NULL DEFAULT '';",
   };
   for (const char* alter : columns) {
     sqlite3_exec(db_, alter, nullptr, nullptr, nullptr);  // erro = coluna já existe
@@ -501,21 +506,100 @@ bool TagCache::addRoot(const std::string& path, std::string* error) {
   return true;
 }
 
-void TagCache::saveAnalysis(const std::string& path, float bpm, int keyPc, int keyMajor,
-                            int confidence, double seconds) {
-  if (db_ == nullptr || path.empty()) return;
+void TagCache::saveAnalysis(const AnalysisWrite& write) {
+  if (db_ == nullptr || write.path.empty()) return;
   sqlite3_stmt* statement = nullptr;
-  const char* sql = "UPDATE tracks SET bpm = ?2, key_pc = ?3, key_major = ?4, "
-                    "bpm_confidence = ?5, analysis_seconds = ?6, analyzed = 1 WHERE path = ?1;";
+  const char* sql =
+      "UPDATE tracks SET bpm = ?2, key_pc = ?3, key_major = ?4, bpm_confidence = ?5,"
+      " analysis_seconds = ?6, analysis_offset_ms = ?7, analysis_source = ?8, analyzed = 1"
+      " WHERE path = ?1;";
   if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) return;
-  bindText(statement, 1, path);
-  sqlite3_bind_double(statement, 2, static_cast<double>(bpm));
-  sqlite3_bind_int(statement, 3, keyPc);
-  sqlite3_bind_int(statement, 4, keyMajor);
-  sqlite3_bind_int(statement, 5, std::clamp(confidence, 0, 100));
-  sqlite3_bind_double(statement, 6, seconds);
+  bindText(statement, 1, write.path);
+  sqlite3_bind_double(statement, 2, static_cast<double>(write.bpm));
+  sqlite3_bind_int(statement, 3, write.keyPc);
+  sqlite3_bind_int(statement, 4, write.keyMajor);
+  sqlite3_bind_int(statement, 5, std::clamp(write.confidence, 0, 100));
+  sqlite3_bind_double(statement, 6, write.seconds);
+  sqlite3_bind_int64(statement, 7, write.offsetMs);
+  bindText(statement, 8, write.source == AnalysisSource::Batch ? "batch" : "playback");
   sqlite3_step(statement);
   sqlite3_finalize(statement);
+}
+
+void TagCache::saveAnalysis(const std::string& path, float bpm, int keyPc, int keyMajor,
+                            int confidence, double seconds) {
+  AnalysisWrite write;
+  write.path = path;
+  write.bpm = bpm;
+  write.keyPc = keyPc;
+  write.keyMajor = keyMajor;
+  write.confidence = confidence;
+  write.seconds = seconds;
+  write.source = AnalysisSource::Playback;
+  saveAnalysis(write);
+}
+
+bool TagCache::analysisInfo(const std::string& path, AnalysisInfo* info) const {
+  if (db_ == nullptr || path.empty() || info == nullptr) return false;
+  sqlite3_stmt* statement = nullptr;
+  const char* sql =
+      "SELECT analyzed, bpm, key_pc, key_major, bpm_confidence,"
+      " coalesce(analysis_seconds, 0), coalesce(analysis_offset_ms, 0),"
+      " coalesce(analysis_source, '') FROM tracks WHERE path = ?1;";
+  if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) return false;
+  bindText(statement, 1, path);
+  bool found = false;
+  if (sqlite3_step(statement) == SQLITE_ROW) {
+    info->analyzed = sqlite3_column_int(statement, 0) != 0;
+    info->bpm = static_cast<float>(sqlite3_column_double(statement, 1));
+    info->keyPc = sqlite3_column_int(statement, 2);
+    info->keyMajor = sqlite3_column_int(statement, 3);
+    info->confidence = sqlite3_column_int(statement, 4);
+    info->seconds = sqlite3_column_double(statement, 5);
+    info->offsetMs = sqlite3_column_int64(statement, 6);
+    const unsigned char* source = sqlite3_column_text(statement, 7);
+    info->source = (source != nullptr && std::string(reinterpret_cast<const char*>(source)) == "batch")
+                       ? AnalysisSource::Batch
+                       : AnalysisSource::Playback;
+    found = true;
+  }
+  sqlite3_finalize(statement);
+  return found;
+}
+
+std::vector<std::string> TagCache::tracksToAnalyze(int limit, bool includeLowConfidence,
+                                                   int lowConfidence, std::string* error) {
+  std::vector<std::string> paths;
+  if (db_ == nullptr) {
+    if (error != nullptr) *error = "banco fechado";
+    return paths;
+  }
+  // "Nunca medida" inclui a faixa que ficou pendente por parecer fala: analisada = 0 ou
+  // BPM vazio. Re-medir as de confiança baixa é opção explícita porque alonga a passada.
+  std::string sql = "SELECT path FROM tracks WHERE (coalesce(analyzed, 0) = 0 OR coalesce(bpm, 0) <= 0)";
+  if (includeLowConfidence) {
+    sql += " OR (analyzed = 1 AND coalesce(bpm_confidence, 0) < ?1)";
+  }
+  sql += " ORDER BY path COLLATE NOCASE";
+  // Cada placeholder tem o número que a consulta montada usa de fato: com LIMIT ?2 fixo e
+  // a re-medição desligada (?1 ausente), o SQLite recebia LIMIT nulo e devolvia a
+  // biblioteca inteira — foi o que fez a primeira passada varrer 7.604 faixas.
+  const int next = includeLowConfidence ? 2 : 1;
+  if (limit > 0) sql += " LIMIT ?" + std::to_string(next);
+  sqlite3_stmt* statement = nullptr;
+  if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &statement, nullptr) != SQLITE_OK) {
+    if (error != nullptr) *error = "falha ao preparar a consulta da avaliação";
+    return paths;
+  }
+  int index = 1;
+  if (includeLowConfidence) sqlite3_bind_int(statement, index++, std::clamp(lowConfidence, 0, 100));
+  if (limit > 0) sqlite3_bind_int(statement, index, limit);
+  while (sqlite3_step(statement) == SQLITE_ROW) {
+    const unsigned char* text = sqlite3_column_text(statement, 0);
+    if (text != nullptr) paths.emplace_back(reinterpret_cast<const char*>(text));
+  }
+  sqlite3_finalize(statement);
+  return paths;
 }
 
 bool TagCache::analysisFor(const std::string& path, float* bpm, int* keyPc, int* keyMajor,

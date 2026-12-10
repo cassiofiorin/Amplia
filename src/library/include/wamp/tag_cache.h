@@ -83,10 +83,46 @@ class TagCache final {
   bool clearLibrary(std::string* error);
   std::vector<std::string> ignoredPaths(std::string* error);
 
+  /// De onde veio a medição: ao tocar (fluxo do player) ou na avaliação rápida.
+  enum class AnalysisSource { Playback, Batch };
+
+  /// Uma medição de BPM/tom pronta para gravar. `seconds` é quanto áudio foi lido e
+  /// `offsetMs` de onde a leitura começou — juntos respondem "medido em 0:43–0:55".
+  struct AnalysisWrite {
+    std::string path;
+    float bpm = 0.0f;
+    int keyPc = -1;
+    int keyMajor = 0;
+    int confidence = 0;
+    double seconds = 0.0;
+    std::int64_t offsetMs = 0;
+    AnalysisSource source = AnalysisSource::Playback;
+  };
+
   /// Guarda BPM/tonalidade de uma faixa e marca como analisada.
-  /// `seconds` é quanto áudio foi lido para chegar ao resultado (12 s por janela).
+  void saveAnalysis(const AnalysisWrite& write);
+  /// Atalho da reprodução: mesma coisa, sem deslocamento e com origem "ao tocar".
   void saveAnalysis(const std::string& path, float bpm, int keyPc, int keyMajor,
                     int confidence, double seconds = 0.0);
+
+  /// Tudo o que o Alt+3 precisa saber sobre a análise de um caminho.
+  struct AnalysisInfo {
+    bool analyzed = false;
+    float bpm = 0.0f;
+    int keyPc = -1;
+    int keyMajor = 0;
+    int confidence = 0;
+    double seconds = 0.0;
+    std::int64_t offsetMs = 0;
+    AnalysisSource source = AnalysisSource::Playback;
+  };
+  /// Devolve `false` quando o caminho não está no banco.
+  bool analysisInfo(const std::string& path, AnalysisInfo* info) const;
+
+  /// Faixas a medir na avaliação rápida: as nunca medidas e, se pedido, as de confiança
+  /// baixa. Ordem estável (caminho) para a passada ser reproduzível.
+  std::vector<std::string> tracksToAnalyze(int limit, bool includeLowConfidence,
+                                           int lowConfidence, std::string* error);
   struct AnalysisStats {
     int totalTracks = 0;  ///< faixas na biblioteca
     int tracks = 0;       ///< quantas já foram analisadas

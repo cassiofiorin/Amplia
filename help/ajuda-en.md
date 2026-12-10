@@ -56,6 +56,12 @@ playing.
 - **Footer**: Play, Enqueue and (in radio mode) Play station. `Alt+click` a row enqueues
   instead of playing; double click plays.
 
+- **Evaluate BPM and key**: `Options ▸ Evaluate BPM and key of the library…` measures what
+  has never been measured, without playing any sound: it reads 20 seconds of each file,
+  stores the result and stops. **Background mode** uses one thread and can run while you
+  keep using the player; **focused mode** uses `n-2` threads to finish sooner. The result
+  feeds Local radio and Mood, and never touches the tags.
+
 ### Humor (mood)
 
 The **Humor** node is a two-axis plane: **Agitation** (slow ↔ fast, driven by BPM) and

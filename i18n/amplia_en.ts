@@ -368,6 +368,10 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
         <translation>Appearance…</translation>
     </message>
     <message>
+        <source>Avaliar BPM e tom da biblioteca…</source>
+        <translation>Evaluate BPM and key of the library…</translation>
+    </message>
+    <message>
         <source>Preferências…</source>
         <translation>Preferences…</translation>
     </message>
@@ -1282,7 +1286,7 @@ The files stay on disk.</numerusform>
     </message>
     <message>
         <source>A medição lê a faixa que está tocando, em janelas de 12 s, e guarda o melhor resultado. Faixa que começa com fala, vinheta ou silêncio precisa de mais tentativas: o BPM e o tom só valem para quem parece música. Nada é gravado nas tags — o resultado fica no banco do Amplia.</source>
-        <translation>The measurement reads the playing track in 12 s windows and keeps the best result. A track that opens with speech, a jingle or silence needs more attempts: BPM and key only hold for what sounds like music. Nothing is written to the tags — the result stays in Amplia's database.</translation>
+        <translation>The measurement reads the playing track in 12 s windows and keeps the best result. A track that opens with speech, a jingle or silence needs more attempts: BPM and key only hold for what sounds like music. Nothing is written to the tags — the result stays in Amplia&apos;s database.</translation>
     </message>
     <message>
         <source>Análise</source>
@@ -1673,6 +1677,85 @@ The files stay on disk.</numerusform>
     <message>
         <source>Fechar</source>
         <translation>Close</translation>
+    </message>
+</context>
+<context>
+    <name>wamp::ui::BatchAnalysisDialog</name>
+    <message>
+        <source>Avaliação rápida da biblioteca</source>
+        <translation>Quick library evaluation</translation>
+    </message>
+    <message>
+        <source>Modo segundo plano — 1 thread, pode usar o computador enquanto roda</source>
+        <translation>Background mode — 1 thread, you can keep using the computer while it runs</translation>
+    </message>
+    <message>
+        <source>Modo focado — %1 threads, deixa 2 núcleos livres para o resto</source>
+        <translation>Focused mode — %1 threads, leaves 2 cores free for everything else</translation>
+    </message>
+    <message>
+        <source>Re-medir também as faixas com confiança baixa</source>
+        <translation>Also re-measure tracks with low confidence</translation>
+    </message>
+    <message>
+        <source>Sem esta opção a passada olha só o que nunca foi medido; com ela, repete as que ficaram abaixo do piso de confiança.</source>
+        <translation>Without this option the pass only looks at what was never measured; with it, it repeats the ones that fell below the confidence floor.</translation>
+    </message>
+    <message>
+        <source>Nada em execução.</source>
+        <translation>Nothing running.</translation>
+    </message>
+    <message>
+        <source>Começar</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Parar</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Fechar</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Nenhuma faixa pôde ser medida (%1 erro(s)); nada foi alterado.</source>
+        <translation>No track could be measured (%1 error(s)); nothing was changed.</translation>
+    </message>
+    <message>
+        <source>Nada passou do piso de confiança (%1 tentativa(s)); nada foi alterado.</source>
+        <translation>Nothing passed the confidence floor (%1 attempt(s)); nothing was changed.</translation>
+    </message>
+    <message>
+        <source>Terminou: %1 medida(s), %2 sem música, %3 com erro.</source>
+        <translation>Finished: %1 measured, %2 without music, %3 with errors.</translation>
+    </message>
+    <message>
+        <source>A avaliação lê 20 segundos de cada faixa direto do arquivo, sem tocar nenhum som, sem scrobbling e sem mexer na playlist. O resultado fica no banco do Amplia e é o que alimenta o BPM e o tom da Rádio local e do Humor.</source>
+        <translation>The evaluation reads 20 seconds of each track straight from the file, without playing any sound, without scrobbling and without touching the playlist. The result stays in Amplia&apos;s database and is what feeds the BPM and key of Local radio and Mood.</translation>
+    </message>
+    <message>
+        <source>%1 faixa(s) para avaliar.</source>
+        <translation>%1 track(s) to evaluate.</translation>
+    </message>
+    <message>
+        <source>Toda a biblioteca já foi medida.</source>
+        <translation>The whole library has been measured already.</translation>
+    </message>
+    <message>
+        <source>Preparando a lista…</source>
+        <translation>Preparing the list…</translation>
+    </message>
+    <message>
+        <source>Parando depois da faixa atual…</source>
+        <translation>Stopping after the current track…</translation>
+    </message>
+    <message>
+        <source>%1 medida(s) · %2 sem música · %3 com erro · agora: %4</source>
+        <translation>%1 measured · %2 without music · %3 with errors · now: %4</translation>
+    </message>
+    <message>
+        <source>Avaliando %1 de %2…</source>
+        <translation>Evaluating %1 of %2…</translation>
     </message>
 </context>
 <context>
@@ -2194,6 +2277,10 @@ The files stay on disk.</numerusform>
         <translation>minor</translation>
     </message>
     <message>
+        <source>BPM percebido: %1 (confiança %2%, %3 s medidos em %4–%5)</source>
+        <translation>Perceived BPM: %1 (confidence %2%, %3 s measured at %4–%5)</translation>
+    </message>
+    <message>
         <source>BPM percebido: %1 (confiança %2%, %3 s de áudio)</source>
         <translation>Perceived BPM: %1 (confidence %2%, %3 s of audio)</translation>
     </message>
@@ -2654,7 +2741,7 @@ Album gain: %2</translation>
     <message>
         <source>%1 de %2 faixas com BPM e tom medidos. Medimos os primeiros 12 segundos de cada faixa que toca; o resultado fica no banco do Amplia e não altera as tags.
 Essas medições melhoram as sugestões da Rádio local e as listas da guia Humor.</source>
-        <translation>%1 of %2 tracks with BPM and key measured. We measure the first 12 seconds of every track that plays; the result stays in Amplia's database and does not change the tags.
+        <translation>%1 of %2 tracks with BPM and key measured. We measure the first 12 seconds of every track that plays; the result stays in Amplia&apos;s database and does not change the tags.
 These measurements improve the Local radio suggestions and the lists under Mood.</translation>
     </message>
     <message>

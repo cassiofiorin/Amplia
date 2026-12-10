@@ -1,18 +1,19 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **10/12/2026, 15:20** (commit-base `67b3130`).
+Atualizado em **10/12/2026, 17:40** (versão **1.2.0** no código, ainda sem release).
 
 ## Onde estamos agora
 
 | | |
 |---|---|
-| **Fase** | F4 fechada, **1.1.1 publicada**. Nenhuma fase aberta. |
-| **Em execução** | **lote de usabilidade de 10/12** — itens 30 a 38 compilados e testados, prontos para versão |
-| **Na fila do próximo lote** | item **36.1** (trecho medido no Alt+3) · item **37.1** (gradiente do espectro) |
+| **Fase** | F4 fechada; **F4C entregue** (avaliação rápida) e lote de usabilidade fechado — pronta para a **1.2.0** |
+| **Em execução** | nada em execução: **1.2.0** compilada e testada, aguardando release |
+| **Na fila do próximo lote** | item **37.1** (gradiente do espectro, depois dos níveis por RMS) |
 | **Gatilho do lote** | fechado por pedido seu em 10/12: "vamos trabalhar com esses 9 itens agora" |
-| **Esperando decisão sua** | **cortar versão e publicar** o lote (1.2.0 ou outro número) — nada bloqueando o uso local |
+| **Esperando decisão sua** | **publicar a 1.2.0** (release, tag e milestone) — a build local já está instalada |
 | **Próxima fase** | **F4B — Conversão de formatos** (não iniciada) |
+| **Feito nesta rodada** | avaliação rápida (F4C): motor fora do player, modos segundo plano/focado, progresso, freio de falhas, `analysis_source`/`analysis_offset_ms` (esquema v4), Alt+3 com "medidos em 0:34–0:54", teste das janelas e i18n |
 
 ## O que está publicado
 

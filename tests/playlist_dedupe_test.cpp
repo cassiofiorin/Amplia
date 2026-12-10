@@ -7,7 +7,10 @@ int main() {
   list.addAll({"/a.mp3", "/b.mp3", "/a.mp3", "/c.mp3", "/b.mp3"});
   list.setCurrent(2);  // índice de /a.mp3 (segunda ocorrência)
   const std::size_t removed = list.removeDuplicates();
-  assert(removed == 2);
+  if (removed != 2) {
+    std::fprintf(stderr, "removidas: %zu (esperado 2)\n", removed);
+    return 1;
+  }
   assert(list.items().size() == 3);
   assert(list.items()[0] == "/a.mp3");
   assert(list.items()[1] == "/b.mp3");

@@ -54,6 +54,12 @@ a estação usa para não repetir o que você não quis ouvir.
 - **Rodapé**: Tocar, Enfileirar e (no modo rádio) Tocar estação. `Alt+clique` numa linha
   enfileira em vez de tocar; duplo clique toca.
 
+- **Avaliar BPM e tom**: `Opções ▸ Avaliar BPM e tom da biblioteca…` mede o que ainda não
+  foi medido, sem tocar som nenhum: lê 20 segundos de cada arquivo, grava no banco e para.
+  Em **modo segundo plano** usa uma thread e pode ser usado junto com o player; em **modo
+  focado** usa `n-2` threads para terminar antes. O resultado alimenta a Rádio local e o
+  Humor, e não altera as tags.
+
 ### Humor
 
 O nó **Humor** é um plano de dois eixos: **Agitação** (lento ↔ rápido, que consome o BPM) e

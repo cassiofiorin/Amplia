@@ -296,6 +296,7 @@ void warnAboutNetworkDrop(QWidget* parent, const QList<QUrl>& urls, int rejected
 #include "jump_dialog.h"
 #include "confirm_dialog.h"
 #include "batch_review_dialog.h"
+#include "batch_analysis_dialog.h"
 #include "batch_tag_dialog.h"
 #include "library_window.h"
 #include "playlist_delegate.h"
@@ -769,6 +770,19 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   // Aparência é não modal e também só abre por menu: o gancho confere o editor em captura.
   if (qEnvironmentVariableIsSet("AMPLIA_OPEN_THEME")) {
     QTimer::singleShot(700, this, &MainWindow::openThemeDialog);
+  }
+  // Avaliação rápida: abre a janela e, com AMPLIA_BATCH_ANALYSIS=1, já começa.
+  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_ANALYSIS")) {
+    QTimer::singleShot(900, this, &MainWindow::openBatchAnalysis);
+  }
+  if (qEnvironmentVariableIsSet("AMPLIA_BATCH_ANALYSIS")) {
+    QTimer::singleShot(1200, this, [this] {
+      openBatchAnalysis();
+      if (analysisDialog_ == nullptr) return;
+      QTimer::singleShot(300, analysisDialog_, [dialog = analysisDialog_] {
+        dialog->start();
+      });
+    });
   }
 
   // Escape de depuração: abre o Jump to File sozinho (usado para conferir o desenho).
@@ -1838,6 +1852,12 @@ void MainWindow::buildMenus() {
   connect(appearanceAction, &QAction::triggered, this, &MainWindow::openThemeDialog);
   optionsMenu->addAction(appearanceAction);
 
+  // A avaliação rápida mede BPM e tom sem tocar nada: é o que enche o banco para a Rádio
+  // local e o Humor terem em que se apoiar. Fica em Opções porque é manutenção, não tocar.
+  auto* analysisAction = new QAction(tr("Avaliar BPM e tom da biblioteca…"), this);
+  connect(analysisAction, &QAction::triggered, this, &MainWindow::openBatchAnalysis);
+  optionsMenu->addAction(analysisAction);
+
   auto* rgMenu = optionsMenu->addMenu(QStringLiteral("ReplayGain"));
   auto* rgGroup = new QActionGroup(this);
   rgGroup->setExclusive(true);
@@ -2381,17 +2401,11 @@ void MainWindow::openFileInfoAt(std::vector<std::string> items, std::size_t inde
                           static_cast<int>(std::lround(info.bpmTag)),
                           haveInfo && info.keyPcTag >= 0, info.keyPcTag, info.keyMajorTag);
 
-    float analysedBpm = 0.0f;
-    int keyPc = -1;
-    int keyMajor = 0;
-    bool analysed = false;
-    int analysedConfidence = 0;
-    double analysedSeconds = 0.0;
-    if (cache_ != nullptr &&
-        cache_->analysisFor(native, &analysedBpm, &keyPc, &keyMajor, &analysed,
-                            &analysedConfidence, &analysedSeconds)) {
-      dialog.setAnalysis(analysed, static_cast<int>(std::lround(analysedBpm)), keyPc, keyMajor,
-                         analysedConfidence, analysedSeconds);
+    wamp::TagCache::AnalysisInfo analysis;
+    if (cache_ != nullptr && cache_->analysisInfo(native, &analysis)) {
+      dialog.setAnalysis(analysis.analyzed, static_cast<int>(std::lround(analysis.bpm)),
+                         analysis.keyPc, analysis.keyMajor, analysis.confidence,
+                         analysis.seconds, analysis.offsetMs);
     } else {
       dialog.setAnalysis(false, 0, -1, 0, 0);
     }
@@ -3222,6 +3236,21 @@ void MainWindow::saveEqualizer() {
     settings.setValue(QStringLiteral("eq/band%1").arg(band), bands[static_cast<std::size_t>(band)]);
   }
   settings.sync();
+}
+
+void MainWindow::openBatchAnalysis() {
+  // Não modal e única: a passada pode durar minutos e a janela continua utilizável.
+  if (analysisDialog_ != nullptr) {
+    analysisDialog_->raise();
+    analysisDialog_->activateWindow();
+    return;
+  }
+  auto* dialog = new wamp::ui::BatchAnalysisDialog(cache_.get(), this);
+  dialog->setModal(false);
+  dialog->setAttribute(Qt::WA_DeleteOnClose);
+  analysisDialog_ = dialog;
+  connect(dialog, &QObject::destroyed, this, [this] { analysisDialog_ = nullptr; });
+  dialog->show();
 }
 
 void MainWindow::openPreferences() {

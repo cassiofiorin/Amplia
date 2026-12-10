@@ -89,7 +89,8 @@ Flatpak é o caminho normal; AppImage, `.deb`, `.rpm` e o port para **Windows** 
 | 1.0.0 | Primeira versão estável: biblioteca com esquema versionado, 22 ajustes de uso, estação com cota e reposição (`v1.0.0`) | superada pela 1.0.1 |
 | 1.0.1 | Correção: inglês completo, slogan no Sobre, CI consertado (`v1.0.1`) | superada pela 1.1.1 |
 | 1.1.0 | Metadados: autotag, revisão do lote, capa de álbum e melhorias de uso (`v1.1.0`) | superada pela 1.1.1 |
-| 1.1.1 | Correção: a fila toca no "próximo" e no avanço automático (`v1.1.1`) | **estável** |
+| 1.1.1 | Correção: a fila toca no "próximo" e no avanço automático (`v1.1.1`) | superada pela 1.2.0 |
+| 1.2.0 | Avaliação rápida da biblioteca e lote de usabilidade | em teste |
 
 Cada fase concluída sai numa versão com **todos os formatos de empacotamento** disponíveis
 (hoje só Flatpak; a F7 cria AppImage, `.deb`, `.rpm`, o portátil e o Windows).
@@ -731,7 +732,8 @@ where Flatpak is the normal path; AppImage, `.deb`, `.rpm` and the **Windows** p
 | 1.0.0 | First stable release: versioned library schema, 22 usability fixes, station quota and refill (`v1.0.0`) | superseded by 1.0.1 |
 | 1.0.1 | Fix: complete English, slogan in About, working CI (`v1.0.1`) | superseded by 1.1.1 |
 | 1.1.0 | Metadata: autotag, batch review, album art and usability fixes (`v1.1.0`) | superseded by 1.1.1 |
-| 1.1.1 | Fix: the queue plays on "next" and on automatic advance (`v1.1.1`) | **stable** |
+| 1.1.1 | Fix: the queue plays on "next" and on automatic advance (`v1.1.1`) | superseded by 1.2.0 |
+| 1.2.0 | Quick library evaluation and usability batch | under test |
 
 Every finished phase ships a version with **every packaging format** available at the time
 (Flatpak only today; F7 adds AppImage, `.deb`, `.rpm`, the portable tarball and Windows).

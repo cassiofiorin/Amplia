@@ -479,6 +479,22 @@ Alt+3 sem abrir o arquivo duas vezes.
 
 ---
 
+## F4C — Avaliação rápida da biblioteca (feita na 1.2.0)
+
+- [x] Motor fora do player: decodifica 20 s em janelas de 15%, 40% e 65% da faixa e empurra
+      no mesmo `TrackAnalyzer` da reprodução — sem PipeWire, sem som, sem scrobble e sem
+      mexer na playlist. O deslocamento fica gravado (`analysis_offset_ms`), então a Alt+3
+      diz "medidos em 0:34–0:54".
+- [x] Dois modos: **segundo plano** (1 thread, para usar o computador enquanto roda) e
+      **focado** (`n-2` threads, para quando a máquina estiver livre).
+- [x] Janela: progresso, "Parar", resumo com medidas/sem música/erros, e freio de segurança
+      — 20 falhas sem nenhuma medição param a passada em vez de varrer a biblioteca.
+- [x] Origem da medição no banco (`analysis_source` = `playback` | `batch`, esquema v4), para
+      os números não misturarem as duas origens.
+- [x] Teste de unidade das janelas (`tests/analysis_plan_test.cpp`) e i18n do catálogo.
+- Fora de escopo por enquanto: gatilho automático por ociosidade do sistema (o modo segundo
+  plano já convive com o uso, e o focado é explícito).
+
 ## F4B — Conversão de formatos
 
 Abre depois da rodada de QoL (item 23 do `BACKLOG.md`) e antes das fases colaborativas. A ideia
