@@ -1,17 +1,17 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **10/12/2026, 14:20** (commit-base `9cbda66`).
+Atualizado em **10/12/2026, 15:20** (commit-base `67b3130`).
 
 ## Onde estamos agora
 
 | | |
 |---|---|
 | **Fase** | F4 fechada, **1.1.1 publicada**. Nenhuma fase aberta. |
-| **Em execução** | **lote de usabilidade de 10/12** — itens 30 a 38 implementados, esperando build e teste |
+| **Em execução** | **lote de usabilidade de 10/12** — itens 30 a 38 compilados e testados, prontos para versão |
 | **Na fila do próximo lote** | item **36.1** (trecho medido no Alt+3) · item **37.1** (gradiente do espectro) |
 | **Gatilho do lote** | fechado por pedido seu em 10/12: "vamos trabalhar com esses 9 itens agora" |
-| **Esperando decisão sua** | **autorização para compilar e rodar os testes** do lote (regra sua: build só com permissão) |
+| **Esperando decisão sua** | **cortar versão e publicar** o lote (1.2.0 ou outro número) — nada bloqueando o uso local |
 | **Próxima fase** | **F4B — Conversão de formatos** (não iniciada) |
 
 ## O que está publicado
