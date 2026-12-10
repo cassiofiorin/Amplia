@@ -5,6 +5,7 @@
 #include "cover_cache.h"
 #include "theme.h"
 
+#include <QBrush>
 #include <QClipboard>
 #include <QComboBox>
 #include <QCoreApplication>

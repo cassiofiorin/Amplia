@@ -10,6 +10,7 @@
 #include <QTextBlock>
 #include <QTextBrowser>
 #include <QTextCursor>
+#include <QTextFormat>
 #include <QSplitter>
 #include <QVBoxLayout>
 
