@@ -43,15 +43,45 @@ void RoundButton::paintEvent(QPaintEvent* /*event*/) {
     fill = th.controlHover;
   }
 
-  // Sem anel: o relevo vem de um gradiente radial sutil na própria cor de preenchimento —
-  // o anel de 1 px encostava no fundo e o botão deixava de parecer pressionável.
-  QRadialGradient shade(circle.center() - QPointF(0.0, diameter * 0.30), diameter * 1.20);
-  shade.setColorAt(0.0, fill.lighter(122));
-  shade.setColorAt(0.62, fill);
-  shade.setColorAt(1.0, fill.darker(124));
+  // Sem anel: o relevo vem da própria cor de preenchimento. Três camadas, todas derivadas
+  // dela, dão a sensação de superfície curva: sombra deslocada embaixo/direita, gradiente
+  // mais contrastado e um arco de luz no canto de cima/esquerda. Pressionado, a luz troca de
+  // lado — é o que faz o clique "afundar" sem trocar de cor.
+  const bool pressed = isDown();
+  {
+    QColor shadow(0, 0, 0, 90);
+    QRadialGradient drop(circle.center() + QPointF(diameter * 0.05, diameter * 0.12),
+                         diameter * 0.80);
+    drop.setColorAt(0.0, shadow);
+    drop.setColorAt(0.75, shadow);
+    drop.setColorAt(1.0, QColor(0, 0, 0, 0));
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(drop);
+    painter.drawEllipse(circle.translated(pressed ? 0.0 : 0.5, pressed ? 0.0 : 1.0));
+  }
+  const QPointF lightAt = pressed ? circle.center() + QPointF(0.0, diameter * 0.22)
+                                  : circle.center() - QPointF(diameter * 0.10, diameter * 0.26);
+  QRadialGradient shade(lightAt, diameter * 1.15);
+  shade.setColorAt(0.0, fill.lighter(pressed ? 106 : 142));
+  shade.setColorAt(0.55, fill);
+  shade.setColorAt(1.0, fill.darker(pressed ? 108 : 132));
   painter.setPen(Qt::NoPen);
   painter.setBrush(shade);
   painter.drawEllipse(circle);
+
+  // Arco de luz: 1,5 px de espessura, uns 80° no canto iluminado. Curto de propósito — arco
+  // inteiro viraria anel, que é justamente o que o botão não deve parecer ter.
+  {
+    const double inset = std::max(1.0, diameter * 0.06);
+    const QRectF arcRect = circle.adjusted(inset, inset, -inset, -inset);
+    QPen light(fill.lighter(pressed ? 118 : 170));
+    light.setWidthF(std::max(1.0, diameter * 0.055));
+    light.setCapStyle(Qt::RoundCap);
+    painter.setPen(light);
+    painter.setBrush(Qt::NoBrush);
+    const int start = pressed ? 285 : 105;
+    painter.drawArc(arcRect, start * 16, (pressed ? 70 : 80) * 16);
+  }
 
   // O glifo é pintado direto no quadrado centrado no círculo: passar por QIcon custava
   // um deslocamento de meio pixel que aparecia em 28 px.
