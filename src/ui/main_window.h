@@ -504,6 +504,7 @@ class MainWindow final : public QMainWindow {
   QVector<wamp::ui::Theme> savedThemes_;
   ThemeDialog* themeDialog_ = nullptr;
   wamp::ui::BatchAnalysisDialog* analysisDialog_ = nullptr;
+  bool analysisRunning_ = false;
   wamp::ui::Theme themeBeforeEditor_;
   QAction* repeatAction_ = nullptr;
   QAction* visualAction_ = nullptr;

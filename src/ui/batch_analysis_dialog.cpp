@@ -169,6 +169,7 @@ void BatchAnalysisDialog::start() {
   stopButton_->setEnabled(true);
   status_->setText(tr("Preparando a lista…"));
   run_->start(plan, first);
+  emit started();
 }
 
 void BatchAnalysisDialog::updateEstimate() {

@@ -3250,6 +3250,17 @@ void MainWindow::openBatchAnalysis() {
   dialog->setAttribute(Qt::WA_DeleteOnClose);
   analysisDialog_ = dialog;
   connect(dialog, &QObject::destroyed, this, [this] { analysisDialog_ = nullptr; });
+  // Enquanto roda, a Biblioteca mostra "analisando…"; ao parar, ela é atualizada uma vez.
+  connect(dialog, &wamp::ui::BatchAnalysisDialog::started, this, [this] {
+    analysisRunning_ = true;
+    if (library_ != nullptr) library_->setAnalysisRunning(true);
+    refreshLibrary();
+  });
+  connect(dialog, &wamp::ui::BatchAnalysisDialog::finished, this, [this](int, int, int) {
+    analysisRunning_ = false;
+    if (library_ != nullptr) library_->setAnalysisRunning(false);
+    refreshLibrary();
+  });
   dialog->show();
 }
 
@@ -4998,6 +5009,12 @@ QString MainWindow::librarySummary(const std::vector<wamp::LibraryEntry>& rows) 
                                ? tr("%1 GB").arg(QLocale().toString(size, 'f', size >= 10.0 ? 0 : 1))
                                : tr("%1 MB").arg(QLocale().toString(size, 'f', useGigabytes ? 0 : 1));
   QString summary = tr("%1 faixa(s) — %2 — %3").arg(rows.size()).arg(time).arg(sizeText);
+  // Durante a Avaliação rápida o número muda a cada faixa: um placeholder é mais honesto
+  // que um contador que envelhece. O total real entra quando a passada para.
+  if (analysisRunning_) {
+    summary += tr(" — analisando…");
+    return summary;
+  }
   // Progresso da análise local (BPM/tonalidade): entra no resumo, quando há o que mostrar.
   if (cache_ != nullptr) {
     std::string error;

@@ -52,6 +52,7 @@ class LibraryWindow final : public QWidget {
   /// Enche as caixas de artista/álbum/gênero preservando a escolha atual.
   /// Quantas faixas já foram medidas (BPM/tom) para a rádio acertar o alvo.
   void setAnalysisProgress(int measured, int total);
+  void setAnalysisRunning(bool running);
   /// Marca a faixa que está tocando (▶ no título). Caminho vazio limpa a marca.
   void setPlayingPath(const QString& path);
   void setRowPlaying(int row, bool playing);
@@ -162,6 +163,7 @@ class LibraryWindow final : public QWidget {
   QTreeWidgetItem* stationItem_ = nullptr;
   QWidget* stationPanel_ = nullptr;
   QLabel* stationHint_ = nullptr;
+  bool analysisRunning_ = false;
   QLabel* stationProgress_ = nullptr;
   QToolButton* stationRulesToggle_ = nullptr;
   QLabel* stationRulesText_ = nullptr;

@@ -858,7 +858,19 @@ QString LibraryWindow::artistFilter() const { return currentFilterText(artistBox
 QString LibraryWindow::albumFilter() const { return currentFilterText(albumBox_); }
 QString LibraryWindow::genreFilter() const { return currentFilterText(genreBox_); }
 
+void LibraryWindow::setAnalysisRunning(bool running) {
+  analysisRunning_ = running;
+  // Durante a passada o número muda a cada faixa e não interessa: o placeholder diz o que
+  // está acontecendo. Quando ela para, a janela é atualizada uma vez com o total novo.
+  if (!running) return;
+  const QString text = tr("Analisando a biblioteca… o número novo aparece quando a passada "
+                          "terminar.");
+  if (stationProgress_ != nullptr) stationProgress_->setText(text);
+  if (humorProgress_ != nullptr) humorProgress_->setText(text);
+}
+
 void LibraryWindow::setAnalysisProgress(int measured, int total) {
+  if (analysisRunning_) return;  // o placeholder manda enquanto a passada roda
   // Três perguntas na mesma frase: o quê, por quanto tempo e para quê. Sem a terceira,
   // o número só informa; com ela, explica por que vale escutar.
   const QString text =

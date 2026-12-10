@@ -854,6 +854,10 @@ Amplia — %2</translation>
         <translation>%1 track(s) — %2 — %3</translation>
     </message>
     <message>
+        <source> — analisando…</source>
+        <translation> — analyzing…</translation>
+    </message>
+    <message>
         <source>%1min</source>
         <translation>%1min</translation>
     </message>
@@ -2769,6 +2773,10 @@ Album gain: %2</translation>
     <message>
         <source>Enfileira uma estação a partir desta música (ou da que está tocando).</source>
         <translation>Queues a station starting from this track (or the one playing).</translation>
+    </message>
+    <message>
+        <source>Analisando a biblioteca… o número novo aparece quando a passada terminar.</source>
+        <translation>Analyzing the library… the new count appears when the run finishes.</translation>
     </message>
     <message>
         <source>%1 de %2 faixas com BPM e tom medidos. Medimos os primeiros 12 segundos de cada faixa que toca; o resultado fica no banco do Amplia e não altera as tags.
