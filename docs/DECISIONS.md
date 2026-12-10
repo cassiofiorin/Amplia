@@ -3317,12 +3317,14 @@ Alt+3.
 **Consequência.** O banco sobe para a versão 4 e o BPM/tom passa a ter duas procedências
 declaradas; a reprodução continua medindo como sempre, e as duas se completam.
 
-**Adendo (10/12) — o modo focado tinha teto de dez e foi rebaixado para quatro.** A primeira
+**Adendo (10/12) — o teto do modo focado, medido.** A primeira
 versão abria `núcleos - 2` decodificadores (dez nesta máquina) e o autor mediu a passada
 **mais lenta** que o modo de uma thread. O trabalho não é limitado por CPU: cada faixa custa
 abrir arquivo, ler 20 s e rodar FFT; com dez leitores em paralelo o disco vira o gargalo e a
-memória disponível (≈ 0,5 GB livres com 8 GB de cache) passa a disputar espaço. Quatro
-decodificadores mantêm o disco ocupado sem disputa; o rótulo do modo passou a dizer quantas
-faixas rodam em paralelo, e o contador ganhou **faixas/min**, para a comparação ser medida em
-vez de sentida. `BatchAnalysis::stop()` também descarta a fila do pool (`QThreadPool::clear`),
+memória disponível (≈ 0,5 GB livres com 8 GB de cache) passa a disputar espaço. A medição seguinte, feita com o medidor do repositório
+(`amplia-analysis-bench`, 200 faixas por rodada, duas repetições), corrigiu a conclusão: com a
+máquina livre, **1 thread ≈ 328 faixas/min, 4 ≈ 382, 8 ≈ 469, 10 ≈ 483**. O paralelismo ajuda
+até oito; acima disso o ganho some e sobra disputa de memória. O teto ficou em **oito**
+(`std::clamp(núcleos - 2, 1, 8)`), o rótulo do modo passou a dizer quantas faixas rodam em
+paralelo, e o contador ganhou **faixas/min**, para a comparação ser medida em vez de sentida. `BatchAnalysis::stop()` também descarta a fila do pool (`QThreadPool::clear`),
 para o Parar ser imediato e não segurar milhares de tarefas alocadas.

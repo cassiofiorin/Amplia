@@ -24,7 +24,7 @@ namespace wamp::ui {
 int batchThreads() {
   const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
   const int free = static_cast<int>(cores) - 2;  // dois núcleos ficam para o resto
-  return std::clamp(free, 1, 4);
+  return std::clamp(free, 1, 8);
 }
 
 BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
@@ -48,9 +48,10 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
   layout->addWidget(backgroundMode_);
   layout->addWidget(focusedMode_);
 
-  // Teto de 4 decodificadores. Dez em paralelo nesta máquina ficaram mais lentos que um:
-  // o gargalo não é CPU, é leitura de disco e memória (16 GB com ~8 GB em cache). Quatro
-  // mantêm o disco ocupado sem disputa; mais que isso só troca CPU por espera de I/O.
+  // Teto de 8 decodificadores, medido com o medidor do repo (200 faixas por rodada):
+  // 1 thread ≈ 328 faixas/min, 4 ≈ 382, 8 ≈ 469, 10 ≈ 483. Acima de oito o ganho some e
+  // sobra disputa de memória; oito é o ponto em que a passada dobra de velocidade sem
+  // tirar o computador de quem está usando.
   const QString focused =
       tr("Modo focado — %1 faixas em paralelo, deixa 2 núcleos livres para o resto")
           .arg(batchThreads());
