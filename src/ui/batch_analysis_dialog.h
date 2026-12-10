@@ -46,6 +46,7 @@ class BatchAnalysisDialog final : public QDialog {
   wamp::TagCache* cache_ = nullptr;
   BatchAnalysis* run_ = nullptr;
   QElapsedTimer rate_;
+  bool stopped_ = false;
   QRadioButton* backgroundMode_ = nullptr;
   QRadioButton* focusedMode_ = nullptr;
   QCheckBox* lowConfidence_ = nullptr;

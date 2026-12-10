@@ -1718,6 +1718,10 @@ The files stay on disk.</numerusform>
         <translation>Close</translation>
     </message>
     <message>
+        <source>Parado: %1 medida(s), %2 não medida(s), %3 com erro. Clique em Começar para continuar de onde parou.</source>
+        <translation>Stopped: %1 measured, %2 not measured, %3 with errors. Click Start to continue where it stopped.</translation>
+    </message>
+    <message>
         <source>Nenhuma faixa pôde ser medida (%1 erro(s)); nada foi alterado.</source>
         <translation>No track could be measured (%1 error(s)); nothing was changed.</translation>
     </message>

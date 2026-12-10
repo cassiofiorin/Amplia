@@ -60,11 +60,13 @@ class BatchAnalysis final : public QObject {
   void store(const std::string& path, bool ok, const std::string& why, float bpm, int keyPc,
              int keyMajor, int confidence, double seconds, std::int64_t offsetMs);
 
+  /// Chamado pelo último trabalhador quando a fila acaba (UI thread).
+  void finishRun();
+
  private:
   wamp::TagCache* cache_ = nullptr;
   QThreadPool* pool_ = nullptr;
-  std::shared_ptr<std::atomic<bool>> cancelled_;
-  std::shared_ptr<std::atomic<int>> pending_;
+  std::shared_ptr<struct BatchQueue> queue_;
   bool running_ = false;
   int total_ = 0;
   int done_ = 0;

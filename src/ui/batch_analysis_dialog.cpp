@@ -98,8 +98,12 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
             updateCounters(path, measured, skipped, failed);
           });
   connect(run_, &BatchAnalysis::finished, this, [this](int measured, int skipped, int failed) {
-    progress_->setValue(progress_->maximum());
-    if (measured == 0 && failed > 0) {
+    if (!stopped_) progress_->setValue(progress_->maximum());
+    if (stopped_) {
+      status_->setText(tr("Parado: %1 medida(s), %2 não medida(s), %3 com erro. "
+                          "Clique em Começar para continuar de onde parou.")
+                           .arg(measured).arg(skipped).arg(failed));
+    } else if (measured == 0 && failed > 0) {
       status_->setText(tr("Nenhuma faixa pôde ser medida (%1 erro(s)); nada foi alterado.")
                            .arg(failed));
     } else if (measured == 0 && skipped > 0) {
@@ -111,6 +115,7 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
     }
     startButton_->setEnabled(true);
     stopButton_->setEnabled(false);
+    stopped_ = false;
     emit finished();
   });
 
@@ -155,6 +160,7 @@ void BatchAnalysisDialog::start() {
   progress_->setMaximum(1);
   progress_->setValue(0);
   rate_.start();
+  stopped_ = false;
   startButton_->setEnabled(false);
   stopButton_->setEnabled(true);
   status_->setText(tr("Preparando a lista…"));
@@ -162,6 +168,7 @@ void BatchAnalysisDialog::start() {
 }
 
 void BatchAnalysisDialog::stop() {
+  stopped_ = true;
   if (run_ != nullptr) run_->stop();
   status_->setText(tr("Parando depois da faixa atual…"));
   stopButton_->setEnabled(false);

@@ -23,31 +23,54 @@ constexpr int kBufferFrames = 2048;
 
 }  // namespace
 
-class AnalysisJob final : public QRunnable {
+/// O que os trabalhadores dividem: a lista, o índice do próximo item e o pedido de parada.
+/// Um punhado de trabalhadores (no máximo quatro) puxa faixas desta fila, em vez de existir
+/// um runnable por faixa — assim o Parar é imediato e a rodada sempre termina avisando a
+/// janela, mesmo no meio (era o defeito de a fila ser descartada sem contagem).
+struct BatchQueue {
+  std::vector<std::string> paths;
+  std::atomic<std::size_t> next{0};
+  std::atomic<bool> cancelled{false};
+  std::atomic<int> workers{0};
+};
+
+class WorkerJob final : public QRunnable {
  public:
-  AnalysisJob(BatchAnalysis* owner, std::string path, BatchPlan plan,
-              std::shared_ptr<std::atomic<bool>> cancelled)
-      : owner_(owner), path_(std::move(path)), plan_(plan), cancelled_(std::move(cancelled)) {}
+  WorkerJob(BatchAnalysis* owner, std::shared_ptr<BatchQueue> queue, BatchPlan plan)
+      : owner_(owner), queue_(std::move(queue)), plan_(plan) {}
 
   void run() override {
-    if (cancelled_->load()) {
-      finish(false, "cancelada");
+    for (;;) {
+      if (queue_->cancelled.load()) break;
+      const std::size_t index = queue_->next.fetch_add(1);
+      if (index >= queue_->paths.size()) break;
+      analyze(queue_->paths[index]);
+    }
+    // O último a sair avisa a janela. Todas as gravações desta rodada já foram postadas
+    // para a thread da interface antes daqui, então o aviso chega depois delas.
+    if (queue_->workers.fetch_sub(1) == 1) owner_->finishRun();
+  }
+
+ private:
+  void analyze(const std::string& path) {
+    if (queue_->cancelled.load()) {
+      finish(path, false, "cancelada");
       return;
     }
     auto decoder = wamp::makeFFmpegDecoder();
     std::string error;
-    if (!decoder->open(path_, &error)) {
-      finish(false, error.empty() ? "não abriu" : error);
+    if (!decoder->open(path, &error)) {
+      finish(path, false, error.empty() ? "não abriu" : error);
       return;
     }
     const std::int64_t duration = decoder->durationMs();
     const auto offsets = analysisOffsets(duration, plan_.windowSeconds, plan_.attempts);
     if (qEnvironmentVariableIsSet("AMPLIA_BATCH_ANALYSIS_LOG")) {
-      qInfo("amplia: avaliação %s dur=%lld janelas=%zu", path_.c_str(),
+      qInfo("amplia: avaliação %s dur=%lld janelas=%zu", path.c_str(),
             static_cast<long long>(duration), offsets.size());
     }
     if (offsets.empty()) {
-      finish(false, "curta demais");
+      finish(path, false, "curta demais");
       return;
     }
 
@@ -56,7 +79,7 @@ class AnalysisJob final : public QRunnable {
     wamp::TrackAnalysis best;
     std::int64_t bestOffset = 0;
     for (const std::int64_t offset : offsets) {
-      if (cancelled_->load()) break;
+      if (queue_->cancelled.load()) break;
       if (!decoder->seek(offset)) continue;
       wamp::TrackAnalyzer analyzer;
       analyzer.setSampleRate(kSampleRate);
@@ -66,7 +89,7 @@ class AnalysisJob final : public QRunnable {
       std::vector<float> buffer(static_cast<std::size_t>(kBufferFrames) * 2);
       const int need = plan_.windowSeconds * kSampleRate;
       int got = 0;
-      while (got < need && !cancelled_->load()) {
+      while (got < need && !queue_->cancelled.load()) {
         const int frames = decoder->read(buffer.data(), kBufferFrames);
         if (frames <= 0) break;
         analyzer.push(buffer.data(), frames, 2);
@@ -84,24 +107,23 @@ class AnalysisJob final : public QRunnable {
 
     if (qEnvironmentVariableIsSet("AMPLIA_BATCH_ANALYSIS_LOG")) {
       qInfo("amplia: avaliação %s -> valid=%d bpm=%.1f conf=%.0f s=%.1f offset=%lld",
-            path_.c_str(), best.valid ? 1 : 0, best.bpm, best.confidence, best.seconds,
+            path.c_str(), best.valid ? 1 : 0, best.bpm, best.confidence, best.seconds,
             static_cast<long long>(bestOffset));
     }
     if (!best.valid || best.bpm < 40.0f || best.bpm > 300.0f || best.keyPitchClass < 0 ||
         best.confidence < plan_.floorConfidence) {
-      finish(false, best.valid ? "confiança baixa" : "sem música");
+      finish(path, false, best.valid ? "confiança baixa" : "não mediu");
       return;
     }
-    finish(true, {}, best.bpm, best.keyPitchClass, best.keyMajor,
+    finish(path, true, {}, best.bpm, best.keyPitchClass, best.keyMajor,
            static_cast<int>(best.confidence), best.seconds, bestOffset);
   }
 
  private:
-  void finish(bool ok, const std::string& why, float bpm = 0.0f, int keyPc = -1,
-              int keyMajor = 0, int confidence = 0, double seconds = 0.0,
+  void finish(const std::string& path, bool ok, const std::string& why, float bpm = 0.0f,
+              int keyPc = -1, int keyMajor = 0, int confidence = 0, double seconds = 0.0,
               std::int64_t offsetMs = 0) {
     BatchAnalysis* owner = owner_;
-    const std::string path = path_;
     QMetaObject::invokeMethod(
         owner,
         [owner, path, ok, why, bpm, keyPc, keyMajor, confidence, seconds, offsetMs] {
@@ -111,9 +133,8 @@ class AnalysisJob final : public QRunnable {
   }
 
   BatchAnalysis* owner_ = nullptr;
-  std::string path_;
+  std::shared_ptr<BatchQueue> queue_;
   BatchPlan plan_;
-  std::shared_ptr<std::atomic<bool>> cancelled_;
 };
 
 BatchAnalysis::BatchAnalysis(wamp::TagCache* cache, QObject* parent)
@@ -135,22 +156,28 @@ void BatchAnalysis::start(const BatchPlan& plan, const std::vector<std::string>&
   running_ = true;
   total_ = static_cast<int>(list.size());
   done_ = measured_ = skipped_ = failed_ = 0;
-  cancelled_ = std::make_shared<std::atomic<bool>>(false);
-  pending_ = std::make_shared<std::atomic<int>>(total_);
+  queue_ = std::make_shared<BatchQueue>();
+  queue_->paths = std::move(list);
+  queue_->workers = std::max(1, plan.threads);
 
   pool_ = new QThreadPool(this);
-  pool_->setMaxThreadCount(std::max(1, plan.threads));
-  for (const std::string& path : list) {
-    pool_->start(new AnalysisJob(this, path, plan, cancelled_));
+  pool_->setMaxThreadCount(queue_->workers.load());
+  for (int i = 0; i < queue_->workers.load(); ++i) {
+    pool_->start(new WorkerJob(this, queue_, plan));
   }
 }
 
+void BatchAnalysis::finishRun() {
+  if (!running_) return;
+  cache_->flush();
+  running_ = false;
+  emit finished(measured_, skipped_, failed_);
+}
+
 void BatchAnalysis::stop() {
-  if (cancelled_) cancelled_->store(true);
-  // As tarefas que ainda não começaram não precisam rodar: com o sinal ligado elas só
-  // sairiam na primeira checagem. Descartar a fila deixa o Parar imediato e não mantém
-  // milhares de runnables alocados.
-  if (pool_ != nullptr) pool_->clear();
+  // Só o sinal: cada trabalhador sai na próxima checagem (antes de abrir o arquivo), o
+  // último avisa a janela — é isso que devolve o botão Começar depois de um Parar.
+  if (queue_) queue_->cancelled.store(true);
 }
 
 void BatchAnalysis::store(const std::string& path, bool ok, const std::string& why, float bpm,
@@ -188,13 +215,6 @@ void BatchAnalysis::store(const std::string& path, bool ok, const std::string& w
   }
   ++done_;
   emit progress(done_, total_, QString::fromStdString(path), measured_, skipped_, failed_);
-  if (pending_) {
-    if (pending_->fetch_sub(1) <= 1) {
-      cache_->flush();
-      running_ = false;
-      emit finished(measured_, skipped_, failed_);
-    }
-  }
 }
 
 }  // namespace wamp::ui

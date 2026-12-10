@@ -83,3 +83,16 @@ set_target_properties(wamp-tray-probe PROPERTIES AUTOMOC OFF)
 set_target_properties(wamp-tray-probe PROPERTIES OUTPUT_NAME amplia-tray-probe)
 
 install(TARGETS wamp-tray-probe RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+# Mede faixas/minuto do mesmo caminho da Avaliação rápida (decodifica e analisa, sem tocar
+# áudio, sem banco e sem janela). Uso: amplia-analysis-bench <faixas> <threads> <lista.txt>
+# Sempre rode como serviço: `flatpak run --command=amplia-analysis-bench ...`.
+add_executable(wamp-analysis-bench analysis_bench.cpp)
+
+target_link_libraries(wamp-analysis-bench PRIVATE wamp-core wamp-library)
+
+target_compile_options(wamp-analysis-bench PRIVATE -Wall -Wextra -Wpedantic)
+
+set_target_properties(wamp-analysis-bench PROPERTIES OUTPUT_NAME amplia-analysis-bench)
+
+install(TARGETS wamp-analysis-bench RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
