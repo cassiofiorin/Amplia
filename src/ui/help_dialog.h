@@ -2,6 +2,7 @@
 
 #include <QDialog>
 
+class QListWidget;
 class QTextBrowser;
 
 namespace wamp::ui {
@@ -15,7 +16,8 @@ QString helpText();
 /// nome mostra "aberta", que é o convite ao pull request.
 QString translationCredits();
 
-/// Janela da ajuda: um `QTextBrowser` mostrando o Markdown do idioma ativo.
+/// Janela da ajuda: índice à esquerda e o Markdown do idioma ativo à direita. O índice é
+/// montado do próprio texto (títulos de nível 1 e 2), então traduzir a ajuda já o traduz.
 class HelpDialog final : public QDialog {
   Q_OBJECT
 
@@ -23,7 +25,10 @@ class HelpDialog final : public QDialog {
   explicit HelpDialog(QWidget* parent = nullptr);
 
  private:
+  void buildIndex();
+
   QTextBrowser* view_ = nullptr;
+  QListWidget* index_ = nullptr;
 };
 
 }  // namespace wamp::ui

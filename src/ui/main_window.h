@@ -206,10 +206,18 @@ class MainWindow final : public QMainWindow {
   void applyThemeFromSettings();
   void setTheme(const QString& id);
   void openThemeDialog();
+  /// Cores inválidas (padrão) caem nas salvas em QSettings: assim o chamador antigo, que só
+  /// mexe nas quatro bases, continua funcionando.
   void applyCustomTheme(const QColor& background, const QColor& accent, const QColor& secondary,
-                        const QColor& buttons, int contrastPercent);
+                        const QColor& buttons, int contrastPercent,
+                        const QColor& levelLow = QColor(), const QColor& levelMid = QColor(),
+                        const QColor& levelHigh = QColor(), const QColor& levelPeak = QColor(),
+                        bool levelColors = true);
   void saveCustomTheme(const QColor& background, const QColor& accent,
-                       const QColor& secondary, const QColor& buttons, int contrastPercent);
+                       const QColor& secondary, const QColor& buttons, int contrastPercent,
+                       const QColor& levelLow = QColor(), const QColor& levelMid = QColor(),
+                       const QColor& levelHigh = QColor(), const QColor& levelPeak = QColor(),
+                       bool levelColors = true);
   void syncThemeChecks();
   void refreshThemeDialog();
   void applyThemeById(const QString& id);
@@ -222,6 +230,9 @@ class MainWindow final : public QMainWindow {
   QColor customSecondary() const;
   QColor customButtons() const;
   int customContrast() const;
+  /// Cores dos níveis (0 verde … 3 vermelho), salvas junto com o "Personalizado".
+  QColor customLevel(int index) const;
+  bool customLevelColorsEnabled() const;
   void beginScrobble(const wamp::TrackInfo& track);
   void finishScrobble();
   void onPlaybackTick();

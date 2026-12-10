@@ -2,17 +2,22 @@
 
 #include "theme_editor.h"
 
+#include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QPainter>
 #include <QPushButton>
 #include <QSlider>
 #include <QVBoxLayout>
 
 #include "theme.h"
+
+#include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -86,10 +91,11 @@ ThemeDialog::ThemeDialog(const QColor& background, const QColor& accent, const Q
        tr("fundo dos botões e do transporte")},
   };
 
+  int captionWidth_ = 80;
   int row = 0;
   for (const auto& item : rows) {
     auto* label = new QLabel(item.label, this);
-    label->setMinimumWidth(80);
+    label->setMinimumWidth(captionWidth_);
     auto* button = new QPushButton(this);
     button->setMinimumHeight(30);
     button->setMinimumWidth(120);
@@ -122,6 +128,53 @@ ThemeDialog::ThemeDialog(const QColor& background, const QColor& accent, const Q
   contrastRow->addWidget(contrastSlider_, 1);
   contrastRow->addWidget(contrastLabel_);
   right->addLayout(contrastRow);
+
+  // --- Níveis dos medidores (RMS) -----------------------------------------
+  // A cor aqui significa nível, não identidade: verde é folga, vermelho é perto da
+  // saturação. Os padrões casam com a logo; a logo muda, isto muda junto.
+  auto* levelTitle = new QLabel(tr("Níveis dos medidores (RMS)"), this);
+  right->addWidget(levelTitle);
+  levelBox_ = new QCheckBox(tr("Colorir o medidor por nível"), this);
+  levelBox_->setToolTip(
+      tr("Desligado, o medidor usa a cor de destaque com brilho proporcional, como antes."));
+  right->addWidget(levelBox_);
+
+  auto* levelGrid = new QGridLayout();
+  levelGrid->setHorizontalSpacing(10);
+  levelGrid->setVerticalSpacing(6);
+  const struct {
+    QString label;
+    QString hint;
+  } levelRows[] = {
+      {tr("Verde"), tr("até 50%")},
+      {tr("Amarelo"), tr("50–70%")},
+      {tr("Laranja"), tr("70–85%")},
+      {tr("Vermelho"), tr("acima de 85%")},
+  };
+  for (int i = 0; i < 4; ++i) {
+    auto* label = new QLabel(levelRows[i].label, this);
+    label->setMinimumWidth(captionWidth_);
+    auto* button = new QPushButton(this);
+    button->setMinimumHeight(30);
+    button->setMinimumWidth(120);
+    button->setCursor(Qt::PointingHandCursor);
+    levelButtons_[i] = button;
+    connect(button, &QPushButton::clicked, this, [this, i] { pickLevel(i); });
+    auto* hint = new QLabel(levelRows[i].hint, this);
+    hint->setEnabled(false);
+    levelGrid->addWidget(label, i, 0);
+    levelGrid->addWidget(button, i, 1);
+    levelGrid->addWidget(hint, i, 2);
+  }
+  levelGrid->setColumnStretch(1, 1);
+  right->addLayout(levelGrid);
+
+  // Prévia: dois medidores e vinte bandas pintados com a paleta que está valendo. Serve
+  // para comparar cor com a logo sem sair da janela.
+  levelPreview_ = new QLabel(this);
+  levelPreview_->setMinimumHeight(56);
+  levelPreview_->setAlignment(Qt::AlignCenter);
+  right->addWidget(levelPreview_);
 
   auto* copyRow = new QHBoxLayout();
   copyRow->addWidget(new QLabel(tr("Partir de"), this));
@@ -181,6 +234,10 @@ ThemeDialog::ThemeDialog(const QColor& background, const QColor& accent, const Q
     contrastLabel_->setText(QStringLiteral("%1%").arg(value));
     emit previewChanged();
   });
+  connect(levelBox_, &QCheckBox::toggled, this, [this](bool) {
+    refreshLevels();
+    emit previewChanged();
+  });
   connect(presetCombo_, &QComboBox::activated, this, [this](int index) {
     loadFromPreset(index - 1);
   });
@@ -192,9 +249,14 @@ ThemeDialog::ThemeDialog(const QColor& background, const QColor& accent, const Q
   });
 
   refreshButtons();
+  refreshLevels();
 }
 
 int ThemeDialog::contrastPercent() const { return contrastSlider_->value(); }
+
+bool ThemeDialog::levelColorsEnabled() const {
+  return levelBox_ != nullptr && levelBox_->isChecked();
+}
 
 QString ThemeDialog::selectedId() const {
   const QListWidgetItem* item = themeList_->currentItem();
@@ -263,6 +325,117 @@ void ThemeDialog::pick(int which) {
   }
   refreshButtons();
   emit previewChanged();
+}
+
+void ThemeDialog::setLevelColors(const QColor& low, const QColor& mid, const QColor& high,
+                                 const QColor& peak, bool enabled) {
+  levelLow_ = low;
+  levelMid_ = mid;
+  levelHigh_ = high;
+  levelPeak_ = peak;
+  if (levelBox_ != nullptr) {
+    const QSignalBlocker blockBox(levelBox_);
+    levelBox_->setChecked(enabled);
+  }
+  refreshLevels();
+}
+
+void ThemeDialog::pickLevel(int which) {
+  const QColor current = which == 0 ? levelLow_ : which == 1 ? levelMid_
+                        : which == 2 ? levelHigh_ : levelPeak_;
+  const QString title = which == 0 ? tr("Verde (até 50%)")
+                        : which == 1 ? tr("Amarelo (50–70%)")
+                        : which == 2 ? tr("Laranja (70–85%)")
+                                     : tr("Vermelho (acima de 85%)");
+  const QColor chosen =
+      QColorDialog::getColor(current, this, title, QColorDialog::DontUseNativeDialog);
+  if (!chosen.isValid()) return;
+  switch (which) {
+    case 0: levelLow_ = chosen; break;
+    case 1: levelMid_ = chosen; break;
+    case 2: levelHigh_ = chosen; break;
+    default: levelPeak_ = chosen; break;
+  }
+  refreshLevels();
+  emit previewChanged();
+}
+
+void ThemeDialog::refreshLevels() {
+  const QColor colors[4] = {levelLow_, levelMid_, levelHigh_, levelPeak_};
+  const QString names[4] = {tr("Verde"), tr("Amarelo"), tr("Laranja"), tr("Vermelho")};
+  const bool enabled = levelColorsEnabled();
+  for (int i = 0; i < 4; ++i) {
+    if (levelButtons_[i] == nullptr) continue;
+    styleSwatch(levelButtons_[i], colors[i], names[i]);
+    levelButtons_[i]->setEnabled(enabled);
+  }
+  if (levelPreview_ == nullptr) return;
+
+  // A prévia é um pixmap: dezesseis barras de espectro e dois medidores, desenhados com a
+  // mesma regra do painel (faixas de 50/70/85%) para a comparação ser honesta.
+  constexpr int kWidth = 300;
+  constexpr int kHeight = 52;
+  QPixmap canvas(kWidth, kHeight);
+  canvas.fill(Qt::transparent);
+  QPainter painter(&canvas);
+  painter.setRenderHint(QPainter::Antialiasing, true);
+
+  const QRectF bars(4, 8, 140, 36);
+  painter.fillRect(bars, QColor(0x0d, 0x0d, 0x0d));
+  const int bandCount = 16;
+  for (int i = 0; i < bandCount; ++i) {
+    const double level = 0.30 + 0.62 * std::abs(std::sin(i * 0.7 + 0.4));
+    const double x = bars.left() + i * (bars.width() / bandCount) + 1.0;
+    const double w = std::max(2.0, bars.width() / bandCount - 2.0);
+    const double height = bars.height() * level;
+    const auto fillBands = [&](double from, double to, const QColor& color) {
+      const double top = bars.bottom() - bars.height() * to;
+      const double bottom = bars.bottom() - bars.height() * from;
+      if (bottom - top <= 0.2) return;
+      painter.fillRect(QRectF(x, top, w, bottom - top), color);
+    };
+    if (enabled) {
+      fillBands(0.0, std::min(level, 0.50), levelLow_);
+      if (level > 0.50) fillBands(0.50, std::min(level, 0.70), levelMid_);
+      if (level > 0.70) fillBands(0.70, std::min(level, 0.85), levelHigh_);
+      if (level > 0.85) fillBands(0.85, level, levelPeak_);
+    } else {
+      QColor plain = accent_;
+      plain.setAlpha(110 + static_cast<int>(145.0 * level));
+      painter.fillRect(QRectF(x, bars.bottom() - height, w, height), plain);
+    }
+  }
+
+  // Dois medidores com alturas diferentes: um em verde/amarelo, outro no vermelho.
+  const double meterLevels[2] = {0.62, 0.92};
+  for (int m = 0; m < 2; ++m) {
+    const QRectF track(158 + m * 24, 8, 14, 36);
+    painter.fillRect(track, QColor(0x1a, 0x1a, 0x1a));
+    const double level = meterLevels[m];
+    const QColor peakColor = level > 0.85 ? levelPeak_ : level > 0.70 ? levelHigh_ : levelMid_;
+    const auto fillMeter = [&](double from, double to, const QColor& color) {
+      const double top = track.bottom() - track.height() * to;
+      const double bottom = track.bottom() - track.height() * from;
+      if (bottom - top <= 0.2) return;
+      painter.fillRect(QRectF(track.left(), top, track.width(), bottom - top), color);
+    };
+    if (enabled) {
+      fillMeter(0.0, std::min(level, 0.50), levelLow_);
+      if (level > 0.50) fillMeter(0.50, std::min(level, 0.70), levelMid_);
+      if (level > 0.70) fillMeter(0.70, std::min(level, 0.85), levelHigh_);
+      if (level > 0.85) fillMeter(0.85, level, levelPeak_);
+      painter.fillRect(QRectF(track.left(), track.bottom() - track.height() * level, track.width(), 2),
+                       peakColor);
+    } else {
+      painter.fillRect(QRectF(track.left(), track.bottom() - track.height() * level, track.width(),
+                              track.height() * level),
+                       accent_);
+      painter.fillRect(QRectF(track.left(), track.bottom() - track.height() * level, track.width(), 2),
+                       wamp::ui::mixColor(accent_, Qt::white, 0.35));
+    }
+  }
+  painter.end();
+  levelPreview_->setPixmap(canvas);
 }
 
 void ThemeDialog::refreshButtons() {

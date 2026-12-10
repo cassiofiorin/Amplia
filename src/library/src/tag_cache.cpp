@@ -78,7 +78,7 @@ namespace {
 /// Versão do esquema desta biblioteca. Subir de versão = acrescentar um passo em
 /// `ensureSchema` que leve um banco antigo até aqui, sem perder linha nenhuma.
 /// 1 = tudo o que existia até a 0.9.6 (tracks + raízes + fila + ignorados + presets).
-constexpr int kSchemaVersion = 2;
+constexpr int kSchemaVersion = 3;
 
 int readUserVersion(sqlite3* db) {
   int version = 0;
@@ -191,6 +191,16 @@ bool TagCache::ensureSchema(std::string* error) {
                "CREATE UNIQUE INDEX IF NOT EXISTS humor_presets_name"
                " ON humor_presets (name COLLATE NOCASE);",
                nullptr, nullptr, nullptr);
+
+  // Versão 3 (item 36): uma análise com bpm = 0 não é análise — era o que prendia faixas
+  // de introdução falada como "analisadas" com o BPM vazio. Voltar para pendente faz a
+  // próxima reprodução medir de novo; nada é perdido, porque a medição é recalculável.
+  if (version < 3) {
+    sqlite3_exec(db_,
+                 "UPDATE tracks SET analyzed = 0, bpm = 0, bpm_confidence = 0"
+                 " WHERE analyzed = 1 AND (bpm IS NULL OR bpm <= 0);",
+                 nullptr, nullptr, nullptr);
+  }
 
   // Só agora o banco tem a forma da versão corrente: grava a marca. Bancos antigos
   // (user_version = 0) passam pelos CREATE/ALTER acima e saem daqui como versão 1, com as

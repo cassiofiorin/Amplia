@@ -17,6 +17,8 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSlider>
+#include <QSettings>
+#include <QSpinBox>
 #include <QTabWidget>
 #include <QUrl>
 #include <QGroupBox>
@@ -286,6 +288,77 @@ PreferencesDialog::PreferencesDialog(bool shuffle, int level, bool closeToTray,
   visualLayout->addWidget(visualHint);
   visualLayout->addStretch(1);
   tabs->addTab(visual, tr("Visualização"));
+
+  // --- Análise ------------------------------------------------------------
+  // A medição de BPM e tom acontece ao tocar; estes três números dizem QUANDO ela vale e
+  // quando parar de insistir. Ficam aqui porque o padrão serve, mas quem tem acervo com
+  // muita fala, ao vivo ou vinheta precisa de mais paciência.
+  auto* analysis = new QWidget(tabs);
+  auto* analysisLayout = new QVBoxLayout(analysis);
+  analysisLayout->setContentsMargins(10, 10, 10, 10);
+  analysisLayout->setSpacing(8);
+  QSettings analysisSettings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
+
+  auto* attemptsRow = new QHBoxLayout();
+  attemptsRow->addWidget(new QLabel(tr("Tentativas por reprodução:"), analysis));
+  attemptsBox_ = new QSpinBox(analysis);
+  attemptsBox_->setRange(1, 6);
+  attemptsBox_->setValue(
+      std::clamp(analysisSettings.value(QStringLiteral("analysis/attempts"), 3).toInt(), 1, 6));
+  attemptsBox_->setToolTip(
+      tr("Quantas janelas de 12 s o Amplia pode ler antes de desistir desta reprodução."));
+  attemptsRow->addWidget(attemptsBox_);
+  attemptsRow->addStretch(1);
+  analysisLayout->addLayout(attemptsRow);
+
+  auto* minRow = new QHBoxLayout();
+  minRow->addWidget(new QLabel(tr("Confiança mínima para gravar:"), analysis));
+  minConfidenceBox_ = new QSpinBox(analysis);
+  minConfidenceBox_->setRange(0, 100);
+  minConfidenceBox_->setValue(std::clamp(
+      analysisSettings.value(QStringLiteral("analysis/minConfidence"), 40).toInt(), 0, 100));
+  minConfidenceBox_->setToolTip(
+      tr("Abaixo disto a faixa fica pendente e é medida de novo na próxima vez."));
+  minRow->addWidget(minConfidenceBox_);
+  minRow->addStretch(1);
+  analysisLayout->addLayout(minRow);
+
+  auto* stopRow = new QHBoxLayout();
+  stopRow->addWidget(new QLabel(tr("Confiança para parar de ler:"), analysis));
+  stopConfidenceBox_ = new QSpinBox(analysis);
+  stopConfidenceBox_->setRange(0, 100);
+  stopConfidenceBox_->setValue(std::clamp(
+      analysisSettings.value(QStringLiteral("analysis/stopConfidence"), 60).toInt(), 0, 100));
+  stopConfidenceBox_->setToolTip(
+      tr("Atingida esta confiança, o resultado já é gravado sem esperar as outras janelas."));
+  stopRow->addWidget(stopConfidenceBox_);
+  stopRow->addStretch(1);
+  analysisLayout->addLayout(stopRow);
+
+  auto* analysisHint = new QLabel(
+      tr("A medição lê a faixa que está tocando, em janelas de 12 s, e guarda o melhor "
+         "resultado. Faixa que começa com fala, vinheta ou silêncio precisa de mais "
+         "tentativas: o BPM e o tom só valem para quem parece música. Nada é gravado nas "
+         "tags — o resultado fica no banco do Amplia."),
+      analysis);
+  analysisHint->setWordWrap(true);
+  analysisHint->setEnabled(false);
+  analysisLayout->addWidget(analysisHint);
+  analysisLayout->addStretch(1);
+  tabs->addTab(analysis, tr("Análise"));
+
+  connect(attemptsBox_, &QSpinBox::valueChanged, this, [](int value) {
+    QSettings settings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("analysis/attempts"), value);
+  });
+  connect(minConfidenceBox_, &QSpinBox::valueChanged, this, [](int value) {
+    QSettings settings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("analysis/minConfidence"), value);
+  });
+  connect(stopConfidenceBox_, &QSpinBox::valueChanged, this, [](int value) {
+    QSettings settings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("analysis/stopConfidence"), value);
+  });
   // Gancho de captura: a aba escolhida por variável de ambiente, porque clique sintético não
   // chega a diálogo modal no XWayland.
   if (qEnvironmentVariableIsSet("AMPLIA_PREFERENCES_TAB")) {

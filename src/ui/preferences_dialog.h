@@ -10,6 +10,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QSlider;
+class QSpinBox;
 
 namespace wamp {
 class Scrobbler;
@@ -117,6 +118,9 @@ class PreferencesDialog final : public QDialog {
 
   QCheckBox* visualBox_ = nullptr;
   QSlider* fpsSlider_ = nullptr;
+  QSpinBox* attemptsBox_ = nullptr;
+  QSpinBox* minConfidenceBox_ = nullptr;
+  QSpinBox* stopConfidenceBox_ = nullptr;
   QLabel* fpsLabel_ = nullptr;
   QLabel* calibrationStatus_ = nullptr;
   double costP95Ms_ = 0.0;

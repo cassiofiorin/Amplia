@@ -13,6 +13,7 @@
 
 #include "theme.h"
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QListWidget;
@@ -37,6 +38,15 @@ class ThemeDialog final : public QDialog {
   /// Carrega as quatro cores e o contraste sem emitir prévia (usado ao trocar de esquema).
   void setColors(const QColor& background, const QColor& accent, const QColor& secondary,
                  const QColor& buttons, int contrastPercent);
+
+  /// Cores dos níveis dos medidores de RMS e o liga/desliga. A prévia é redesenhada aqui.
+  void setLevelColors(const QColor& low, const QColor& mid, const QColor& high,
+                      const QColor& peak, bool enabled);
+  QColor levelLow() const { return levelLow_; }
+  QColor levelMid() const { return levelMid_; }
+  QColor levelHigh() const { return levelHigh_; }
+  QColor levelPeak() const { return levelPeak_; }
+  bool levelColorsEnabled() const;
   QString selectedId() const;
 
  signals:
@@ -53,11 +63,20 @@ class ThemeDialog final : public QDialog {
 
  private:
   void pick(int which);
+  void pickLevel(int which);
   void refreshButtons();
+  void refreshLevels();
   void loadFromPreset(int presetIndex);
 
   QColor background_;
   QColor accent_;
+  QColor levelLow_{0x3f, 0xbf, 0x5f};
+  QColor levelMid_{0xd8, 0xc9, 0x3a};
+  QColor levelHigh_{0xe0, 0x8a, 0x2e};
+  QColor levelPeak_{0xd9, 0x4a, 0x3d};
+  QPushButton* levelButtons_[4] = {nullptr, nullptr, nullptr, nullptr};
+  QCheckBox* levelBox_ = nullptr;
+  QLabel* levelPreview_ = nullptr;
   QColor secondary_;
   QColor buttons_;
   QPushButton* backgroundButton_ = nullptr;

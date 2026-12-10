@@ -1397,6 +1397,23 @@ QColor MainWindow::customAccent() const {
                                QStringLiteral("#e0b050")).toString());
 }
 
+QColor MainWindow::customLevel(int index) const {
+  static const char* const kKeys[4] = {"appearance/levelLow", "appearance/levelMid",
+                                       "appearance/levelHigh", "appearance/levelPeak"};
+  static const char* const kDefaults[4] = {"#3fbf5f", "#d8c93a", "#e08a2e", "#d94a3d"};
+  const int slot = std::clamp(index, 0, 3);
+  QSettings settings(settingsFile(), QSettings::IniFormat);
+  const QColor color(settings.value(QString::fromLatin1(kKeys[slot]),
+                                    QString::fromLatin1(kDefaults[slot]))
+                         .toString());
+  return color.isValid() ? color : QColor(QString::fromLatin1(kDefaults[slot]));
+}
+
+bool MainWindow::customLevelColorsEnabled() const {
+  QSettings settings(settingsFile(), QSettings::IniFormat);
+  return settings.value(QStringLiteral("appearance/levelColors"), true).toBool();
+}
+
 QColor MainWindow::customSecondary() const {
   QSettings settings(settingsFile(), QSettings::IniFormat);
   return QColor(settings.value(QStringLiteral("appearance/customSecondary"),
@@ -1532,6 +1549,8 @@ void MainWindow::applyThemeById(const QString& id) {
     if (themeDialog_ != nullptr) {
       themeDialog_->setColors(theme.windowBg, theme.accent, theme.windowText, theme.controlBg,
                               themeDialog_->contrastPercent());
+      themeDialog_->setLevelColors(theme.levelLow, theme.levelMid, theme.levelHigh,
+                                   theme.levelPeak, theme.levelColors);
     }
     return;
   }
@@ -1546,6 +1565,8 @@ void MainWindow::applyThemeById(const QString& id) {
     if (themeDialog_ != nullptr) {
       themeDialog_->setColors(theme.customBackground, theme.customAccent, theme.customSecondary,
                               theme.customButtons, theme.customContrast);
+      themeDialog_->setLevelColors(theme.levelLow, theme.levelMid, theme.levelHigh,
+                                   theme.levelPeak, theme.levelColors);
     }
     return;
   }
@@ -1555,22 +1576,36 @@ void MainWindow::applyThemeById(const QString& id) {
     if (themeDialog_ != nullptr) {
       themeDialog_->setColors(customBackground(), customAccent(), customSecondary(),
                               customButtons(), customContrast());
+      themeDialog_->setLevelColors(customLevel(0), customLevel(1), customLevel(2), customLevel(3),
+                                   customLevelColorsEnabled());
     }
   }
 }
 
 void MainWindow::applyCustomTheme(const QColor& background, const QColor& accent,
                                   const QColor& secondary, const QColor& buttons,
-                                  int contrastPercent) {
-  wamp::ui::setActiveTheme(wamp::ui::makeCustom(background, accent, secondary, buttons,
-                                                contrastPercent));
+                                  int contrastPercent, const QColor& levelLow,
+                                  const QColor& levelMid, const QColor& levelHigh,
+                                  const QColor& levelPeak, bool levelColors) {
+  wamp::ui::Theme theme =
+      wamp::ui::makeCustom(background, accent, secondary, buttons, contrastPercent);
+  // As quatro cores de nível não são derivadas das bases: verde/amarelo/laranja/vermelho
+  // significam nível, e a base não tem essa informação. Vêm do diálogo ou das salvas.
+  theme.levelLow = levelLow.isValid() ? levelLow : customLevel(0);
+  theme.levelMid = levelMid.isValid() ? levelMid : customLevel(1);
+  theme.levelHigh = levelHigh.isValid() ? levelHigh : customLevel(2);
+  theme.levelPeak = levelPeak.isValid() ? levelPeak : customLevel(3);
+  theme.levelColors = levelColors;
+  wamp::ui::setActiveTheme(theme);
   qApp->setStyleSheet(wamp::ui::styleSheet(wamp::ui::activeTheme()));
   for (QWidget* widget : QApplication::allWidgets()) widget->update();
 }
 
 void MainWindow::saveCustomTheme(const QColor& background, const QColor& accent,
                                  const QColor& secondary, const QColor& buttons,
-                                 int contrastPercent) {
+                                 int contrastPercent, const QColor& levelLow,
+                                 const QColor& levelMid, const QColor& levelHigh,
+                                 const QColor& levelPeak, bool levelColors) {
   QSettings settings(settingsFile(), QSettings::IniFormat);
   settings.setValue(QStringLiteral("appearance/customBg"), background.name(QColor::HexRgb));
   settings.setValue(QStringLiteral("appearance/customAccent"), accent.name(QColor::HexRgb));
@@ -1578,6 +1613,16 @@ void MainWindow::saveCustomTheme(const QColor& background, const QColor& accent,
                     secondary.name(QColor::HexRgb));
   settings.setValue(QStringLiteral("appearance/customButtons"), buttons.name(QColor::HexRgb));
   settings.setValue(QStringLiteral("appearance/customContrast"), contrastPercent);
+  const QColor levels[4] = {levelLow.isValid() ? levelLow : customLevel(0),
+                            levelMid.isValid() ? levelMid : customLevel(1),
+                            levelHigh.isValid() ? levelHigh : customLevel(2),
+                            levelPeak.isValid() ? levelPeak : customLevel(3)};
+  const char* const kKeys[4] = {"appearance/levelLow", "appearance/levelMid",
+                                "appearance/levelHigh", "appearance/levelPeak"};
+  for (int i = 0; i < 4; ++i) {
+    settings.setValue(QString::fromLatin1(kKeys[i]), levels[i].name(QColor::HexRgb));
+  }
+  settings.setValue(QStringLiteral("appearance/levelColors"), levelColors);
   settings.setValue(QStringLiteral("appearance/theme"), QStringLiteral("personalizado"));
   settings.sync();
   syncThemeChecks();
@@ -1602,13 +1647,16 @@ void MainWindow::openThemeDialog() {
   dialog->setMinimumSize(680, 420);
   themeDialog_ = dialog;
   dialog->setThemes(savedThemes_, wamp::ui::activeTheme().id);
+  dialog->setLevelColors(customLevel(0), customLevel(1), customLevel(2), customLevel(3),
+                         customLevelColorsEnabled());
 
   connect(dialog, &ThemeDialog::themeChosen, this, [this](const QString& id) {
     applyThemeById(id);
   });
   connect(dialog, &ThemeDialog::previewChanged, this, [this, dialog] {
     applyCustomTheme(dialog->background(), dialog->accent(), dialog->secondary(), dialog->buttons(),
-                     dialog->contrastPercent());
+                     dialog->contrastPercent(), dialog->levelLow(), dialog->levelMid(),
+                     dialog->levelHigh(), dialog->levelPeak(), dialog->levelColorsEnabled());
   });
   connect(dialog, &ThemeDialog::revertRequested, this, [this] {
     wamp::ui::setActiveTheme(themeBeforeEditor_);
@@ -1643,7 +1691,9 @@ void MainWindow::openThemeDialog() {
     // paleta editada como "Personalizado" se ela foi mexida.
     if (wamp::ui::activeTheme().id == QLatin1String("personalizado")) {
       saveCustomTheme(dialog->background(), dialog->accent(), dialog->secondary(),
-                      dialog->buttons(), dialog->contrastPercent());
+                      dialog->buttons(), dialog->contrastPercent(), dialog->levelLow(),
+                      dialog->levelMid(), dialog->levelHigh(), dialog->levelPeak(),
+                      dialog->levelColorsEnabled());
     }
   });
 
@@ -5079,8 +5129,38 @@ void MainWindow::saveTrackAnalysis() {
   // Amostra inteira (12 s) antes de gravar: meia faixa dá BPM errado. O que mudou é a
   // frequência da pergunta, não o tamanho da prova.
   if (!analysis.valid || analysis.seconds < 12.0) return;
+
+  // Regra do item 36: contagem de tempo não é prova de que ali há música. Uma faixa que
+  // começa com 40 s de diálogo entregava um BPM qualquer com confiança baixa e ficava
+  // "analisada" para sempre. Agora grava quando o resultado parece música E a confiança
+  // chega ao piso; se chegar à meta, grava na hora, sem esperar as outras janelas.
+  QSettings settings(settingsFile(), QSettings::IniFormat);
+  const int attempts =
+      std::clamp(settings.value(QStringLiteral("analysis/attempts"), 3).toInt(), 1, 6);
+  const int floorConfidence =
+      std::clamp(settings.value(QStringLiteral("analysis/minConfidence"), 40).toInt(), 0, 100);
+  const int stopConfidence =
+      std::clamp(settings.value(QStringLiteral("analysis/stopConfidence"), 60).toInt(), 0, 100);
+  const int windows = static_cast<int>(analysis.seconds / 12.0);
+  const bool looksMusical = analysis.bpm >= 40.0f && analysis.bpm <= 300.0f &&
+                            analysis.keyPitchClass >= 0;
+  const int confidence = static_cast<int>(analysis.confidence);
+  if (qEnvironmentVariableIsSet("AMPLIA_ANALYSIS_LOG")) {
+    qInfo("amplia: análise %s janelas=%d bpm=%.1f conf=%d", qPrintable(QString::fromStdString(info.path)),
+          windows, analysis.bpm, confidence);
+  }
+  if (!looksMusical || confidence < floorConfidence) {
+    // Fica pendente: a próxima reprodução mede de novo, e nada de bpm=0 vira "analisada".
+    if (windows >= attempts) {
+      qInfo("amplia: análise descartada (%s) janelas=%d bpm=%.1f conf=%d",
+            qPrintable(QString::fromStdString(info.path)), windows, analysis.bpm, confidence);
+    }
+    return;
+  }
+  if (confidence < stopConfidence && windows < attempts) return;
+
   cache_->saveAnalysis(info.path, analysis.bpm, analysis.keyPitchClass, analysis.keyMajor,
-                       static_cast<int>(analysis.confidence));
+                       confidence);
   cache_->flush();
   analysedPath_ = info.path;
   refreshLibrary();
