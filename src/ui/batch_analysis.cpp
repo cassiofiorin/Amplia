@@ -48,7 +48,10 @@ class WorkerJob final : public QRunnable {
     }
     // O último a sair avisa a janela. Todas as gravações desta rodada já foram postadas
     // para a thread da interface antes daqui, então o aviso chega depois delas.
-    if (queue_->workers.fetch_sub(1) == 1) owner_->finishRun();
+    // `finishRun` mexe no cache e emite sinais: precisa voltar para a thread da interface.
+    if (queue_->workers.fetch_sub(1) == 1) {
+      QMetaObject::invokeMethod(owner_, &BatchAnalysis::finishRun, Qt::QueuedConnection);
+    }
   }
 
  private:
