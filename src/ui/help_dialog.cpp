@@ -86,8 +86,8 @@ HelpDialog::HelpDialog(QWidget* parent) : QDialog(parent) {
   // Índice à esquerda, montado do documento: nada de lista paralela para manter em dia —
   // um título novo no Markdown vira uma entrada sozinho, nos dois idiomas.
   index_ = new QListWidget(this);
-  index_->setMinimumWidth(180);
-  index_->setMaximumWidth(260);
+  index_->setMinimumWidth(235);
+  index_->setMaximumWidth(300);
   index_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   index_->setWordWrap(true);
   buildIndex();

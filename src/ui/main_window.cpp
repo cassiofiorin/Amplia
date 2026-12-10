@@ -766,6 +766,10 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   if (qEnvironmentVariableIsSet("AMPLIA_OPEN_ABOUT")) {
     QTimer::singleShot(400, this, &MainWindow::openAbout);
   }
+  // Aparência é não modal e também só abre por menu: o gancho confere o editor em captura.
+  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_THEME")) {
+    QTimer::singleShot(700, this, &MainWindow::openThemeDialog);
+  }
 
   // Escape de depuração: abre o Jump to File sozinho (usado para conferir o desenho).
   if (qEnvironmentVariableIsSet("AMPLIA_CALIBRATE")) {

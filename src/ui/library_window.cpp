@@ -340,30 +340,29 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   rightLayout->setContentsMargins(0, 0, 0, 0);
   rightLayout->setSpacing(6);
 
+  // Uma grade só, com duas linhas: os rótulos caem na coluna 0 e as caixas nas colunas 1,
+  // 3 e 5. É a única forma de a borda esquerda da busca ficar exatamente em cima da borda
+  // do "Artista" (item 34): em duas linhas independentes, cada rótulo empurra a caixa para
+  // um x diferente, por mais que as margens seja iguais.
   searchBar_ = new QWidget(right);
-  auto* searchRow = new QHBoxLayout(searchBar_);
-  searchRow->setContentsMargins(20, 0, 0, 0);
-  search_ = new QLineEdit(right);
+  auto* barGrid = new QGridLayout(searchBar_);
+  barGrid->setContentsMargins(20, 0, 0, 0);
+  barGrid->setHorizontalSpacing(6);
+  barGrid->setVerticalSpacing(6);
+  search_ = new QLineEdit(searchBar_);
   search_->setPlaceholderText(tr("Buscar por título, artista ou álbum…"));
   search_->setClearButtonEnabled(true);
-  auto* clear = new QPushButton(tr("Limpar busca"), right);
-  // Rótulos numa coluna de largura única: sem isso cada caixa começa num x diferente e a
-  // barra inteira parece torta, mesmo com as margens certas.
-  QVector<QLabel*> captionLabels;
-  auto* searchLabel = new QLabel(tr("Buscar:"), right);
-  captionLabels.append(searchLabel);
-  searchRow->addWidget(searchLabel);
-  searchRow->addWidget(search_, 1);
-  searchRow->addWidget(clear);
+  auto* clear = new QPushButton(tr("Limpar busca"), searchBar_);
+  auto* searchLabel = new QLabel(tr("Buscar:"), searchBar_);
+  barGrid->addWidget(searchLabel, 0, 0);
+  // A busca ocupa a largura das três caixas: a borda direita também fecha com a do gênero.
+  barGrid->addWidget(search_, 0, 1, 1, 5);
+  barGrid->addWidget(clear, 0, 6);
 
   // Filtros combinados: cada caixa restringe a visão atual e conversa com as outras.
-  filterBar_ = new QWidget(right);
-  auto* filterRow = filterBar_;
-  auto* filterLayout = new QHBoxLayout(filterRow);
-  filterLayout->setContentsMargins(20, 0, 0, 0);
-  filterLayout->setSpacing(6);
-  auto makeBox = [filterRow](const QString& label) {
-    auto* box = new QComboBox(filterRow);
+  filterBar_ = searchBar_;  // visibilidade é a mesma: some tudo junto nos nós de estação
+  auto makeBox = [this](const QString& label) {
+    auto* box = new QComboBox(searchBar_);
     box->setMinimumContentsLength(10);
     box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     box->setToolTip(label);
@@ -375,16 +374,13 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   const QVector<QString> captions{tr("Artista:"), tr("Álbum:"), tr("Gênero:")};
   const QVector<QComboBox*> boxes{artistBox_, albumBox_, genreBox_};
   for (int i = 0; i < captions.size(); ++i) {
-    auto* label = new QLabel(captions.at(i), filterRow);
-    captionLabels.append(label);
-    filterLayout->addWidget(label);
-    filterLayout->addWidget(boxes.at(i), 1);
+    auto* label = new QLabel(captions.at(i), searchBar_);
+    barGrid->addWidget(label, 1, 2 * i);
+    barGrid->addWidget(boxes.at(i), 1, 2 * i + 1);
   }
-  int captionWidth = 0;
-  for (const QLabel* label : captionLabels) captionWidth = std::max(captionWidth, label->sizeHint().width());
-  for (QLabel* label : captionLabels) label->setFixedWidth(captionWidth);
-  auto* clearFilters = new QPushButton(tr("Limpar filtros"), filterRow);
-  filterLayout->addWidget(clearFilters);
+  for (int column : {1, 3, 5}) barGrid->setColumnStretch(column, 1);
+  auto* clearFilters = new QPushButton(tr("Limpar filtros"), searchBar_);
+  barGrid->addWidget(clearFilters, 1, 6);
   for (QComboBox* box : {artistBox_, albumBox_, genreBox_}) {
     connect(box, &QComboBox::currentIndexChanged, this, [this](int) { emit filterChanged(); });
   }
@@ -610,7 +606,6 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   rightLayout->addWidget(stationPanel_);
   rightLayout->addWidget(humorPanel_);
   rightLayout->addWidget(searchBar_);
-  rightLayout->addWidget(filterBar_);
   rightLayout->addWidget(table_, 1);
 
   auto* footer = new QHBoxLayout();

@@ -5,6 +5,7 @@
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
+#include <QScrollArea>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -62,7 +63,11 @@ ThemeDialog::ThemeDialog(const QColor& background, const QColor& accent, const Q
   columns->addLayout(left);
 
   // --- Editor --------------------------------------------------------------
-  auto* right = new QVBoxLayout();
+  // O editor cresceu (níveis, prévia, dica): rolagem própria para a janela não estourar
+  // em tela baixa. A lista de esquemas fica fixa à esquerda.
+  auto* rightHost = new QWidget(this);
+  auto* right = new QVBoxLayout(rightHost);
+  right->setContentsMargins(0, 0, 0, 0);
   right->setSpacing(8);
   auto* intro = new QLabel(
       tr("Quatro cores e um contraste. O resto da paleta é derivado delas."), this);
@@ -197,7 +202,12 @@ ThemeDialog::ThemeDialog(const QColor& background, const QColor& accent, const Q
   widthHint->setEnabled(false);
   right->addWidget(widthHint);
   right->addStretch(1);
-  columns->addLayout(right, 1);
+  auto* rightScroll = new QScrollArea(this);
+  rightScroll->setWidget(rightHost);
+  rightScroll->setWidgetResizable(true);
+  rightScroll->setFrameShape(QFrame::NoFrame);
+  rightScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  columns->addWidget(rightScroll, 1);
 
   // --- Ações ---------------------------------------------------------------
   auto* actions = new QHBoxLayout();
