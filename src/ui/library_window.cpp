@@ -563,7 +563,7 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   humorPending_->setStyleSheet(QStringLiteral("color: #e69138;"));
   humorPending_->hide();
   humorSaveButton_ = new QPushButton(tr("Salvar como…"), humorPanel_);
-  humorSaveButton_->setToolTip(tr("Guarda os sliders como um humor com nome próprio. Os de "
+  humorSaveButton_->setToolTip(tr("Salva os sliders como um humor com nome próprio. Os de "
                                   "fábrica não mudam."));
   connect(humorSaveButton_, &QPushButton::clicked, this, [this] { emit humorSaveRequested(); });
   // Remover só faz sentido para humor salvo: os de fábrica são o ponto de partida.

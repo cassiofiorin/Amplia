@@ -99,7 +99,7 @@ EqualizerDialog::EqualizerDialog(bool enabled, const std::array<double, 10>& ban
   deleteButton_ = new QPushButton(tr("Excluir"), this);
   importButton->setToolTip(tr("Abre um arquivo .eqf ou um CSV do Amplia"));
   exportButton->setToolTip(tr("Grava a curva atual em CSV para compartilhar"));
-  saveButton->setToolTip(tr("Guarda a curva na sua lista de predefinições"));
+  saveButton->setToolTip(tr("Salva a curva na sua lista de predefinições"));
   deleteButton_->setToolTip(tr("Apaga a curva salva selecionada"));
   files->addWidget(importButton);
   files->addWidget(exportButton);

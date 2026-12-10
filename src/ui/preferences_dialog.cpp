@@ -144,7 +144,7 @@ PreferencesDialog::PreferencesDialog(bool shuffle, int level, bool closeToTray,
 
     // Posição de janela é o único ponto em que o Wayland nativo limita de verdade: o
     // protocolo não deixa o cliente dizer onde a janela fica. XWayland deixa.
-    xwaylandBox_ = new QCheckBox(tr("Guardar a posição das janelas (usa XWayland)"), general);
+    xwaylandBox_ = new QCheckBox(tr("Salvar a posição das janelas (usa XWayland)"), general);
     xwaylandBox_->setChecked(xwaylandPosition);
     generalLayout->addWidget(xwaylandBox_);
 

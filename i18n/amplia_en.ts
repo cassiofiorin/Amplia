@@ -706,7 +706,7 @@ Amplia — %2</translation>
         <translation>Window position</translation>
     </message>
     <message>
-        <source>Guardar posição exige reiniciar com XWayland.</source>
+        <source>Salvar posição exige reiniciar com XWayland.</source>
         <translation>Saving the position requires a restart with XWayland.</translation>
     </message>
     <message>
@@ -934,7 +934,7 @@ The files stay on disk.</numerusform>
         <translation>Folder to add to the library</translation>
     </message>
     <message>
-        <source>Não foi possível guardar a pasta: %1</source>
+        <source>Não foi possível salvar a pasta: %1</source>
         <translation>Could not save the folder: %1</translation>
     </message>
     <message>
@@ -1153,7 +1153,7 @@ The files stay on disk.</numerusform>
         <translation>Playlist:</translation>
     </message>
     <message>
-        <source>Guardar a posição das janelas (usa XWayland)</source>
+        <source>Salvar a posição das janelas (usa XWayland)</source>
         <translation>Remember window position (uses XWayland)</translation>
     </message>
     <message>
@@ -1887,7 +1887,7 @@ The files stay on disk.</numerusform>
         <translation>Writes the current curve to CSV for sharing</translation>
     </message>
     <message>
-        <source>Guarda a curva na sua lista de predefinições</source>
+        <source>Salva a curva na sua lista de predefinições</source>
         <translation>Stores the curve in your preset list</translation>
     </message>
     <message>
@@ -2496,7 +2496,7 @@ Album gain: %2</translation>
         <translation>Save as…</translation>
     </message>
     <message>
-        <source>Guarda os sliders como um humor com nome próprio. Os de fábrica não mudam.</source>
+        <source>Salva os sliders como um humor com nome próprio. Os de fábrica não mudam.</source>
         <translation>Saves the sliders as a mood with your own name. Built-in ones do not change.</translation>
     </message>
     <message>

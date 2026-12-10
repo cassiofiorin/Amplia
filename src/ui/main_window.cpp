@@ -3236,7 +3236,7 @@ void MainWindow::openPreferences() {
     box.setIcon(QMessageBox::Question);
     box.setWindowTitle(tr("Posição das janelas"));
     box.setText(dialog.xwaylandPosition()
-                    ? tr("Guardar posição exige reiniciar com XWayland.")
+                    ? tr("Salvar posição exige reiniciar com XWayland.")
                     : tr("Voltar ao Wayland nativo exige reiniciar."));
     box.setInformativeText(dialog.xwaylandPosition()
                                ? tr("A playlist e a Biblioteca voltam onde estavam. Reiniciar "
@@ -5110,7 +5110,7 @@ void MainWindow::addLibraryFolder() {
 
   std::string error;
   if (!cache_->addRoot(dir.toStdString(), &error)) {
-    statusBar()->showMessage(tr("Não foi possível guardar a pasta: %1")
+    statusBar()->showMessage(tr("Não foi possível salvar a pasta: %1")
                                  .arg(QString::fromStdString(error)),
                              6000);
     return;

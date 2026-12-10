@@ -389,7 +389,7 @@ na playlist, a Biblioteca não é um player paralelo) e **Adicionar pasta…** g
 escolhida.
 
 No Wayland o compositor decide onde a janela abre; se você quer a playlist e a Biblioteca
-voltando na posição em que ficaram, ligue **Preferências ▸ Geral ▸ Guardar a posição das
+voltando na posição em que ficaram, ligue **Preferências ▸ Geral ▸ Salvar a posição das
 janelas (usa XWayland)** — o Amplia reinicia nesse backend, o único em que o programa pode
 posicionar as próprias janelas.
 
