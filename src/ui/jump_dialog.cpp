@@ -153,6 +153,13 @@ void JumpDialog::setQuery(const QString& text) {
   applyFilter();
 }
 
+void JumpDialog::setPlayingPath(const QString& path) {
+  if (playingPath_ == path) return;
+  playingPath_ = path;
+  // Refazer o filtro é barato (centenas de linhas) e mantém a seleção intacta.
+  applyFilter();
+}
+
 int JumpDialog::resultCount() const { return list_->count(); }
 
 QString JumpDialog::currentPath() const {
@@ -249,6 +256,10 @@ void JumpDialog::applyFilter() {
       label = label.isEmpty() ? entry.artist : entry.artist + tr(" - ") + label;
     }
     if (label.isEmpty()) label = entry.path;
+    // A faixa tocando ganha o mesmo ▶ da playlist: é referência, não decoração.
+    if (!playingPath_.isEmpty() && entry.path == playingPath_) {
+      label.prepend(QStringLiteral("\u25b6 "));
+    }
 
     matches.push_back(Match{score, highlight(label, tokens), entry.path});
   }

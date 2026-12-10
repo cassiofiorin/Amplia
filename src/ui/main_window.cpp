@@ -2219,6 +2219,7 @@ void MainWindow::openJumpToFile() {
   }
 
   jumpDialog_ = new wamp::ui::JumpDialog(std::move(entries), this);
+  jumpDialog_->setPlayingPath(QString::fromStdString(engine_->track().path));
   jumpDialog_->setAttribute(Qt::WA_DeleteOnClose);
   connect(jumpDialog_, &wamp::ui::JumpDialog::playRequested, this, &MainWindow::jumpPlay);
   connect(jumpDialog_, &wamp::ui::JumpDialog::queueRequested, this, &MainWindow::jumpQueue);
@@ -6018,6 +6019,11 @@ void MainWindow::updateWindowTitle() {
 }
 
 void MainWindow::refresh() {
+  // A faixa em reprodução é referência em três lugares: playlist, Biblioteca e Ir para a
+  // faixa. A marca sai daqui para não depender de cada caminho que troca de faixa.
+  const QString playing = QString::fromStdString(engine_->track().path);
+  if (library_) library_->setPlayingPath(playing);
+  if (jumpDialog_ != nullptr) jumpDialog_->setPlayingPath(playing);
   const wamp::PlaybackState state = engine_->state();
   // Play e pause são botões separados, como na skin clássica; o aceso mostra o estado.
   playButton_->setChecked(state == wamp::PlaybackState::Playing);

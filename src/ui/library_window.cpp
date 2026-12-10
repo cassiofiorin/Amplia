@@ -3,6 +3,7 @@
 #include "translator.h"
 
 #include "cover_cache.h"
+#include "theme.h"
 
 #include <QClipboard>
 #include <QComboBox>
@@ -149,6 +150,9 @@ QString starsText(int rating) {
   if (rating <= 0) return QStringLiteral("—");
   return QString(rating, QChar(0x2605));  // ★ repetida; o banco guarda só o número
 }
+
+/// Marca da faixa que está tocando: o mesmo ▶ da playlist.
+constexpr char kPlayingMark[] = "\u25b6 ";
 
 /// Cinco fatias de estrela por célula, com o mesmo passo usado no clique.
 constexpr int kStarPad = 4;
@@ -878,6 +882,36 @@ void LibraryWindow::setAnalysisProgress(int measured, int total) {
   if (humorProgress_ != nullptr) humorProgress_->setText(text);
 }
 
+void LibraryWindow::setPlayingPath(const QString& path) {
+  if (playingPath_ == path) return;
+  const QString previous = playingPath_;
+  playingPath_ = path;
+  // Mexer só nas duas linhas envolvidas: a que perdeu a marca e a que ganhou. Rolar até a
+  // faixa seria roubar o lugar onde a pessoa está olhando.
+  for (int row = 0; row < table_->rowCount(); ++row) {
+    QTableWidgetItem* id = table_->item(row, 0);
+    if (id == nullptr) continue;
+    const QString candidate = id->data(Qt::UserRole).toString();
+    if (candidate != previous && candidate != playingPath_) continue;
+    setRowPlaying(row, candidate == playingPath_);
+  }
+}
+
+void LibraryWindow::setRowPlaying(int row, bool playing) {
+  QTableWidgetItem* title = table_->item(row, 3);
+  if (title == nullptr) return;
+  QString text = title->text();
+  const QString mark = QString::fromUtf8(kPlayingMark);
+  if (text.startsWith(mark)) text.remove(0, mark.size());
+  if (playing) {
+    text.prepend(mark);
+    title->setForeground(QBrush(activeTheme().accent));
+  } else {
+    title->setForeground(QBrush());  // volta para a cor da paleta
+  }
+  title->setText(text);
+}
+
 void LibraryWindow::setFilterOptions(const std::vector<std::string>& artists,
                                      const std::vector<std::string>& albums,
                                      const std::vector<std::string>& genres) {
@@ -912,6 +946,10 @@ void LibraryWindow::setRows(const std::vector<wamp::LibraryEntry>& rows) {
     make(1, QString::fromStdString(entry.info.album));
     make(2, entry.info.trackNo > 0 ? QString::number(entry.info.trackNo) : QString());
     QTableWidgetItem* titleItem = make(3, QString::fromStdString(entry.info.title));
+    if (!playingPath_.isEmpty() &&
+        playingPath_ == QString::fromStdString(entry.info.path)) {
+      setRowPlaying(row, true);
+    }
     // A capa é por álbum; a chave vem da identidade da obra, e o caminho é só a amostra
     // para a extração (embutida ou `folder.jpg`).
     if (!entry.info.album.empty()) {

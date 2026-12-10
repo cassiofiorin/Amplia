@@ -29,6 +29,8 @@ class JumpDialog final : public QDialog {
 
   /// Entrada de busca programática (usada nos testes de fumaça).
   void setQuery(const QString& text);
+  /// Marca a faixa que está tocando (▶ antes do rótulo). Caminho vazio limpa a marca.
+  void setPlayingPath(const QString& path);
   int resultCount() const;
   QString currentPath() const;
 
@@ -45,6 +47,7 @@ class JumpDialog final : public QDialog {
   void updateCounter(int shown);
 
   QVector<JumpEntry> entries_;
+  QString playingPath_;
   QLineEdit* search_ = nullptr;
   QListWidget* list_ = nullptr;
   QLabel* counter_ = nullptr;

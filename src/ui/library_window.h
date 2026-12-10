@@ -52,6 +52,9 @@ class LibraryWindow final : public QWidget {
   /// Enche as caixas de artista/álbum/gênero preservando a escolha atual.
   /// Quantas faixas já foram medidas (BPM/tom) para a rádio acertar o alvo.
   void setAnalysisProgress(int measured, int total);
+  /// Marca a faixa que está tocando (▶ no título). Caminho vazio limpa a marca.
+  void setPlayingPath(const QString& path);
+  void setRowPlaying(int row, bool playing);
 
   void setFilterOptions(const std::vector<std::string>& artists,
                         const std::vector<std::string>& albums,
@@ -144,6 +147,7 @@ class LibraryWindow final : public QWidget {
 
   QTreeWidget* tree_ = nullptr;
   QTableWidget* table_ = nullptr;
+  QString playingPath_;
   QTreeWidgetItem* dynamicsItem_ = nullptr;
   /// Última visão escolhida de fato (o título não conta).
   QTreeWidgetItem* lastViewItem_ = nullptr;
