@@ -1730,12 +1730,40 @@ The files stay on disk.</numerusform>
         <translation>Finished: %1 measured, %2 not measured, %3 with errors.</translation>
     </message>
     <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Não medidas por motivo — %1</source>
+        <translation>Not measured, by reason — %1</translation>
+    </message>
+    <message>
         <source>Parado às %1</source>
         <translation>Stopped at %1</translation>
     </message>
     <message>
         <source>Terminou às %1</source>
         <translation>Finished at %1</translation>
+    </message>
+    <message>
+        <source>curta demais</source>
+        <translation>too short</translation>
+    </message>
+    <message>
+        <source>sem música</source>
+        <translation>no music</translation>
+    </message>
+    <message>
+        <source>sem batida</source>
+        <translation>no beat</translation>
+    </message>
+    <message>
+        <source>sem tom</source>
+        <translation>no key</translation>
+    </message>
+    <message>
+        <source>confiança baixa</source>
+        <translation>low confidence</translation>
     </message>
     <message>
         <source>Previsão: calculando…</source>
@@ -2311,6 +2339,36 @@ The files stay on disk.</numerusform>
     <message>
         <source>menor</source>
         <translation>minor</translation>
+    </message>
+    <message>
+        <source>a faixa é curta demais para uma janela de análise</source>
+        <translation>the track is too short for an analysis window</translation>
+    </message>
+    <message>
+        <source>o trecho lido não tem música (introdução falada, silêncio ou ruído)</source>
+        <translation>the sampled part has no music (spoken intro, silence or noise)</translation>
+    </message>
+    <message>
+        <source>a música não tem batida definida (ambiente, clássica ou rubato)</source>
+        <translation>the music has no defined beat (ambient, classical or rubato)</translation>
+    </message>
+    <message>
+        <source>o tom não ficou claro no trecho lido</source>
+        <translation>the key was not clear in the sampled part</translation>
+    </message>
+    <message>
+        <source>a medição ficou abaixo da confiança mínima</source>
+        <translation>the measurement fell below the minimum confidence</translation>
+    </message>
+    <message>
+        <source>Não foi possível medir BPM e tom.%1
+Causas comuns: faixa curta, introdução falada, música sem batida definida ou áudio que o decodificador não reconheceu.</source>
+        <translation>BPM and key could not be measured.%1
+Common causes: short track, spoken intro, music without a defined beat, or audio the decoder did not recognise.</translation>
+    </message>
+    <message>
+        <source> Motivo registrado: %1.</source>
+        <translation> Recorded reason: %1.</translation>
     </message>
     <message>
         <source>BPM percebido: %1 (confiança %2%, %3 s medidos em %4–%5)</source>

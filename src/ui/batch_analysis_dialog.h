@@ -3,6 +3,7 @@
 
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QHash>
 #include <QTime>
 #include <QString>
 
@@ -41,11 +42,15 @@ class BatchAnalysisDialog final : public QDialog {
 
  private:
   void updateEstimate();
+  /// Traduz a chave guardada no banco ("sem batida") para o texto do resumo.
+  QString noteLabel(const QString& note) const;
   void updateCounters(const QString& path, int measured, int skipped, int failed);
 
   wamp::TagCache* cache_ = nullptr;
   BatchAnalysis* run_ = nullptr;
   QElapsedTimer rate_;
+  QHash<QString, int> skipReasons_;
+  QLabel* skipSummary_ = nullptr;
   bool stopped_ = false;
   QCheckBox* lowConfidence_ = nullptr;
   QLabel* intro_ = nullptr;

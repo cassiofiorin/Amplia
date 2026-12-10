@@ -206,8 +206,15 @@ void BatchAnalysis::store(const std::string& path, bool ok, const std::string& w
     write.source = wamp::TagCache::AnalysisSource::Batch;
     cache_->saveAnalysis(write);
     ++measured_;
-  } else if (why == "cancelada" || why == "confiança baixa") {
-    // "Confiança baixa" é resultado, não erro: a faixa foi lida e não passou do piso.
+  } else if (why == "cancelada") {
+    ++skipped_;
+  } else if (why == "sem música" || why == "sem batida" || why == "sem tom" ||
+             why == "confiança baixa" || why == "curta") {
+    // Resultado, não erro: a faixa foi lida (ou é curta) e não passou do piso. O motivo
+    // fica gravado para o Alt+3 poder dizer o porquê, e para a faixa não voltar em toda
+    // passada.
+    cache_->noteAnalysisFailure(path, why);
+    emit skipNoted(QString::fromStdString(why));
     ++skipped_;
   } else {
     static std::atomic<int> logged{0};

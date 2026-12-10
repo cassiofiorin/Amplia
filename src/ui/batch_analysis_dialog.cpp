@@ -74,6 +74,11 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
   layout->addWidget(status_);
 
   counters_ = new QLabel(this);
+  skipSummary_ = new QLabel(this);
+  skipSummary_->setObjectName(QStringLiteral("hint"));
+  skipSummary_->setWordWrap(true);
+  skipSummary_->hide();
+  layout->addWidget(skipSummary_);
   counters_->setEnabled(false);
   layout->addWidget(counters_);
 
@@ -105,6 +110,9 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
             progress_->setValue(done);
             updateCounters(path, measured, skipped, failed);
           });
+  connect(run_, &BatchAnalysis::skipNoted, this, [this](const QString& note) {
+    ++skipReasons_[note];
+  });
   connect(run_, &BatchAnalysis::finished, this, [this](int measured, int skipped, int failed) {
     if (!stopped_) progress_->setValue(progress_->maximum());
     if (stopped_) {
@@ -122,6 +130,17 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
                            .arg(measured).arg(skipped).arg(failed));
     }
     // A previsão vira registro do que aconteceu: hora em que a passada acabou.
+    // Resumo por motivo: "não medidas" sozinho não diz o que fazer com elas.
+    QStringList parts;
+    for (auto it = skipReasons_.constBegin(); it != skipReasons_.constEnd(); ++it) {
+      parts << tr("%1: %2").arg(noteLabel(it.key())).arg(it.value());
+    }
+    if (!parts.isEmpty()) {
+      skipSummary_->setText(tr("Não medidas por motivo — %1").arg(parts.join(QStringLiteral(", "))));
+      skipSummary_->show();
+    } else {
+      skipSummary_->hide();
+    }
     eta_->setText(stopped_ ? tr("Parado às %1").arg(QTime::currentTime().toString(QStringLiteral("HH:mm")))
                            : tr("Terminou às %1").arg(QTime::currentTime().toString(QStringLiteral("HH:mm"))));
     startButton_->setEnabled(true);
@@ -170,12 +189,23 @@ void BatchAnalysisDialog::start() {
   progress_->setMaximum(1);
   progress_->setValue(0);
   rate_.start();
+  skipReasons_.clear();
+  skipSummary_->hide();
   stopped_ = false;
   startButton_->setEnabled(false);
   stopButton_->setEnabled(true);
   status_->setText(tr("Preparando a lista…"));
   run_->start(plan, first);
   emit started();
+}
+
+QString BatchAnalysisDialog::noteLabel(const QString& note) const {
+  if (note == QStringLiteral("curta")) return tr("curta demais");
+  if (note == QStringLiteral("sem música")) return tr("sem música");
+  if (note == QStringLiteral("sem batida")) return tr("sem batida");
+  if (note == QStringLiteral("sem tom")) return tr("sem tom");
+  if (note == QStringLiteral("confiança baixa")) return tr("confiança baixa");
+  return note;
 }
 
 void BatchAnalysisDialog::updateEstimate() {

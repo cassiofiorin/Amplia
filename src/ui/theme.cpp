@@ -371,6 +371,7 @@ QString styleSheet(const Theme& t) {
        hex(t.windowText) % "; }\n";
   s += "QLabel#title { color: " % hex(t.windowText) % "; font-size: 13px; font-weight: 600; }\n";
   s += "QLabel#readonlyWarning { color: " % hex(t.accent) % "; }\n";
+  s += "QLabel#warn { color: " % hex(t.accent) % "; }\n";
   s += "QLabel#time { color: " % hex(t.textMuted) % "; font-family: monospace; font-size: 11px; }\n";
   s += "QPushButton { background: " % hex(t.controlBg) % "; border: 1px solid " % hex(t.border) %
        "; border-radius: 3px; padding: 5px 10px; color: " % hex(t.windowText) % "; min-width: 26px; }\n";

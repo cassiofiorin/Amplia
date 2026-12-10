@@ -553,18 +553,25 @@ void DisplayPanel::paintEvent(QPaintEvent* /*event*/) {
       if (lit > 0) {
         if (th().levelColors) {
           // A cor passa a significar nível, então o alpha constante: o vermelho do forte
-          // não pode sair lavado justamente ali. Faixas de 50/70/85% da escala.
-          const auto band = [&](float from, float to, const QColor& color) {
-            const int top = track.bottom() - static_cast<int>(track.height() * to);
-            const int bottom = track.bottom() - static_cast<int>(track.height() * from);
-            const int height = std::max(0, bottom - top);
-            if (height <= 0) return;
-            painter.fillRect(QRect(track.left(), top + 1, meterW, height), color);
-          };
-          band(0.0f, std::min(clamped, 0.50f), th().levelLow);
-          if (clamped > 0.50f) band(0.50f, std::min(clamped, 0.70f), th().levelMid);
-          if (clamped > 0.70f) band(0.70f, std::min(clamped, 0.85f), th().levelHigh);
-          if (clamped > 0.85f) band(0.85f, clamped, th().levelPeak);
+          // não pode sair lavado justamente ali. Degradê em vez de faixas chapadas (como o
+          // Audacity): o verde vira amarelo na altura em que vira, e a leitura do "quanto"
+          // ganha a gradação sem perder a referência dos 50/70/85%.
+          QLinearGradient scale(track.left(), track.bottom() + 1, track.left(), track.top());
+          scale.setColorAt(0.00, th().levelLow);
+          scale.setColorAt(0.50, th().levelLow);
+          scale.setColorAt(0.62, th().levelMid);
+          scale.setColorAt(0.70, th().levelMid);
+          scale.setColorAt(0.78, th().levelHigh);
+          scale.setColorAt(0.86, th().levelHigh);
+          scale.setColorAt(0.92, th().levelPeak);
+          scale.setColorAt(1.00, th().levelPeak);
+          painter.fillRect(QRect(track.left(), track.bottom() - lit + 1, meterW, lit),
+                           QBrush(scale));
+          // O topo liso do degradê não marca onde o nível está; um fio mais claro faz o
+          // papel da ponta, como a linha de pico.
+          QColor tip = th().levelLow.lighter(150);
+          tip.setAlpha(150);
+          painter.fillRect(QRect(track.left(), track.bottom() - lit, meterW, 1), tip);
         } else {
           QColor fill = th().displayLit;
           fill.setAlpha(110 + static_cast<int>(145.0f * clamped));

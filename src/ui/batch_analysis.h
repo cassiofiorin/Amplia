@@ -54,6 +54,8 @@ class BatchAnalysis final : public QObject {
   /// Emitido a cada faixa concluída (medida, pulada ou não deu).
   void progress(int done, int total, const QString& path, int measured, int skipped, int failed);
   void finished(int measured, int skipped, int failed);
+  /// Motivo de uma faixa não medida ("sem batida", "curta", …), para o resumo do fim.
+  void skipNoted(const QString& note);
 
  public:
   /// Chamado pelas tarefas na thread da interface (uma faixa por vez).

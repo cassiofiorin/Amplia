@@ -10,6 +10,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QLinearGradient>
 #include <QPainter>
 #include <QPushButton>
 #include <QSlider>
@@ -382,7 +383,8 @@ void ThemeDialog::refreshLevels() {
   if (levelPreview_ == nullptr) return;
 
   // A prévia é um pixmap: dezesseis barras de espectro e dois medidores, desenhados com a
-  // mesma regra do painel (faixas de 50/70/85%) para a comparação ser honesta.
+  // mesma regra do painel (degradê com as referências de 50/70/85%) para a comparação ser
+  // honesta.
   constexpr int kWidth = 300;
   constexpr int kHeight = 52;
   QPixmap canvas(kWidth, kHeight);
@@ -398,17 +400,17 @@ void ThemeDialog::refreshLevels() {
     const double x = bars.left() + i * (bars.width() / bandCount) + 1.0;
     const double w = std::max(2.0, bars.width() / bandCount - 2.0);
     const double height = bars.height() * level;
-    const auto fillBands = [&](double from, double to, const QColor& color) {
-      const double top = bars.bottom() - bars.height() * to;
-      const double bottom = bars.bottom() - bars.height() * from;
-      if (bottom - top <= 0.2) return;
-      painter.fillRect(QRectF(x, top, w, bottom - top), color);
-    };
     if (enabled) {
-      fillBands(0.0, std::min(level, 0.50), levelLow_);
-      if (level > 0.50) fillBands(0.50, std::min(level, 0.70), levelMid_);
-      if (level > 0.70) fillBands(0.70, std::min(level, 0.85), levelHigh_);
-      if (level > 0.85) fillBands(0.85, level, levelPeak_);
+      QLinearGradient scale(x, bars.bottom() + 1, x, bars.top());
+      scale.setColorAt(0.00, levelLow_);
+      scale.setColorAt(0.50, levelLow_);
+      scale.setColorAt(0.62, levelMid_);
+      scale.setColorAt(0.70, levelMid_);
+      scale.setColorAt(0.78, levelHigh_);
+      scale.setColorAt(0.86, levelHigh_);
+      scale.setColorAt(0.92, levelPeak_);
+      scale.setColorAt(1.00, levelPeak_);
+      painter.fillRect(QRectF(x, bars.bottom() - height, w, height), QBrush(scale));
     } else {
       QColor plain = accent_;
       plain.setAlpha(110 + static_cast<int>(145.0 * level));
@@ -423,17 +425,19 @@ void ThemeDialog::refreshLevels() {
     painter.fillRect(track, QColor(0x1a, 0x1a, 0x1a));
     const double level = meterLevels[m];
     const QColor peakColor = level > 0.85 ? levelPeak_ : level > 0.70 ? levelHigh_ : levelMid_;
-    const auto fillMeter = [&](double from, double to, const QColor& color) {
-      const double top = track.bottom() - track.height() * to;
-      const double bottom = track.bottom() - track.height() * from;
-      if (bottom - top <= 0.2) return;
-      painter.fillRect(QRectF(track.left(), top, track.width(), bottom - top), color);
-    };
     if (enabled) {
-      fillMeter(0.0, std::min(level, 0.50), levelLow_);
-      if (level > 0.50) fillMeter(0.50, std::min(level, 0.70), levelMid_);
-      if (level > 0.70) fillMeter(0.70, std::min(level, 0.85), levelHigh_);
-      if (level > 0.85) fillMeter(0.85, level, levelPeak_);
+      QLinearGradient scale(track.left(), track.bottom() + 1, track.left(), track.top());
+      scale.setColorAt(0.00, levelLow_);
+      scale.setColorAt(0.50, levelLow_);
+      scale.setColorAt(0.62, levelMid_);
+      scale.setColorAt(0.70, levelMid_);
+      scale.setColorAt(0.78, levelHigh_);
+      scale.setColorAt(0.86, levelHigh_);
+      scale.setColorAt(0.92, levelPeak_);
+      scale.setColorAt(1.00, levelPeak_);
+      painter.fillRect(QRectF(track.left(), track.bottom() - track.height() * level, track.width(),
+                              track.height() * level),
+                       QBrush(scale));
       painter.fillRect(QRectF(track.left(), track.bottom() - track.height() * level, track.width(), 2),
                        peakColor);
     } else {

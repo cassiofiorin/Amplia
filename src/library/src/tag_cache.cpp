@@ -78,7 +78,7 @@ namespace {
 /// Versão do esquema desta biblioteca. Subir de versão = acrescentar um passo em
 /// `ensureSchema` que leve um banco antigo até aqui, sem perder linha nenhuma.
 /// 1 = tudo o que existia até a 0.9.6 (tracks + raízes + fila + ignorados + presets).
-constexpr int kSchemaVersion = 4;
+constexpr int kSchemaVersion = 5;
 
 int readUserVersion(sqlite3* db) {
   int version = 0;
@@ -170,6 +170,9 @@ bool TagCache::ensureSchema(std::string* error) {
       // consegue dizer "medido em 0:43–0:55" e as duas origens ficariam indistintas.
       "ALTER TABLE tracks ADD COLUMN analysis_offset_ms INTEGER NOT NULL DEFAULT 0;",
       "ALTER TABLE tracks ADD COLUMN analysis_source TEXT NOT NULL DEFAULT '';",
+      "ALTER TABLE tracks ADD COLUMN analysis_state INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE tracks ADD COLUMN analysis_note TEXT NOT NULL DEFAULT '';",
+      "ALTER TABLE tracks ADD COLUMN analysis_attempts INTEGER NOT NULL DEFAULT 0;",
   };
   for (const char* alter : columns) {
     sqlite3_exec(db_, alter, nullptr, nullptr, nullptr);  // erro = coluna já existe
@@ -511,7 +514,9 @@ void TagCache::saveAnalysis(const AnalysisWrite& write) {
   sqlite3_stmt* statement = nullptr;
   const char* sql =
       "UPDATE tracks SET bpm = ?2, key_pc = ?3, key_major = ?4, bpm_confidence = ?5,"
-      " analysis_seconds = ?6, analysis_offset_ms = ?7, analysis_source = ?8, analyzed = 1"
+      " analysis_seconds = ?6, analysis_offset_ms = ?7, analysis_source = ?8, analyzed = 1,"
+      " analysis_state = 1, analysis_note = '',"
+      " analysis_attempts = coalesce(analysis_attempts, 0) + 1"
       " WHERE path = ?1;";
   if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) return;
   bindText(statement, 1, write.path);
@@ -539,13 +544,31 @@ void TagCache::saveAnalysis(const std::string& path, float bpm, int keyPc, int k
   saveAnalysis(write);
 }
 
+void TagCache::noteAnalysisFailure(const std::string& path, const std::string& note) {
+  if (db_ == nullptr || path.empty()) return;
+  // Uma tentativa sem medida deixa o motivo gravado. A contagem importa: sem ela a faixa
+  // voltaria em toda passada, e é isso que transformava a biblioteca em laço eterno.
+  sqlite3_stmt* statement = nullptr;
+  const char* sql =
+      "UPDATE tracks SET analyzed = 0, bpm = 0, bpm_confidence = 0, analysis_state = 2,"
+      " analysis_note = ?2, analysis_attempts = coalesce(analysis_attempts, 0) + 1"
+      " WHERE path = ?1;";
+  if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) return;
+  bindText(statement, 1, path);
+  bindText(statement, 2, note);
+  sqlite3_step(statement);
+  sqlite3_finalize(statement);
+}
+
 bool TagCache::analysisInfo(const std::string& path, AnalysisInfo* info) const {
   if (db_ == nullptr || path.empty() || info == nullptr) return false;
   sqlite3_stmt* statement = nullptr;
   const char* sql =
       "SELECT analyzed, bpm, key_pc, key_major, bpm_confidence,"
       " coalesce(analysis_seconds, 0), coalesce(analysis_offset_ms, 0),"
-      " coalesce(analysis_source, '') FROM tracks WHERE path = ?1;";
+      " coalesce(analysis_source, ''), coalesce(analysis_state, 0),"
+      " coalesce(analysis_note, ''), coalesce(analysis_attempts, 0)"
+      " FROM tracks WHERE path = ?1;";
   if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) return false;
   bindText(statement, 1, path);
   bool found = false;
@@ -561,6 +584,10 @@ bool TagCache::analysisInfo(const std::string& path, AnalysisInfo* info) const {
     info->source = (source != nullptr && std::string(reinterpret_cast<const char*>(source)) == "batch")
                        ? AnalysisSource::Batch
                        : AnalysisSource::Playback;
+    info->state = sqlite3_column_int(statement, 8);
+    const unsigned char* note = sqlite3_column_text(statement, 9);
+    info->note = note != nullptr ? std::string(reinterpret_cast<const char*>(note)) : std::string();
+    info->attempts = sqlite3_column_int(statement, 10);
     found = true;
   }
   sqlite3_finalize(statement);
@@ -576,7 +603,10 @@ std::vector<std::string> TagCache::tracksToAnalyze(int limit, bool includeLowCon
   }
   // "Nunca medida" inclui a faixa que ficou pendente por parecer fala: analisada = 0 ou
   // BPM vazio. Re-medir as de confiança baixa é opção explícita porque alonga a passada.
+  // A faixa que já falhou duas vezes sai da passada normal: ficar tentando de novo toda
+  // vez não muda o resultado e alonga o trabalho de quem já mediu a biblioteca.
   std::string sql = "SELECT path FROM tracks WHERE (coalesce(analyzed, 0) = 0 OR coalesce(bpm, 0) <= 0)";
+  if (!includeLowConfidence) sql += " AND coalesce(analysis_attempts, 0) < 2";
   if (includeLowConfidence) {
     sql += " OR (analyzed = 1 AND coalesce(bpm_confidence, 0) < ?1)";
   }

@@ -3344,3 +3344,23 @@ o trabalhador é um laço que só sai quando a fila acaba, fechar a janela ficav
 biblioteca inteira (minutos). Agora o destrutor do `BatchAnalysis` marca `cancelled`, limpa a
 fila e espera no máximo cinco segundos — o tempo da faixa que já estava sendo decodificada —,
 e o diálogo chama `stop()` no próprio destrutor.
+
+## D-157 — A faixa não medida tem motivo, e o motivo é dado
+
+`analysis_state` (0 pendente, 1 medida, 2 não medida), `analysis_note` (chave neutra:
+`curta`, `sem música`, `sem batida`, `sem tom`, `confiança baixa`) e `analysis_attempts`
+passam a viver na tabela `tracks` (esquema 5). Três razões:
+
+1. **Sem motivo não há o que comunicar.** O diálogo contava "não medidas" e o número morria
+   ao fechar a janela; o Alt+3 mostrava dois travessões. Agora a Alt+3 diz "Não foi possível
+   medir BPM e tom" com o motivo registrado e a lista de causas comuns, e o fim da passada
+   traz a quebra por motivo.
+2. **Repetir o impossível não é persistência, é desperdício.** Faixa que falhou duas vezes
+   sai da passada normal (`coalesce(analysis_attempts, 0) < 2`); ela volta com a caixa
+   "re-medir as de confiança baixa". Foi o que transformava 727 pendentes em trabalho de
+   toda abertura.
+3. **Chave, não frase.** O banco guarda `sem batida`, não a frase em português: a interface
+   traduz, e a mesma chave serve para agrupar e para uma futura tela de "não medidas".
+
+A medição continua sendo `analyzed = 1` com `state = 1` e `note` vazia. Faixa que falha tem
+`bpm` zerado na mesma UPDATE, para nunca ficar com número velho ao lado de um motivo novo.

@@ -115,9 +115,16 @@ class TagCache final {
     double seconds = 0.0;
     std::int64_t offsetMs = 0;
     AnalysisSource source = AnalysisSource::Playback;
+    int state = 0;      // 0 pendente, 1 medida, 2 não medida (ver AnalysisState)
+    std::string note;   // motivo da não medição, em chave neutra ("sem batida", "curta", …)
+    int attempts = 0;
   };
   /// Devolve `false` quando o caminho não está no banco.
   bool analysisInfo(const std::string& path, AnalysisInfo* info) const;
+
+  /// Registra que uma tentativa não produziu medida. `note` é chave, não frase: a
+  /// interface traduz. Depois de duas tentativas a faixa sai da passada normal.
+  void noteAnalysisFailure(const std::string& path, const std::string& note);
 
   /// Faixas a medir na avaliação rápida: as nunca medidas e, se pedido, as de confiança
   /// baixa. Ordem estável (caminho) para a passada ser reproduzível.

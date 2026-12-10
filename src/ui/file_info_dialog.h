@@ -28,7 +28,8 @@ class FileInfoDialog final : public QDialog {
   /// Valores da análise local (banco), só para leitura: a estimativa não é gravada nas
   /// tags. `valid == false` mostra "—".
   void setAnalysis(bool valid, int bpm, int keyPitchClass, int keyMajor,
-                   int confidence = 0, double seconds = 0.0, qint64 offsetMs = 0);
+                   int confidence = 0, double seconds = 0.0, qint64 offsetMs = 0,
+                   const QString& note = QString());
 
   /// Valores lidos das tags do arquivo (TBPM e TKEY), também só para leitura: ficam ao
   /// lado dos percebidos para dar a comparação sem precisar procurar no formulário.
@@ -101,6 +102,7 @@ class FileInfoDialog final : public QDialog {
   QLabel* analysisTagKeyLabel_ = nullptr;
   QLabel* analysisBpmLabel_ = nullptr;
   QLabel* analysisKeyLabel_ = nullptr;
+  QLabel* analysisNoteLabel_ = nullptr;
   QLabel* warningLabel_ = nullptr;
   QCheckBox* safeSaveBox_ = nullptr;
   QPushButton* searchButton_ = nullptr;

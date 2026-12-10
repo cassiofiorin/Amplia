@@ -2405,7 +2405,8 @@ void MainWindow::openFileInfoAt(std::vector<std::string> items, std::size_t inde
     if (cache_ != nullptr && cache_->analysisInfo(native, &analysis)) {
       dialog.setAnalysis(analysis.analyzed, static_cast<int>(std::lround(analysis.bpm)),
                          analysis.keyPc, analysis.keyMajor, analysis.confidence,
-                         analysis.seconds, analysis.offsetMs);
+                         analysis.seconds, analysis.offsetMs,
+                         QString::fromStdString(analysis.note));
     } else {
       dialog.setAnalysis(false, 0, -1, 0, 0);
     }

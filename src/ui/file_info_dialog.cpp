@@ -156,6 +156,13 @@ FileInfoDialog::FileInfoDialog(std::vector<std::string> paths, std::size_t index
   analysisLayout->addSpacing(6);
   analysisLayout->addWidget(analysisBpmLabel_);
   analysisLayout->addWidget(analysisKeyLabel_);
+  // Só aparece quando a tentativa não produziu medida: um aviso com as causas prováveis
+  // vale mais que dois travessões sem explicação.
+  analysisNoteLabel_ = new QLabel(analysisBox);
+  analysisNoteLabel_->setObjectName(QStringLiteral("warn"));
+  analysisNoteLabel_->setWordWrap(true);
+  analysisNoteLabel_->hide();
+  analysisLayout->addWidget(analysisNoteLabel_);
   auto* analysisHint =
       new QLabel(tr("“da tag” vem do arquivo; “percebido” é estimado ao tocar e não é "
                     "gravado nas tags"),
@@ -205,6 +212,7 @@ FileInfoDialog::FileInfoDialog(std::vector<std::string> paths, std::size_t index
   tabs->addTab(artwork, QStringLiteral("Artwork"));
 
   setAnalysis(false, 0, -1, 0);
+  analysisNoteLabel_->hide();
   setTagAnalysis(false, 0, false, -1, 0);
   layout->addWidget(tabs, 1);
 
@@ -293,8 +301,28 @@ QString FileInfoDialog::formatKey(int keyPitchClass, int keyMajor) const {
 }
 
 void FileInfoDialog::setAnalysis(bool valid, int bpm, int keyPitchClass, int keyMajor,
-                                 int confidence, double seconds, qint64 offsetMs) {
+                                 int confidence, double seconds, qint64 offsetMs,
+                                 const QString& note) {
   const bool hasBpm = valid && bpm > 0;
+  // O motivo guardado é chave ("sem batida"), não frase: aqui vira texto para o usuário.
+  const auto causeText = [](const QString& key) {
+    if (key == QStringLiteral("curta")) return tr("a faixa é curta demais para uma janela de análise");
+    if (key == QStringLiteral("sem música")) return tr("o trecho lido não tem música (introdução falada, silêncio ou ruído)");
+    if (key == QStringLiteral("sem batida")) return tr("a música não tem batida definida (ambiente, clássica ou rubato)");
+    if (key == QStringLiteral("sem tom")) return tr("o tom não ficou claro no trecho lido");
+    if (key == QStringLiteral("confiança baixa")) return tr("a medição ficou abaixo da confiança mínima");
+    return QString();
+  };
+  if (!hasBpm && !note.isEmpty()) {
+    const QString cause = causeText(note);
+    analysisNoteLabel_->setText(
+        tr("Não foi possível medir BPM e tom.%1\nCausas comuns: faixa curta, introdução "
+           "falada, música sem batida definida ou áudio que o decodificador não reconheceu.")
+            .arg(cause.isEmpty() ? QString() : tr(" Motivo registrado: %1.").arg(cause)));
+    analysisNoteLabel_->show();
+  } else {
+    analysisNoteLabel_->hide();
+  }
   const QString bpmText = hasBpm ? QString::number(bpm) : QStringLiteral("—");
   // "31%, 12 s" diz mais que "31%": a confiança depende de quanto áudio foi lido, e uma
   // faixa com introdução falada mede pouco antes de a música começar.
