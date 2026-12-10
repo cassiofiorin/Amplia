@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QString>
 
 class QCheckBox;
@@ -19,6 +20,10 @@ namespace wamp::ui {
 class BatchAnalysis;
 
 /// Janela da avaliação rápida: escolhe o modo, mostra progresso e permite parar.
+/// Quantos decodificadores o modo focado abre. Quatro é o teto: acima disso a passada
+/// nesta máquina troca CPU por espera de disco (medido com 10 — ficou mais lenta).
+int batchThreads();
+
 class BatchAnalysisDialog final : public QDialog {
   Q_OBJECT
  public:
@@ -40,6 +45,7 @@ class BatchAnalysisDialog final : public QDialog {
 
   wamp::TagCache* cache_ = nullptr;
   BatchAnalysis* run_ = nullptr;
+  QElapsedTimer rate_;
   QRadioButton* backgroundMode_ = nullptr;
   QRadioButton* focusedMode_ = nullptr;
   QCheckBox* lowConfidence_ = nullptr;

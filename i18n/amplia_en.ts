@@ -1690,8 +1690,8 @@ The files stay on disk.</numerusform>
         <translation>Background mode — 1 thread, you can keep using the computer while it runs</translation>
     </message>
     <message>
-        <source>Modo focado — %1 threads, deixa 2 núcleos livres para o resto</source>
-        <translation>Focused mode — %1 threads, leaves 2 cores free for everything else</translation>
+        <source>Modo focado — %1 faixas em paralelo, deixa 2 núcleos livres para o resto</source>
+        <translation>Focused mode — %1 tracks in parallel, leaves 2 cores free for everything else</translation>
     </message>
     <message>
         <source>Re-medir também as faixas com confiança baixa</source>
@@ -1734,10 +1734,6 @@ The files stay on disk.</numerusform>
         <translation>Not measured: track too short, spoken intro, or not enough definition for BPM and key.</translation>
     </message>
     <message>
-        <source>%1 medida(s) · %2 não medida(s) · %3 com erro · agora: %4</source>
-        <translation>%1 measured · %2 not measured · %3 with errors · now: %4</translation>
-    </message>
-    <message>
         <source>A avaliação lê 20 segundos de cada faixa direto do arquivo, sem tocar nenhum som, sem scrobbling e sem mexer na playlist. O resultado fica no banco do Amplia e é o que alimenta o BPM e o tom da Rádio local e do Humor.</source>
         <translation>The evaluation reads 20 seconds of each track straight from the file, without playing any sound, without scrobbling and without touching the playlist. The result stays in Amplia&apos;s database and is what feeds the BPM and key of Local radio and Mood.</translation>
     </message>
@@ -1756,6 +1752,10 @@ The files stay on disk.</numerusform>
     <message>
         <source>Parando depois da faixa atual…</source>
         <translation>Stopping after the current track…</translation>
+    </message>
+    <message>
+        <source>%1 medida(s) · %2 não medida(s) · %3 com erro · %4 faixa(s)/min · agora: %5</source>
+        <translation>%1 measured · %2 not measured · %3 with errors · %4 track(s)/min · now: %5</translation>
     </message>
     <message>
         <source>Avaliando %1 de %2…</source>

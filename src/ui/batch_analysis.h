@@ -14,6 +14,8 @@ namespace wamp {
 class TagCache;
 }
 
+class QThreadPool;
+
 namespace wamp::ui {
 
 /// Como a passada roda. `threads == 1` é o modo segundo plano; mais que isso é o focado.
@@ -60,6 +62,7 @@ class BatchAnalysis final : public QObject {
 
  private:
   wamp::TagCache* cache_ = nullptr;
+  QThreadPool* pool_ = nullptr;
   std::shared_ptr<std::atomic<bool>> cancelled_;
   std::shared_ptr<std::atomic<int>> pending_;
   bool running_ = false;

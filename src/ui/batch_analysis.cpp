@@ -138,15 +138,19 @@ void BatchAnalysis::start(const BatchPlan& plan, const std::vector<std::string>&
   cancelled_ = std::make_shared<std::atomic<bool>>(false);
   pending_ = std::make_shared<std::atomic<int>>(total_);
 
-  auto* pool = new QThreadPool(this);
-  pool->setMaxThreadCount(std::max(1, plan.threads));
+  pool_ = new QThreadPool(this);
+  pool_->setMaxThreadCount(std::max(1, plan.threads));
   for (const std::string& path : list) {
-    pool->start(new AnalysisJob(this, path, plan, cancelled_));
+    pool_->start(new AnalysisJob(this, path, plan, cancelled_));
   }
 }
 
 void BatchAnalysis::stop() {
   if (cancelled_) cancelled_->store(true);
+  // As tarefas que ainda não começaram não precisam rodar: com o sinal ligado elas só
+  // sairiam na primeira checagem. Descartar a fila deixa o Parar imediato e não mantém
+  // milhares de runnables alocados.
+  if (pool_ != nullptr) pool_->clear();
 }
 
 void BatchAnalysis::store(const std::string& path, bool ok, const std::string& why, float bpm,

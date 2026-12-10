@@ -3316,3 +3316,13 @@ Alt+3.
 
 **Consequência.** O banco sobe para a versão 4 e o BPM/tom passa a ter duas procedências
 declaradas; a reprodução continua medindo como sempre, e as duas se completam.
+
+**Adendo (10/12) — o modo focado tinha teto de dez e foi rebaixado para quatro.** A primeira
+versão abria `núcleos - 2` decodificadores (dez nesta máquina) e o autor mediu a passada
+**mais lenta** que o modo de uma thread. O trabalho não é limitado por CPU: cada faixa custa
+abrir arquivo, ler 20 s e rodar FFT; com dez leitores em paralelo o disco vira o gargalo e a
+memória disponível (≈ 0,5 GB livres com 8 GB de cache) passa a disputar espaço. Quatro
+decodificadores mantêm o disco ocupado sem disputa; o rótulo do modo passou a dizer quantas
+faixas rodam em paralelo, e o contador ganhou **faixas/min**, para a comparação ser medida em
+vez de sentida. `BatchAnalysis::stop()` também descarta a fila do pool (`QThreadPool::clear`),
+para o Parar ser imediato e não segurar milhares de tarefas alocadas.

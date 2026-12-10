@@ -21,6 +21,12 @@
 
 namespace wamp::ui {
 
+int batchThreads() {
+  const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
+  const int free = static_cast<int>(cores) - 2;  // dois núcleos ficam para o resto
+  return std::clamp(free, 1, 4);
+}
+
 BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
     : QDialog(parent), cache_(cache) {
   setWindowTitle(tr("Avaliação rápida da biblioteca"));
@@ -42,8 +48,12 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
   layout->addWidget(backgroundMode_);
   layout->addWidget(focusedMode_);
 
-  const QString focused = tr("Modo focado — %1 threads, deixa 2 núcleos livres para o resto")
-                              .arg(std::max(1u, std::thread::hardware_concurrency() - 2u));
+  // Teto de 4 decodificadores. Dez em paralelo nesta máquina ficaram mais lentos que um:
+  // o gargalo não é CPU, é leitura de disco e memória (16 GB com ~8 GB em cache). Quatro
+  // mantêm o disco ocupado sem disputa; mais que isso só troca CPU por espera de I/O.
+  const QString focused =
+      tr("Modo focado — %1 faixas em paralelo, deixa 2 núcleos livres para o resto")
+          .arg(batchThreads());
   focusedMode_->setText(focused);
 
   lowConfidence_ = new QCheckBox(tr("Re-medir também as faixas com confiança baixa"), this);
@@ -125,7 +135,7 @@ void BatchAnalysisDialog::start() {
   BatchPlan plan;
   // 2 núcleos livres no focado, como pedido; segundo plano é uma thread só.
   const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
-  plan.threads = focusedMode_->isChecked() ? static_cast<int>(std::max(1u, cores - 2u)) : 1;
+  plan.threads = focusedMode_->isChecked() ? batchThreads() : 1;
   plan.includeLowConfidence = lowConfidence_->isChecked();
   // A mesma régua que a reprodução usa (aba Análise das Preferências).
   QSettings settings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
@@ -135,9 +145,7 @@ void BatchAnalysisDialog::start() {
 
   // Gancho de teste: limitar a passada a n faixas e forçar o modo sem clique.
   const QString mode = qEnvironmentVariable("AMPLIA_BATCH_ANALYSIS_MODE");
-  if (mode.compare(QStringLiteral("focado"), Qt::CaseInsensitive) == 0) {
-    plan.threads = static_cast<int>(std::max(1u, cores - 2u));
-  }
+  if (mode.compare(QStringLiteral("focado"), Qt::CaseInsensitive) == 0) plan.threads = batchThreads();
   const int limit = qEnvironmentVariableIntValue("AMPLIA_BATCH_ANALYSIS_LIMIT");
   std::vector<std::string> first;
   if (limit > 0 && cache_ != nullptr) {
@@ -146,6 +154,7 @@ void BatchAnalysisDialog::start() {
 
   progress_->setMaximum(1);
   progress_->setValue(0);
+  rate_.start();
   startButton_->setEnabled(false);
   stopButton_->setEnabled(true);
   status_->setText(tr("Preparando a lista…"));
@@ -162,10 +171,14 @@ void BatchAnalysisDialog::updateCounters(const QString& path, int measured, int 
                                          int failed) {
   counters_->setToolTip(tr("Não medidas: faixa curta demais, introdução falada ou sem "
                            "definição suficiente para BPM e tom."));
-  counters_->setText(tr("%1 medida(s) · %2 não medida(s) · %3 com erro · agora: %4")
+  // A taxa é o que permite comparar os dois modos com número, em vez de impressão.
+  const double minutes = std::max(0.001, rate_.elapsed() / 60000.0);
+  const double perMinute = static_cast<double>(measured + skipped + failed) / minutes;
+  counters_->setText(tr("%1 medida(s) · %2 não medida(s) · %3 com erro · %4 faixa(s)/min · agora: %5")
                          .arg(measured)
                          .arg(skipped)
                          .arg(failed)
+                         .arg(perMinute, 0, 'f', 1)
                          .arg(QFileInfo(path).fileName()));
   status_->setText(tr("Avaliando %1 de %2…").arg(run_->total() > 0 ? run_->measured() +
                                                                        run_->skipped() +
