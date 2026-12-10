@@ -39,6 +39,10 @@ class Playlist {
   /// Tira da lista as faixas que não existem mais no disco. Devolve quantas saíram.
   std::size_t removeMissingFiles();
 
+  /// Tira as repetições mantendo a primeira ocorrência de cada caminho. A faixa atual é
+  /// preservada por caminho, não por índice. Devolve quantas linhas saíram.
+  std::size_t removeDuplicates();
+
   void setCurrent(std::size_t index);
   std::size_t currentIndex() const { return current_; }
   bool hasCurrent() const { return current_ < items_.size(); }

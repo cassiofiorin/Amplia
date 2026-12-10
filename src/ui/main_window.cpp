@@ -3430,6 +3430,36 @@ void MainWindow::toggleQueue(int row) {
   updateNextUp();
 }
 
+void MainWindow::removeDuplicatePlaylistRows() {
+  // Conta antes de mexer: a confirmação precisa do número, e depois da limpeza ele não existe.
+  std::set<std::string> seen;
+  std::size_t repeats = 0;
+  for (const std::string& path : playlist_->items()) {
+    if (!seen.insert(path).second) ++repeats;
+  }
+  if (repeats == 0) {
+    statusBar()->showMessage(tr("Nenhuma faixa repetida na playlist"), 4000);
+    return;
+  }
+  QMessageBox box(this);
+  box.setIcon(QMessageBox::Question);
+  box.setWindowTitle(tr("Remover faixas repetidas"));
+  box.setText(tr("%1 linha(s) repetida(s) serão removidas. A primeira ocorrência de cada "
+                 "faixa fica, e a faixa tocando não se perde.")
+                  .arg(repeats));
+  QPushButton* confirm = box.addButton(tr("Remover"), QMessageBox::AcceptRole);
+  box.addButton(tr("Cancelar"), QMessageBox::RejectRole);
+  box.exec();
+  if (box.clickedButton() != confirm) return;
+
+  const std::size_t removed = playlist_->removeDuplicates();
+  playlistDirty_ = true;
+  rebuildPlaylist();
+  updateNextUp();
+  refresh();
+  statusBar()->showMessage(tr("%1 linha(s) repetida(s) removida(s)").arg(removed), 4000);
+}
+
 void MainWindow::showListMenu(const QPoint& globalPos) {
   QListWidgetItem* item = list_->currentItem();
   if (item == nullptr) return;
@@ -3446,6 +3476,7 @@ void MainWindow::showListMenu(const QPoint& globalPos) {
   // Mesmo texto do menu da fila e da Biblioteca, para cair na mesma tradução.
   QAction* tagInfo = menu.addAction(tr("Ver tag (Alt+3)"));
   QAction* remove = menu.addAction(tr("Remover da playlist"));
+  QAction* dedupe = menu.addAction(tr("Remover faixas repetidas"));
 
   QAction* chosen = menu.exec(globalPos);
   if (chosen == nullptr) return;
@@ -3463,6 +3494,8 @@ void MainWindow::showListMenu(const QPoint& globalPos) {
     playlistDirty_ = true;
     rebuildPlaylist();
     updateNextUp();
+  } else if (chosen == dedupe) {
+    removeDuplicatePlaylistRows();
   }
 }
 

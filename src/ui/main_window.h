@@ -201,6 +201,7 @@ class MainWindow final : public QMainWindow {
   void saveEqualizer();
   void toggleQueue(int row);
   void showListMenu(const QPoint& globalPos);
+  void removeDuplicatePlaylistRows();
   void loadSettings();
   void applyThemeFromSettings();
   void setTheme(const QString& id);

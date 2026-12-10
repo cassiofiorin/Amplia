@@ -4,7 +4,7 @@
 
 #include <filesystem>
 #include <algorithm>
-#include <filesystem>
+#include <set>
 #include <cmath>
 #include <fstream>
 #include <system_error>
@@ -80,6 +80,28 @@ std::size_t Playlist::removeMissingFiles() {
                items_.end());
   const std::size_t removed = before - items_.size();
   if (removed == 0) return 0;
+
+  if (currentPath.empty()) {
+    current_ = kNone;
+  } else {
+    const auto it = std::find(items_.begin(), items_.end(), currentPath);
+    current_ = it == items_.end() ? kNone : static_cast<std::size_t>(it - items_.begin());
+  }
+  return removed;
+}
+
+std::size_t Playlist::removeDuplicates() {
+  const std::string currentPath = hasCurrent() ? items_[current_] : std::string();
+  const std::size_t before = items_.size();
+  std::set<std::string> seen;
+  std::vector<std::string> kept;
+  kept.reserve(items_.size());
+  for (const std::string& path : items_) {
+    if (seen.insert(path).second) kept.push_back(path);
+  }
+  const std::size_t removed = before - kept.size();
+  if (removed == 0) return 0;
+  items_ = std::move(kept);
 
   if (currentPath.empty()) {
     current_ = kNone;
