@@ -183,7 +183,7 @@ Atalhos no estilo Winamp: `Z` anterior, `X` toca, `C` pausa, `V` para, `B` próx
 `Espaço` alterna play/pause, `S` liga/desliga o sorteio, `Ctrl+P` preferências.
 No padrão do Playlist Editor: `L` adiciona arquivo(s), `Shift+L` adiciona pasta,
 `Ctrl+O` abre playlist, `Ctrl+N` começa uma nova, `Ctrl+S` salva `.m3u`,
-`Alt+3` abre o **File Info**, `,` abre o **Jump to File**.
+`Alt+3` abre **Informações do arquivo**, `,` abre **Ir para a faixa**.
 
 O rodapé da lista tem três menus, como o Playlist Editor: **Arquivo ▾** (nova, abrir,
 adicionar arquivo/pasta, salvar), **Playlist ▾** (selecionar tudo/nada, inverter,
@@ -259,7 +259,7 @@ de áudio, em ordem natural — `CD1/`, `CD2/`, `CD10/` saem na ordem certa. O q
 ### Capa no controle de mídia
 
 Se o arquivo tem capa embutida, ela aparece no applet do KDE (extraída para o cache do app, sem
-tocar no arquivo original). Trocar a capa pelo **File Info** atualiza na hora.
+tocar no arquivo original). Trocar a capa pela janela **Informações do arquivo** atualiza na hora.
 
 ### Aparência
 
@@ -350,47 +350,7 @@ o mesmo ponto por onde o gapless passa, então cada faixa entra com o fator dela
 Se o arquivo declara o pico (`REPLAYGAIN_*_PEAK`), o ganho é limitado por ele para não
 estourar. Sem as tags, nada muda.
 
-### Where the playlist lives
-
-The list has **two modes**, chosen in **Preferences ▸ Playback ▸ Playlist** and applied
-immediately:
-
-- **Integrated** (default): the list is a panel of the main window, and `PL` grows/shrinks
-  it. One window, one taskbar entry, nothing overlapping.
-- **Own window**: the list lives in a separate window. This is the shape the Windows port
-  will use, where window placement works; on Wayland the compositor may list that window in
-  the taskbar and open both overlapping — see [Known limits](#known-limits).
-
-Each mode keeps its own geometry, so switching back and forth does not lose sizes.
-
-### Library
-
-The **ML** button in the right-hand column (or **File ▸ Library…**, `Alt+L`) indexes whole folders and lists everything already stored in
-the same database the tags live in. The scan runs in the background and progress shows **in
-the Library window itself** — the same `Reading metadata… N/M — do not close` message from
-the status bar, because closing the app mid-index would leave half the tags in the database.
-The window follows the original Media Library layout: a **view tree** on the left (all,
-audio, added in the last 3 days, modified in the last 3 days, played in the last 2 weeks,
-never played, most played, top rated), text search on top and a table with artist, album,
-track, title, length, genre, **rating** and **play count**. Those time windows are Winamp's
-own (`queries.cpp`), not numbers picked at random.
-
-Rating is set by **clicking a star** in the Rating column (clicking the same one clears it);
-the database stores only the 0–5 integer and the stars are drawn. Play count increments once
-a track has played for 350 ms — the same window the original ML uses. Double-click plays the
-track (it joins the playlist; the Library is not a second player) and **Add folder…** remembers
-the chosen root.
-
-On Wayland the compositor decides where windows open; if you want the playlist and the
-Library to come back where you left them, enable **Preferences ▸ General ▸ Remember window
-positions (uses XWayland)** — Amplia restarts on that backend, the only one where a program
-may position its own windows.
-
-If you close mid-index, Amplia asks: **Keep reading** or **Close anyway**. The pending queue
-is already in the database from the start of the scan, so "close anyway" loses nothing — the
-index **resumes on its own** next time the app starts.
-
-### Playlists
+### Playlist (`.m3u`, `.pls`, `.b4s`, `.wpl`)
 
 `.m3u`/`.m3u8`, `.pls` (rádio), `.b4s` (Winamp 5) e `.wpl` (Windows Media Player) abrem pelo
 **Arquivo ▸ Abrir playlist**, pela linha de comando ou arrastando o arquivo. Caminhos
@@ -453,7 +413,7 @@ Ao abrir sem arquivos, o Amplia devolve a playlist da última vez e deixa a faix
 tocando carregada **em pausa** (é só apertar Play). Se você abrir um arquivo pela linha de
 comando ou pelo "Abrir com…", a sessão anterior não é restaurada: o pedido de fora manda.
 
-### File Info (Alt+3)
+### Informações do arquivo (Alt+3)
 
 As abas **Basic Info** e **Artwork** mostram e editam as tags com o TagLib: título,
 artista, álbum, artista do álbum, ano, gênero, comentário, compositor, gravadora,
@@ -489,7 +449,7 @@ código.
 e os **idiomas da ferramenta**, lidos de [`help/idiomas.txt`](help/idiomas.txt): português
 e inglês são nativos, e um idioma novo aparece ali sem tocar em código.
 
-### Jump to File (`,`)
+### Ir para a faixa (`,`)
 
 Abre a busca sobre a playlist já carregada: digite pedaços do título, do artista, do
 álbum ou do caminho (sem acento e sem caixa), em qualquer combinação de palavras.
@@ -1028,6 +988,47 @@ factor.
 
 If the file declares the peak (`REPLAYGAIN_*_PEAK`), the gain is limited by it so it does not
 clip. Without the tags, nothing changes.
+
+### Where the playlist lives
+
+The list has **two modes**, chosen in **Preferences ▸ Playback ▸ Playlist** and applied
+immediately:
+
+- **Integrated** (default): the list is a panel of the main window, and `PL` grows/shrinks
+  it. One window, one taskbar entry, nothing overlapping.
+- **Own window**: the list lives in a separate window. This is the shape the Windows port
+  will use, where window placement works; on Wayland the compositor may list that window in
+  the taskbar and open both overlapping — see [Known limits](#known-limits).
+
+Each mode keeps its own geometry, so switching back and forth does not lose sizes.
+
+### Library
+
+The **ML** button in the right-hand column (or **File ▸ Library…**, `Alt+L`) indexes whole folders and lists everything already stored in
+the same database the tags live in. The scan runs in the background and progress shows **in
+the Library window itself** — the same `Reading metadata… N/M — do not close` message from
+the status bar, because closing the app mid-index would leave half the tags in the database.
+The window follows the original Media Library layout: a **view tree** on the left (all,
+audio, added in the last 3 days, modified in the last 3 days, played in the last 2 weeks,
+never played, most played, top rated), text search on top and a table with artist, album,
+track, title, length, genre, **rating** and **play count**. Those time windows are Winamp's
+own (`queries.cpp`), not numbers picked at random.
+
+Rating is set by **clicking a star** in the Rating column (clicking the same one clears it);
+the database stores only the 0–5 integer and the stars are drawn. Play count increments once
+a track has played for 350 ms — the same window the original ML uses. Double-click plays the
+track (it joins the playlist; the Library is not a second player) and **Add folder…** remembers
+the chosen root.
+
+On Wayland the compositor decides where windows open; if you want the playlist and the
+Library to come back where you left them, enable **Preferences ▸ General ▸ Remember window
+positions (uses XWayland)** — Amplia restarts on that backend, the only one where a program
+may position its own windows.
+
+If you close mid-index, Amplia asks: **Keep reading** or **Close anyway**. The pending queue
+is already in the database from the start of the scan, so "close anyway" loses nothing — the
+index **resumes on its own** next time the app starts.
+
 
 ### Playlists
 
