@@ -548,14 +548,36 @@ void DisplayPanel::paintEvent(QPaintEvent* /*event*/) {
       // Sem trilho: qualquer coluna escura acima do nível faz o medidor parecer mais alto
       // que as barras. O que se vê é só o nível e o topo segurado.
       // Opacidade acompanha a intensidade: apagado no piano, vivo no forte.
-      const int lit = static_cast<int>(track.height() * std::clamp(level, 0.0f, 1.0f));
+      const float clamped = std::clamp(level, 0.0f, 1.0f);
+      const int lit = static_cast<int>(track.height() * clamped);
       if (lit > 0) {
-        QColor fill = th().displayLit;
-        fill.setAlpha(110 + static_cast<int>(145.0f * std::clamp(level, 0.0f, 1.0f)));
-        painter.fillRect(QRect(track.left(), track.bottom() - lit + 1, meterW, lit), fill);
+        if (th().levelColors) {
+          // A cor passa a significar nível, então o alpha constante: o vermelho do forte
+          // não pode sair lavado justamente ali. Faixas de 50/70/85% da escala.
+          const auto band = [&](float from, float to, const QColor& color) {
+            const int top = track.bottom() - static_cast<int>(track.height() * to);
+            const int bottom = track.bottom() - static_cast<int>(track.height() * from);
+            const int height = std::max(0, bottom - top);
+            if (height <= 0) return;
+            painter.fillRect(QRect(track.left(), top + 1, meterW, height), color);
+          };
+          band(0.0f, std::min(clamped, 0.50f), th().levelLow);
+          if (clamped > 0.50f) band(0.50f, std::min(clamped, 0.70f), th().levelMid);
+          if (clamped > 0.70f) band(0.70f, std::min(clamped, 0.85f), th().levelHigh);
+          if (clamped > 0.85f) band(0.85f, clamped, th().levelPeak);
+        } else {
+          QColor fill = th().displayLit;
+          fill.setAlpha(110 + static_cast<int>(145.0f * clamped));
+          painter.fillRect(QRect(track.left(), track.bottom() - lit + 1, meterW, lit), fill);
+        }
       }
       const int peakY = track.bottom() - static_cast<int>(track.height() * std::clamp(peak, 0.0f, 1.0f));
-      if (peak > 0.02f) painter.fillRect(QRect(track.left(), peakY, meterW, 2), th().displayBarPeak);
+      if (peak > 0.02f) {
+        const QColor peakColor = th().levelColors && peak > 0.85f ? th().levelPeak
+                                : th().levelColors && peak > 0.70f ? th().levelHigh
+                                                                   : th().displayBarPeak;
+        painter.fillRect(QRect(track.left(), peakY, meterW, 2), peakColor);
+      }
     };
     drawMeter(0, visual_.levelL, visual_.peakL);
     drawMeter(1, visual_.levelR, visual_.peakR);

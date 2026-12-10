@@ -52,6 +52,14 @@ struct Theme {
   QColor displayBar;
   QColor displayBarPeak;
 
+  /// Semáforo dos medidores de RMS (Kdenlive): a cor diz o nível. Padrão provisório até a
+  /// logo do projeto definir a paleta; o usuário troca em Aparência.
+  QColor levelLow{0x3f, 0xbf, 0x5f};
+  QColor levelMid{0xd8, 0xc9, 0x3a};
+  QColor levelHigh{0xe0, 0x8a, 0x2e};
+  QColor levelPeak{0xd9, 0x4a, 0x3d};
+  bool levelColors = true;
+
   /// Bases originais de um esquema personalizado (vazio nos presets). Ficam aqui para o
   /// CSV poder ser escrito de volta sem tentar "desderivar" as 33 cores.
   QColor customBackground;
