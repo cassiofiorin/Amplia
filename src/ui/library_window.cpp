@@ -147,11 +147,6 @@ QString orderKey(const wamp::LibraryEntry& entry) {
          QLatin1Char('\x01') + QString::fromStdString(entry.info.title).toCaseFolded();
 }
 
-QString starsText(int rating) {
-  if (rating <= 0) return QStringLiteral("—");
-  return QString(rating, QChar(0x2605));  // ★ repetida; o banco guarda só o número
-}
-
 /// Marca da faixa que está tocando: o mesmo ▶ da playlist.
 constexpr char kPlayingMark[] = "\u25b6 ";
 

@@ -39,3 +39,12 @@ add_test(NAME tag_journal COMMAND amplia-tag-journal-test)
 add_executable(amplia-tag-fixed-test tag_fixed_at_test.cpp)
 target_link_libraries(amplia-tag-fixed-test PRIVATE wamp-library)
 add_test(NAME tag_fixed_at COMMAND amplia-tag-fixed-test)
+
+# "Remover faixas repetidas" (item 31) compara caminho exato e preserva a faixa atual: núcleo puro.
+add_executable(amplia-playlist-dedupe-test
+  playlist_dedupe_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/src/playlist.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/src/playlist_file.cpp)
+target_include_directories(amplia-playlist-dedupe-test PRIVATE ${CMAKE_SOURCE_DIR}/src/core/include)
+target_compile_options(amplia-playlist-dedupe-test PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME playlist_dedupe COMMAND amplia-playlist-dedupe-test)

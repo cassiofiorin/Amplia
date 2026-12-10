@@ -758,6 +758,22 @@ Amplia — %2</translation>
         <translation>Removed from the queue</translation>
     </message>
     <message>
+        <source>Nenhuma faixa repetida na playlist</source>
+        <translation>No duplicate tracks in the playlist</translation>
+    </message>
+    <message>
+        <source>Remover faixas repetidas</source>
+        <translation>Remove duplicate tracks</translation>
+    </message>
+    <message>
+        <source>%1 linha(s) repetida(s) serão removidas. A primeira ocorrência de cada faixa fica, e a faixa tocando não se perde.</source>
+        <translation>%1 duplicate row(s) will be removed. The first occurrence of each track stays, and the playing track is not lost.</translation>
+    </message>
+    <message>
+        <source>%1 linha(s) repetida(s) removida(s)</source>
+        <translation>%1 duplicate row(s) removed</translation>
+    </message>
+    <message>
         <source>RÁDIO</source>
         <translation>RADIO</translation>
     </message>
@@ -1241,6 +1257,38 @@ The files stay on disk.</numerusform>
         <translation>Visualization</translation>
     </message>
     <message>
+        <source>Tentativas por reprodução:</source>
+        <translation>Attempts per playback:</translation>
+    </message>
+    <message>
+        <source>Quantas janelas de 12 s o Amplia pode ler antes de desistir desta reprodução.</source>
+        <translation>How many 12 s windows Amplia may read before giving up on this playback.</translation>
+    </message>
+    <message>
+        <source>Confiança mínima para gravar:</source>
+        <translation>Minimum confidence to save:</translation>
+    </message>
+    <message>
+        <source>Abaixo disto a faixa fica pendente e é medida de novo na próxima vez.</source>
+        <translation>Below this the track stays pending and is measured again next time.</translation>
+    </message>
+    <message>
+        <source>Confiança para parar de ler:</source>
+        <translation>Confidence to stop reading:</translation>
+    </message>
+    <message>
+        <source>Atingida esta confiança, o resultado já é gravado sem esperar as outras janelas.</source>
+        <translation>Once this confidence is reached the result is saved without waiting for the other windows.</translation>
+    </message>
+    <message>
+        <source>A medição lê a faixa que está tocando, em janelas de 12 s, e guarda o melhor resultado. Faixa que começa com fala, vinheta ou silêncio precisa de mais tentativas: o BPM e o tom só valem para quem parece música. Nada é gravado nas tags — o resultado fica no banco do Amplia.</source>
+        <translation>The measurement reads the playing track in 12 s windows and keeps the best result. A track that opens with speech, a jingle or silence needs more attempts: BPM and key only hold for what sounds like music. Nothing is written to the tags — the result stays in Amplia's database.</translation>
+    </message>
+    <message>
+        <source>Análise</source>
+        <translation>Analysis</translation>
+    </message>
+    <message>
         <source>Conectado — session key já salva.</source>
         <translation>Connected — session key already saved.</translation>
     </message>
@@ -1422,6 +1470,50 @@ The files stay on disk.</numerusform>
         <translation>Contrast</translation>
     </message>
     <message>
+        <source>Níveis dos medidores (RMS)</source>
+        <translation>Meter levels (RMS)</translation>
+    </message>
+    <message>
+        <source>Colorir o medidor por nível</source>
+        <translation>Colour the meter by level</translation>
+    </message>
+    <message>
+        <source>Desligado, o medidor usa a cor de destaque com brilho proporcional, como antes.</source>
+        <translation>Off, the meter uses the accent colour with proportional brightness, as before.</translation>
+    </message>
+    <message>
+        <source>Verde</source>
+        <translation>Green</translation>
+    </message>
+    <message>
+        <source>até 50%</source>
+        <translation>up to 50%</translation>
+    </message>
+    <message>
+        <source>Amarelo</source>
+        <translation>Yellow</translation>
+    </message>
+    <message>
+        <source>50–70%</source>
+        <translation>50–70%</translation>
+    </message>
+    <message>
+        <source>Laranja</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>70–85%</source>
+        <translation>70–85%</translation>
+    </message>
+    <message>
+        <source>Vermelho</source>
+        <translation>Red</translation>
+    </message>
+    <message>
+        <source>acima de 85%</source>
+        <translation>above 85%</translation>
+    </message>
+    <message>
         <source>Partir de</source>
         <translation>Start from</translation>
     </message>
@@ -1484,6 +1576,22 @@ The files stay on disk.</numerusform>
     <message>
         <source>Cor dos botões</source>
         <translation>Button color</translation>
+    </message>
+    <message>
+        <source>Verde (até 50%)</source>
+        <translation>Green (up to 50%)</translation>
+    </message>
+    <message>
+        <source>Amarelo (50–70%)</source>
+        <translation>Yellow (50–70%)</translation>
+    </message>
+    <message>
+        <source>Laranja (70–85%)</source>
+        <translation>Orange (70–85%)</translation>
+    </message>
+    <message>
+        <source>Vermelho (acima de 85%)</source>
+        <translation>Red (above 85%)</translation>
     </message>
     <message>
         <source>Fundo</source>
@@ -2086,6 +2194,10 @@ The files stay on disk.</numerusform>
         <translation>minor</translation>
     </message>
     <message>
+        <source>BPM percebido: %1 (confiança %2%, %3 s de áudio)</source>
+        <translation>Perceived BPM: %1 (confidence %2%, %3 s of audio)</translation>
+    </message>
+    <message>
         <source>BPM percebido: %1 (confiança %2%)</source>
         <translation>Perceived BPM: %1 (confidence %2%)</translation>
     </message>
@@ -2540,8 +2652,10 @@ Album gain: %2</translation>
         <translation>Queues a station starting from this track (or the one playing).</translation>
     </message>
     <message>
-        <source>%1 de %2 faixas medidas — a análise acontece ao tocar</source>
-        <translation>%1 of %2 tracks measured — the analysis happens as you play</translation>
+        <source>%1 de %2 faixas com BPM e tom medidos. Medimos os primeiros 12 segundos de cada faixa que toca; o resultado fica no banco do Amplia e não altera as tags.
+Essas medições melhoram as sugestões da Rádio local e as listas da guia Humor.</source>
+        <translation>%1 of %2 tracks with BPM and key measured. We measure the first 12 seconds of every track that plays; the result stays in Amplia's database and does not change the tags.
+These measurements improve the Local radio suggestions and the lists under Mood.</translation>
     </message>
     <message>
         <source>Todos os artistas</source>
