@@ -132,7 +132,11 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
                          : 0);
 }
 
-BatchAnalysisDialog::~BatchAnalysisDialog() = default;
+BatchAnalysisDialog::~BatchAnalysisDialog() {
+  // O diálogo pode ser fechado no meio; o `BatchAnalysis` é filho, e ele mesmo cancela e
+  // espera a tarefa atual no próprio destrutor.
+  if (run_ != nullptr) run_->stop();
+}
 
 void BatchAnalysisDialog::setPendingCount(int count) {
   intro_->setText(

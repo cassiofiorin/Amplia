@@ -3337,3 +3337,10 @@ tela: é o caminho mais estável e mais seguro, e o ganho do paralelismo medido 
 medidor `amplia-analysis-bench` continua aceitando um número de threads para quem quiser
 repetir a comparação. `BatchAnalysis::stop()` também descarta a fila do pool (`QThreadPool::clear`),
 para o Parar ser imediato e não segurar milhares de tarefas alocadas.
+
+**Adendo (10/12) — fechar o app com a passada rodando trava; a causa é o pool.** O
+`QThreadPool` é filho do `BatchAnalysis` e o destrutor dele espera as tarefas terminarem. Como
+o trabalhador é um laço que só sai quando a fila acaba, fechar a janela ficava esperando a
+biblioteca inteira (minutos). Agora o destrutor do `BatchAnalysis` marca `cancelled`, limpa a
+fila e espera no máximo cinco segundos — o tempo da faixa que já estava sendo decodificada —,
+e o diálogo chama `stop()` no próprio destrutor.

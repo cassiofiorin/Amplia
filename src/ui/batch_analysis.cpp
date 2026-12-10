@@ -143,7 +143,16 @@ class WorkerJob final : public QRunnable {
 BatchAnalysis::BatchAnalysis(wamp::TagCache* cache, QObject* parent)
     : QObject(parent), cache_(cache) {}
 
-BatchAnalysis::~BatchAnalysis() = default;
+BatchAnalysis::~BatchAnalysis() {
+  // Fechar o app com a passada rodando não pode esperar a biblioteca inteira: o
+  // `QThreadPool` destrói a thread esperando a tarefa atual, e a tarefa é um laço que só
+  // termina quando a fila acaba. Parar antes é o que devolve o controle na hora.
+  if (queue_) queue_->cancelled.store(true);
+  if (pool_ != nullptr) {
+    pool_->clear();
+    pool_->waitForDone(5000);  // no máximo a faixa que já estava sendo decodificada
+  }
+}
 
 void BatchAnalysis::start(const BatchPlan& plan, const std::vector<std::string>& paths) {
   if (running_ || cache_ == nullptr) return;
