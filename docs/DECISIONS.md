@@ -3325,6 +3325,15 @@ memória disponível (≈ 0,5 GB livres com 8 GB de cache) passa a disputar espa
 (`amplia-analysis-bench`, 200 faixas por rodada, duas repetições), corrigiu a conclusão: com a
 máquina livre, **1 thread ≈ 328 faixas/min, 4 ≈ 382, 8 ≈ 469, 10 ≈ 483**. O paralelismo ajuda
 até oito; acima disso o ganho some e sobra disputa de memória. O teto ficou em **oito**
-(`std::clamp(núcleos - 2, 1, 8)`), o rótulo do modo passou a dizer quantas faixas rodam em
-paralelo, e o contador ganhou **faixas/min**, para a comparação ser medida em vez de sentida. `BatchAnalysis::stop()` também descarta a fila do pool (`QThreadPool::clear`),
+(chegou a `std::clamp(núcleos - 2, 1, 8)`), o rótulo do modo passou a dizer quantas faixas
+rodam em paralelo, e o contador ganhou **faixas/min**, para a comparação ser medida em vez de
+sentida.
+
+**Decisão final (10/12) — uma faixa por vez, sem modos.** O autor decidiu que a Avaliação rápida
+roda **sempre com uma faixa** (um trabalhador puxando a fila), e que a escolha de modo sai da
+tela: é o caminho mais estável e mais seguro, e o ganho do paralelismo medido no medidor
+(328 → 470 faixas/min) não se pagou em uso real. O campo `threads` saiu do `BatchPlan`, o
+`QThreadPool` fica com um trabalhador, o gancho `AMPLIA_BATCH_ANALYSIS_MODE` foi removido, e o
+medidor `amplia-analysis-bench` continua aceitando um número de threads para quem quiser
+repetir a comparação. `BatchAnalysis::stop()` também descarta a fila do pool (`QThreadPool::clear`),
 para o Parar ser imediato e não segurar milhares de tarefas alocadas.

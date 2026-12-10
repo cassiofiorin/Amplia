@@ -18,9 +18,9 @@ class QThreadPool;
 
 namespace wamp::ui {
 
-/// Como a passada roda. `threads == 1` é o modo segundo plano; mais que isso é o focado.
+/// Como a passada roda. Uma faixa por vez, sempre: é o modo que o autor escolheu por
+/// estabilidade, depois de medir que o paralelismo não pagava em uso real.
 struct BatchPlan {
-  int threads = 1;
   bool includeLowConfidence = false;
   int windowSeconds = 20;  // 12 s não dava janelas: o analisador precisa de ~11 s só de aquecimento
   int attempts = 3;

@@ -161,13 +161,11 @@ void BatchAnalysis::start(const BatchPlan& plan, const std::vector<std::string>&
   done_ = measured_ = skipped_ = failed_ = 0;
   queue_ = std::make_shared<BatchQueue>();
   queue_->paths = std::move(list);
-  queue_->workers = std::max(1, plan.threads);
+  queue_->workers = 1;  // uma faixa por vez, sempre
 
   pool_ = new QThreadPool(this);
-  pool_->setMaxThreadCount(queue_->workers.load());
-  for (int i = 0; i < queue_->workers.load(); ++i) {
-    pool_->start(new WorkerJob(this, queue_, plan));
-  }
+  pool_->setMaxThreadCount(1);
+  pool_->start(new WorkerJob(this, queue_, plan));
 }
 
 void BatchAnalysis::finishRun() {

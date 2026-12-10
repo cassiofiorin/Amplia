@@ -1686,14 +1686,6 @@ The files stay on disk.</numerusform>
         <translation>Quick library evaluation</translation>
     </message>
     <message>
-        <source>Modo segundo plano — 1 thread, pode usar o computador enquanto roda</source>
-        <translation>Background mode — 1 thread, you can keep using the computer while it runs</translation>
-    </message>
-    <message>
-        <source>Modo focado — %1 faixas em paralelo, deixa 2 núcleos livres para o resto</source>
-        <translation>Focused mode — %1 tracks in parallel, leaves 2 cores free for everything else</translation>
-    </message>
-    <message>
         <source>Re-medir também as faixas com confiança baixa</source>
         <translation>Also re-measure tracks with low confidence</translation>
     </message>

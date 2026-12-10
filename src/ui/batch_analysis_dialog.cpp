@@ -7,25 +7,17 @@
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
-#include <QRadioButton>
 #include <QSettings>
 #include <QThread>
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <thread>
 
 #include "batch_analysis.h"
 #include "translator.h"
 #include "wamp/tag_cache.h"
 
 namespace wamp::ui {
-
-int batchThreads() {
-  const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
-  const int free = static_cast<int>(cores) - 2;  // dois núcleos ficam para o resto
-  return std::clamp(free, 1, 8);
-}
 
 BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
     : QDialog(parent), cache_(cache) {
@@ -40,22 +32,10 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
   intro_->setWordWrap(true);
   layout->addWidget(intro_);
 
-  // Dois modos, nome que o autor escolheu: um para conviver com o uso, outro para quando a
-  // máquina estiver livre. A diferença é só quantas threads decodificam.
-  backgroundMode_ = new QRadioButton(tr("Modo segundo plano — 1 thread, pode usar o computador enquanto roda"), this);
-  focusedMode_ = new QRadioButton(this);
-  backgroundMode_->setChecked(true);
-  layout->addWidget(backgroundMode_);
-  layout->addWidget(focusedMode_);
-
-  // Teto de 8 decodificadores, medido com o medidor do repo (200 faixas por rodada):
-  // 1 thread ≈ 328 faixas/min, 4 ≈ 382, 8 ≈ 469, 10 ≈ 483. Acima de oito o ganho some e
-  // sobra disputa de memória; oito é o ponto em que a passada dobra de velocidade sem
-  // tirar o computador de quem está usando.
-  const QString focused =
-      tr("Modo focado — %1 faixas em paralelo, deixa 2 núcleos livres para o resto")
-          .arg(batchThreads());
-  focusedMode_->setText(focused);
+  // Uma faixa por vez, decisão do autor: é o modo mais estável e mais seguro. O paralelismo
+  // media mais rápido no medidor do repo, mas em uso real o ganho não se pagava — a passada
+  // de uma faixa conversa melhor com o player tocando, com a memória da máquina e com o
+  // cancelamento, e não existe estado intermediário para explicar quando algo dá errado.
 
   lowConfidence_ = new QCheckBox(tr("Re-medir também as faixas com confiança baixa"), this);
   lowConfidence_->setToolTip(
@@ -139,9 +119,6 @@ void BatchAnalysisDialog::setPendingCount(int count) {
 void BatchAnalysisDialog::start() {
   if (run_ == nullptr || run_->running()) return;
   BatchPlan plan;
-  // 2 núcleos livres no focado, como pedido; segundo plano é uma thread só.
-  const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
-  plan.threads = focusedMode_->isChecked() ? batchThreads() : 1;
   plan.includeLowConfidence = lowConfidence_->isChecked();
   // A mesma régua que a reprodução usa (aba Análise das Preferências).
   QSettings settings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
@@ -150,8 +127,6 @@ void BatchAnalysisDialog::start() {
   plan.attempts = std::clamp(settings.value("analysis/attempts", 3).toInt(), 1, 6);
 
   // Gancho de teste: limitar a passada a n faixas e forçar o modo sem clique.
-  const QString mode = qEnvironmentVariable("AMPLIA_BATCH_ANALYSIS_MODE");
-  if (mode.compare(QStringLiteral("focado"), Qt::CaseInsensitive) == 0) plan.threads = batchThreads();
   const int limit = qEnvironmentVariableIntValue("AMPLIA_BATCH_ANALYSIS_LIMIT");
   std::vector<std::string> first;
   if (limit > 0 && cache_ != nullptr) {
