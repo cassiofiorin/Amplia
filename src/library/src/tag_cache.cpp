@@ -162,6 +162,9 @@ bool TagCache::ensureSchema(std::string* error) {
       "ALTER TABLE tracks ADD COLUMN key_major_tag INTEGER NOT NULL DEFAULT 0;",
       // Versão 2 (D-153): carimbo de "o app já corrigiu esta tag". Zero = nunca.
       "ALTER TABLE tracks ADD COLUMN tag_fixed_at INTEGER NOT NULL DEFAULT 0;",
+      // Versão 3 (item 36): quanto áudio a medição de BPM/tom usou. O Alt+3 mostra junto
+      // da confiança — "31%, 12 s" diz mais que "31%" sozinho.
+      "ALTER TABLE tracks ADD COLUMN analysis_seconds REAL NOT NULL DEFAULT 0;",
   };
   for (const char* alter : columns) {
     sqlite3_exec(db_, alter, nullptr, nullptr, nullptr);  // erro = coluna já existe
@@ -499,26 +502,29 @@ bool TagCache::addRoot(const std::string& path, std::string* error) {
 }
 
 void TagCache::saveAnalysis(const std::string& path, float bpm, int keyPc, int keyMajor,
-                            int confidence) {
+                            int confidence, double seconds) {
   if (db_ == nullptr || path.empty()) return;
   sqlite3_stmt* statement = nullptr;
   const char* sql = "UPDATE tracks SET bpm = ?2, key_pc = ?3, key_major = ?4, "
-                    "bpm_confidence = ?5, analyzed = 1 WHERE path = ?1;";
+                    "bpm_confidence = ?5, analysis_seconds = ?6, analyzed = 1 WHERE path = ?1;";
   if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) return;
   bindText(statement, 1, path);
   sqlite3_bind_double(statement, 2, static_cast<double>(bpm));
   sqlite3_bind_int(statement, 3, keyPc);
   sqlite3_bind_int(statement, 4, keyMajor);
   sqlite3_bind_int(statement, 5, std::clamp(confidence, 0, 100));
+  sqlite3_bind_double(statement, 6, seconds);
   sqlite3_step(statement);
   sqlite3_finalize(statement);
 }
 
 bool TagCache::analysisFor(const std::string& path, float* bpm, int* keyPc, int* keyMajor,
-                           bool* valid, int* confidence) const {
+                           bool* valid, int* confidence, double* seconds) const {
   if (db_ == nullptr || path.empty()) return false;
   sqlite3_stmt* statement = nullptr;
-  const char* sql = "SELECT bpm, key_pc, key_major, analyzed, bpm_confidence FROM tracks WHERE path = ?1;";
+  const char* sql =
+      "SELECT bpm, key_pc, key_major, analyzed, bpm_confidence, coalesce(analysis_seconds, 0)"
+      " FROM tracks WHERE path = ?1;";
   if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) return false;
   bindText(statement, 1, path);
   bool found = false;
@@ -529,6 +535,7 @@ bool TagCache::analysisFor(const std::string& path, float* bpm, int* keyPc, int*
     if (keyMajor != nullptr) *keyMajor = sqlite3_column_int(statement, 2);
     if (valid != nullptr) *valid = sqlite3_column_int(statement, 3) != 0;
     if (confidence != nullptr) *confidence = sqlite3_column_int(statement, 4);
+    if (seconds != nullptr) *seconds = sqlite3_column_double(statement, 5);
     found = true;
   }
   sqlite3_finalize(statement);

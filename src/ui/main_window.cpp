@@ -2382,11 +2382,12 @@ void MainWindow::openFileInfoAt(std::vector<std::string> items, std::size_t inde
     int keyMajor = 0;
     bool analysed = false;
     int analysedConfidence = 0;
+    double analysedSeconds = 0.0;
     if (cache_ != nullptr &&
         cache_->analysisFor(native, &analysedBpm, &keyPc, &keyMajor, &analysed,
-                            &analysedConfidence)) {
+                            &analysedConfidence, &analysedSeconds)) {
       dialog.setAnalysis(analysed, static_cast<int>(std::lround(analysedBpm)), keyPc, keyMajor,
-                         analysedConfidence);
+                         analysedConfidence, analysedSeconds);
     } else {
       dialog.setAnalysis(false, 0, -1, 0, 0);
     }
@@ -5160,7 +5161,7 @@ void MainWindow::saveTrackAnalysis() {
   if (confidence < stopConfidence && windows < attempts) return;
 
   cache_->saveAnalysis(info.path, analysis.bpm, analysis.keyPitchClass, analysis.keyMajor,
-                       confidence);
+                       confidence, analysis.seconds);
   cache_->flush();
   analysedPath_ = info.path;
   refreshLibrary();

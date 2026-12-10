@@ -84,8 +84,9 @@ class TagCache final {
   std::vector<std::string> ignoredPaths(std::string* error);
 
   /// Guarda BPM/tonalidade de uma faixa e marca como analisada.
+  /// `seconds` é quanto áudio foi lido para chegar ao resultado (12 s por janela).
   void saveAnalysis(const std::string& path, float bpm, int keyPc, int keyMajor,
-                    int confidence);
+                    int confidence, double seconds = 0.0);
   struct AnalysisStats {
     int totalTracks = 0;  ///< faixas na biblioteca
     int tracks = 0;       ///< quantas já foram analisadas
@@ -114,7 +115,7 @@ class TagCache final {
 
   /// Valores da análise local de um caminho. Devolve `false` se a faixa não está no banco.
   bool analysisFor(const std::string& path, float* bpm, int* keyPc, int* keyMajor,
-                       bool* valid, int* confidence = nullptr) const;
+                   bool* valid, int* confidence = nullptr, double* seconds = nullptr) const;
   std::vector<std::string> roots(std::string* error);
 
   /// Fila de indexação persistida: os pendentes entram aqui antes de a leitura começar e
