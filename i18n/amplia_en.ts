@@ -1722,12 +1722,20 @@ The files stay on disk.</numerusform>
         <translation>No track could be measured (%1 error(s)); nothing was changed.</translation>
     </message>
     <message>
-        <source>Nada passou do piso de confiança (%1 tentativa(s)); nada foi alterado.</source>
-        <translation>Nothing passed the confidence floor (%1 attempt(s)); nothing was changed.</translation>
+        <source>Nada passou do piso de confiança (%1 não medida(s)); nada foi alterado.</source>
+        <translation>Nothing passed the confidence floor (%1 not measured); nothing was changed.</translation>
     </message>
     <message>
-        <source>Terminou: %1 medida(s), %2 sem música, %3 com erro.</source>
-        <translation>Finished: %1 measured, %2 without music, %3 with errors.</translation>
+        <source>Terminou: %1 medida(s), %2 não medida(s), %3 com erro.</source>
+        <translation>Finished: %1 measured, %2 not measured, %3 with errors.</translation>
+    </message>
+    <message>
+        <source>Não medidas: faixa curta demais, introdução falada ou sem definição suficiente para BPM e tom.</source>
+        <translation>Not measured: track too short, spoken intro, or not enough definition for BPM and key.</translation>
+    </message>
+    <message>
+        <source>%1 medida(s) · %2 não medida(s) · %3 com erro · agora: %4</source>
+        <translation>%1 measured · %2 not measured · %3 with errors · now: %4</translation>
     </message>
     <message>
         <source>A avaliação lê 20 segundos de cada faixa direto do arquivo, sem tocar nenhum som, sem scrobbling e sem mexer na playlist. O resultado fica no banco do Amplia e é o que alimenta o BPM e o tom da Rádio local e do Humor.</source>
@@ -1748,10 +1756,6 @@ The files stay on disk.</numerusform>
     <message>
         <source>Parando depois da faixa atual…</source>
         <translation>Stopping after the current track…</translation>
-    </message>
-    <message>
-        <source>%1 medida(s) · %2 sem música · %3 com erro · agora: %4</source>
-        <translation>%1 measured · %2 without music · %3 with errors · now: %4</translation>
     </message>
     <message>
         <source>Avaliando %1 de %2…</source>

@@ -93,10 +93,10 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
       status_->setText(tr("Nenhuma faixa pôde ser medida (%1 erro(s)); nada foi alterado.")
                            .arg(failed));
     } else if (measured == 0 && skipped > 0) {
-      status_->setText(tr("Nada passou do piso de confiança (%1 tentativa(s)); nada foi alterado.")
+      status_->setText(tr("Nada passou do piso de confiança (%1 não medida(s)); nada foi alterado.")
                            .arg(skipped));
     } else {
-      status_->setText(tr("Terminou: %1 medida(s), %2 sem música, %3 com erro.")
+      status_->setText(tr("Terminou: %1 medida(s), %2 não medida(s), %3 com erro.")
                            .arg(measured).arg(skipped).arg(failed));
     }
     startButton_->setEnabled(true);
@@ -160,7 +160,9 @@ void BatchAnalysisDialog::stop() {
 
 void BatchAnalysisDialog::updateCounters(const QString& path, int measured, int skipped,
                                          int failed) {
-  counters_->setText(tr("%1 medida(s) · %2 sem música · %3 com erro · agora: %4")
+  counters_->setToolTip(tr("Não medidas: faixa curta demais, introdução falada ou sem "
+                           "definição suficiente para BPM e tom."));
+  counters_->setText(tr("%1 medida(s) · %2 não medida(s) · %3 com erro · agora: %4")
                          .arg(measured)
                          .arg(skipped)
                          .arg(failed)
