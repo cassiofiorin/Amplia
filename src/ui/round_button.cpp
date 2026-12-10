@@ -43,10 +43,10 @@ void RoundButton::paintEvent(QPaintEvent* /*event*/) {
     fill = th.controlHover;
   }
 
-  // Sem anel: o relevo vem da própria cor de preenchimento. Três camadas, todas derivadas
-  // dela, dão a sensação de superfície curva: sombra deslocada embaixo/direita, gradiente
-  // mais contrastado e um arco de luz no canto de cima/esquerda. Pressionado, a luz troca de
-  // lado — é o que faz o clique "afundar" sem trocar de cor.
+  // Sem anel: o relevo vem da própria cor de preenchimento. Duas camadas, ambas derivadas
+  // dela, dão a sensação de superfície curva: sombra deslocada embaixo/direita e gradiente
+  // mais contrastado. Pressionado, o lado claro desce — é o que faz o clique "afundar" sem
+  // trocar de cor.
   const bool pressed = isDown();
   {
     QColor shadow(0, 0, 0, 90);
@@ -69,20 +69,9 @@ void RoundButton::paintEvent(QPaintEvent* /*event*/) {
   painter.setBrush(shade);
   painter.drawEllipse(circle);
 
-  // Arco de luz: 1,5 px de espessura, uns 80° no canto iluminado. Curto de propósito — arco
-  // inteiro viraria anel, que é justamente o que o botão não deve parecer ter.
-  {
-    const double inset = std::max(1.0, diameter * 0.06);
-    const QRectF arcRect = circle.adjusted(inset, inset, -inset, -inset);
-    QPen light(fill.lighter(pressed ? 118 : 170));
-    light.setWidthF(std::max(1.0, diameter * 0.055));
-    light.setCapStyle(Qt::RoundCap);
-    painter.setPen(light);
-    painter.setBrush(Qt::NoBrush);
-    const int start = pressed ? 285 : 105;
-    painter.drawArc(arcRect, start * 16, (pressed ? 70 : 80) * 16);
-  }
-
+  // Sem arco de luz. O arco no canto superior esquerdo lia como o brilho de acrílico dos
+  // aparelhos dos anos 2000 — esbranquiçado, amarelado, juntando poeira. O relevo fica só com
+  // o gradiente (que já tem o lado claro em cima) e a sombra deslocada embaixo.
   // O glifo é pintado direto no quadrado centrado no círculo: passar por QIcon custava
   // um deslocamento de meio pixel que aparecia em 28 px.
   const double side = diameter * 0.62;
