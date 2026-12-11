@@ -606,15 +606,35 @@ void DisplayPanel::paintEvent(QPaintEvent* /*event*/) {
       painter.setFont(previous);
     }
 
+    // Barra do espectro com a mesma escala de cor do medidor (item 37.1): o degradê
+    // atravessa a altura inteira do espectro, então a cor do topo da barra diz o nível que
+    // ela alcançou — verde na base, vermelho quando a banda chega ao topo. A alternativa
+    // (degradê dentro da própria barra) pintaria toda banda curta com a paleta inteira e
+    // perderia justamente a leitura de "quanto".
+    QLinearGradient bandScale(barsStart, area.bottom() + 1, barsStart, area.top());
+    bandScale.setColorAt(0.00, th().levelLow);
+    bandScale.setColorAt(0.50, th().levelLow);
+    bandScale.setColorAt(0.62, th().levelMid);
+    bandScale.setColorAt(0.70, th().levelMid);
+    bandScale.setColorAt(0.78, th().levelHigh);
+    bandScale.setColorAt(0.86, th().levelHigh);
+    bandScale.setColorAt(0.92, th().levelPeak);
+    bandScale.setColorAt(1.00, th().levelPeak);
     for (int i = 0; i < wamp::AudioAnalyzer::kBands; ++i) {
       const int x = barsStart + i * barW;
       const int width = barW - 1;
       const int height = static_cast<int>(area.height() * std::clamp(visual_.bands[i], 0.0f, 1.0f));
       if (height > 0) {
-        painter.fillRect(QRect(x, area.bottom() - height + 1, width, height), th().displayBar);
+        painter.fillRect(QRect(x, area.bottom() - height + 1, width, height),
+                         th().levelColors ? QBrush(bandScale) : QBrush(th().displayBar));
       }
       const int peakY = area.bottom() - static_cast<int>(area.height() * std::clamp(visual_.peaks[i], 0.0f, 1.0f));
-      if (visual_.peaks[i] > 0.02f) painter.fillRect(QRect(x, peakY, width, 1), th().displayBarPeak);
+      if (visual_.peaks[i] > 0.02f) {
+        const QColor peakColor = th().levelColors && visual_.peaks[i] > 0.85f ? th().levelPeak
+                                : th().levelColors && visual_.peaks[i] > 0.70f ? th().levelHigh
+                                                                             : th().displayBarPeak;
+        painter.fillRect(QRect(x, peakY, width, 1), peakColor);
+      }
     }
 
     if (visual_.beat > 0.05f) {

@@ -5173,6 +5173,9 @@ void MainWindow::openLibrary() {
             [this](const QString& seed) { startRadioStation(seed, true); });
     connect(library_.get(), &wamp::ui::LibraryWindow::stationQueued, this,
             [this](const QString& seed) { startRadioStation(seed, false); });
+    // Item 40: o atalho do rodapé cai no mesmo diálogo do menu — um caminho só.
+    connect(library_.get(), &wamp::ui::LibraryWindow::analysisRequested, this,
+            &MainWindow::openBatchAnalysis);
     connect(library_.get(), &wamp::ui::LibraryWindow::tagInfoRequested, this,
             &MainWindow::openFileInfoFor);
     connect(library_.get(), &wamp::ui::LibraryWindow::tagRefreshRequested, this,
@@ -5295,6 +5298,8 @@ QString MainWindow::librarySummary(const std::vector<wamp::LibraryEntry>& rows) 
               ? tr("%1h %2min").arg(analysedSeconds / 3600).arg((analysedSeconds % 3600) / 60)
               : tr("%1min").arg(std::max<qint64>(1, analysedSeconds / 60));
       summary += tr(" — %1 analisada(s) (%2)").arg(stats.tracks).arg(analysedTime);
+      // Herdada não é medição feita aqui: entra no resumo com nome próprio (F5, rodapé).
+      if (stats.inherited > 0) summary += tr(", %1 herdada(s)").arg(stats.inherited);
     }
   }
   return summary;
@@ -5309,7 +5314,8 @@ void MainWindow::refreshLibrary() {
     {
       std::string progressError;
       const wamp::TagCache::AnalysisStats progress = cache_->analysisStats(&progressError);
-      library_->setAnalysisProgress(progress.tracks, progress.totalTracks);
+      library_->setAnalysisProgress(progress.tracks, progress.totalTracks,
+                                    progress.inherited);
     }
     const std::vector<wamp::LibraryEntry> rows = stationRows();
     library_->setRows(rows);
@@ -5332,7 +5338,8 @@ void MainWindow::refreshLibrary() {
     {
       std::string progressError;
       const wamp::TagCache::AnalysisStats progress = cache_->analysisStats(&progressError);
-      library_->setAnalysisProgress(progress.tracks, progress.totalTracks);
+      library_->setAnalysisProgress(progress.tracks, progress.totalTracks,
+                                    progress.inherited);
     }
     const std::vector<wamp::LibraryEntry> rows = humorRows();
     library_->setRows(rows);
@@ -5351,7 +5358,8 @@ void MainWindow::refreshLibrary() {
                   .arg(stats.tracks)
                   .arg(stats.totalTracks)
                   .arg(100 - static_cast<int>(humorBlend_ * 100.0 + 0.5))
-                  .arg(static_cast<int>(humorBlend_ * 100.0 + 0.5)));
+                  .arg(static_cast<int>(humorBlend_ * 100.0 + 0.5)) +
+            (stats.inherited > 0 ? tr(" · %1 herdada(s)").arg(stats.inherited) : QString()));
     return;
   }
 
@@ -5390,6 +5398,13 @@ void MainWindow::refreshLibrary() {
              rows.end());
 
   library_->setRows(rows);
+  {
+    // Item 40: o atalho do rodapé depende de saber quanto falta. A conta é a mesma do
+    // resumo; ela também decide se o botão aparece e zera quando a biblioteca fecha.
+    std::string analysisError;
+    const wamp::TagCache::AnalysisStats analysis = cache_->analysisStats(&analysisError);
+    library_->setAnalysisProgress(analysis.tracks, analysis.totalTracks, analysis.inherited);
+  }
   library_->setSummary(librarySummary(rows));
   updateMetadataStatus();
 }

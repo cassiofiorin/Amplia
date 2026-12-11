@@ -168,6 +168,9 @@ class TagCache final {
   struct AnalysisStats {
     int totalTracks = 0;  ///< faixas na biblioteca
     int tracks = 0;       ///< quantas já foram analisadas
+    /// Quantas dessas medições vieram de arquivo compartilhado (analyzed = 2). A interface
+    /// separa as duas coisas: herdada é ponto de partida, não medição feita aqui.
+    int inherited = 0;
     long long milliseconds = 0;
   };
   AnalysisStats analysisStats(std::string* error);

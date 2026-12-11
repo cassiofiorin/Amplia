@@ -459,7 +459,16 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   blendRow->addWidget(blendHistoryLabel);
   stationProgress_ = new QLabel(stationPanel_);
   stationProgress_->setObjectName(QStringLiteral("hint"));
-  stationProgress_->setWordWrap(true);
+  // Uma frase curta: sem quebra de linha, para o "i" ficar colado no fim dela.
+  stationProgress_->setWordWrap(false);
+  // Item 41: o texto do progresso fica curto ("N de M medidas") e a explicação — o que é
+  // medido, por que, e o que fazer para medir tudo — mora neste "i". Tooltip não é tocável,
+  // então o caminho para agir vai escrito nele e no botão do rodapé.
+  stationInfoButton_ = new QToolButton(stationPanel_);
+  stationInfoButton_->setText(QStringLiteral("i"));
+  stationInfoButton_->setAutoRaise(true);
+  stationInfoButton_->setFixedSize(18, 18);
+  stationInfoButton_->setCursor(Qt::PointingHandCursor);
   stationRulesToggle_ = new QToolButton(stationPanel_);
   stationRulesToggle_->setText(tr("Como a rádio aprende"));
   stationRulesToggle_->setCheckable(true);
@@ -473,7 +482,16 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   stationRulesText_->hide();
   stationLayout->addWidget(stationTitle);
   stationLayout->addWidget(stationHint_);
-  stationLayout->addWidget(stationProgress_);
+  {
+    auto* progressRow = new QHBoxLayout();
+    progressRow->setContentsMargins(0, 0, 0, 0);
+    progressRow->setSpacing(6);
+    // O "i" cola no fim do texto, não na borda: separado, ele parecia um selo solto.
+    progressRow->addWidget(stationProgress_, 0);
+    progressRow->addWidget(stationInfoButton_, 0, Qt::AlignTop);
+    progressRow->addStretch(1);
+    stationLayout->addLayout(progressRow);
+  }
   stationLayout->addLayout(blendRow);
   stationLayout->addWidget(stationRulesToggle_);
   stationLayout->addWidget(stationRulesText_);
@@ -556,7 +574,13 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
 
   humorProgress_ = new QLabel(humorPanel_);
   humorProgress_->setObjectName(QStringLiteral("hint"));
-  humorProgress_->setWordWrap(true);
+  // Uma frase curta: sem quebra de linha, para o "i" ficar colado no fim dela.
+  humorProgress_->setWordWrap(false);
+  humorInfoButton_ = new QToolButton(humorPanel_);
+  humorInfoButton_->setText(QStringLiteral("i"));
+  humorInfoButton_->setAutoRaise(true);
+  humorInfoButton_->setFixedSize(18, 18);
+  humorInfoButton_->setCursor(Qt::PointingHandCursor);
   humorRulesToggle_ = new QToolButton(humorPanel_);
   humorRulesToggle_->setText(tr("Como a rádio aprende"));
   humorRulesToggle_->setCheckable(true);
@@ -597,7 +621,15 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
 
   humorLayout->addLayout(humorHead);
   humorLayout->addWidget(humorHint);
-  humorLayout->addWidget(humorProgress_);
+  {
+    auto* progressRow = new QHBoxLayout();
+    progressRow->setContentsMargins(0, 0, 0, 0);
+    progressRow->setSpacing(6);
+    progressRow->addWidget(humorProgress_, 0);
+    progressRow->addWidget(humorInfoButton_, 0, Qt::AlignTop);
+    progressRow->addStretch(1);
+    humorLayout->addLayout(progressRow);
+  }
   humorLayout->addLayout(humorGrid);
   humorLayout->addLayout(humorFoot);
   humorLayout->addWidget(humorRulesToggle_);
@@ -614,6 +646,15 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   summary_->setObjectName(QStringLiteral("hint"));
   footer->addSpacing(20);
   footer->addWidget(summary_, 1);
+  // Item 40: medir a biblioteca mora também no rodapé, onde a conta aparece. O diálogo é o
+  // mesmo de Opções ▸ Avaliar BPM e tom; aqui é só o caminho curto de quem está olhando a
+  // biblioteca e vê que ela está pela metade.
+  analysisButton_ = new QPushButton(tr("Avaliar BPM e tom"), right);
+  analysisButton_->setToolTip(
+      tr("Mede o BPM e o tom de toda a biblioteca, sem som, uma faixa por vez. Não altera as "
+         "tags."));
+  connect(analysisButton_, &QPushButton::clicked, this, [this] { emit analysisRequested(); });
+  analysisButton_->hide();
   playButton_ = new QPushButton(tr("Tocar"), right);
   queueButton_ = new QPushButton(tr("Enfileirar"), right);
   // Sem isto, pôr faixas na playlist só existia por arrasto (item de acessibilidade).
@@ -633,6 +674,7 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
     }
     emit stationRequested(selected);
   });
+  footer->addWidget(analysisButton_);
   footer->addWidget(playButton_);
   footer->addWidget(queueButton_);
   footer->addWidget(addButton_);
@@ -642,7 +684,8 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   // QoL 28: botão que não encolhe abaixo do próprio texto. Sem isso, janela estreita corta
   // o rótulo ("onar à pl") em vez de o layout ceder espaço — e a janela tem tamanho mínimo
   // que comporta o rodapé inteiro, então não existe estado em que o texto suma.
-  for (QPushButton* button : {playButton_, queueButton_, addButton_, stationButton_}) {
+  for (QPushButton* button :
+       {analysisButton_, playButton_, queueButton_, addButton_, stationButton_}) {
     button->setMinimumWidth(button->sizeHint().width());
   }
   setMinimumWidth(std::max(880, footer->sizeHint().width() + 60));
@@ -891,26 +934,46 @@ void LibraryWindow::setAnalysisRunning(bool running) {
   // Durante a passada o número muda a cada faixa e não interessa: o placeholder diz o que
   // está acontecendo. Quando ela para, a janela é atualizada uma vez com o total novo.
   if (!running) return;
+  if (analysisButton_ != nullptr) analysisButton_->setEnabled(false);
   const QString text = tr("Analisando a biblioteca… o número novo aparece quando a passada "
                           "terminar.");
   if (stationProgress_ != nullptr) stationProgress_->setText(text);
   if (humorProgress_ != nullptr) humorProgress_->setText(text);
 }
 
-void LibraryWindow::setAnalysisProgress(int measured, int total) {
+void LibraryWindow::setAnalysisProgress(int measured, int total, int inherited) {
+  if (analysisButton_ != nullptr) analysisButton_->setEnabled(true);
   if (analysisRunning_) return;  // o placeholder manda enquanto a passada roda
-  // Três perguntas na mesma frase: o quê, por quanto tempo e para quê. Sem a terceira,
-  // o número só informa; com ela, explica por que vale escutar.
-  const QString text =
-      total <= 0 ? QString()
-                 : tr("%1 de %2 faixas com BPM e tom medidos. Medimos os primeiros 12 segundos de "
-                      "cada faixa que toca; o resultado fica no banco do Amplia e não altera as "
-                      "tags.\nEssas medições melhoram as sugestões da Rádio local e as listas da "
-                      "guia Humor.")
-                       .arg(measured)
-                       .arg(total);
+  // O número aparece curto (item 41); a explicação inteira está no "i" ao lado. Muda de
+  // frase quando há herança: "medidas" e "herdadas" são coisas diferentes, e somá-las num
+  // número só faria o usuário achar que mediu mais do que mediu.
+  QString text;
+  if (total > 0) {
+    text = tr("%1 de %2 faixas com BPM e tom medidos.").arg(measured).arg(total);
+    if (inherited > 0) {
+      text += QStringLiteral(" ");
+      text += tr("%1 herdada(s) de arquivos compartilhados.").arg(inherited);
+    }
+  }
+  const QString tip =
+      tr("O que é medido: BPM e tom (maior ou menor) dos primeiros 12 segundos de cada faixa "
+         "que toca. O resultado fica no banco do Amplia e não altera as tags.\n"
+         "Para que serve: melhora as sugestões da Rádio local e as listas da guia Humor.\n"
+         "Para medir a biblioteca inteira sem som: Opções ▸ Avaliar BPM e tom da biblioteca… "
+         "(ou o botão no rodapé). É uma faixa por vez e leva cerca de 25 minutos para 7.600 "
+         "faixas.");
+  for (QToolButton* button : {stationInfoButton_, humorInfoButton_}) {
+    if (button == nullptr) continue;
+    button->setToolTip(tip);
+    button->setAccessibleName(tip);
+  }
   if (stationProgress_ != nullptr) stationProgress_->setText(text);
   if (humorProgress_ != nullptr) humorProgress_->setText(text);
+  // Item 40: o atalho do rodapé só existe enquanto há o que medir.
+  analysisIncomplete_ = total > 0 && measured < total;
+  if (analysisButton_ != nullptr) {
+    analysisButton_->setVisible(analysisIncomplete_ && !stationActive_ && !humorActive_);
+  }
 }
 
 void LibraryWindow::setPlayingPath(const QString& path) {
@@ -1121,6 +1184,9 @@ void LibraryWindow::updateButtons() {
   if (stationButton_ != nullptr) {
     stationButton_->setVisible(!stationActive_);
     stationButton_->setEnabled(!humorActive_);
+  }
+  if (analysisButton_ != nullptr) {
+    analysisButton_->setVisible(analysisIncomplete_ && !stationActive_ && !humorActive_);
   }
   if (removeAction_ != nullptr) removeAction_->setEnabled(!humorActive_ && selected);
 }

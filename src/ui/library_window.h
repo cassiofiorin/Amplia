@@ -50,8 +50,10 @@ class LibraryWindow final : public QWidget {
   QString albumFilter() const;
   QString genreFilter() const;
   /// Enche as caixas de artista/álbum/gênero preservando a escolha atual.
-  /// Quantas faixas já foram medidas (BPM/tom) para a rádio acertar o alvo.
-  void setAnalysisProgress(int measured, int total);
+  /// Quantas faixas já foram medidas (BPM/tom) para a rádio acertar o alvo. `inherited` são
+  /// as que vieram de arquivo compartilhado: entram na conta da rádio, mas não são medição
+  /// feita aqui — a interface mostra as duas coisas separadas.
+  void setAnalysisProgress(int measured, int total, int inherited = 0);
   void setAnalysisRunning(bool running);
   /// Marca a faixa que está tocando (▶ no título). Caminho vazio limpa a marca.
   void setPlayingPath(const QString& path);
@@ -109,6 +111,8 @@ class LibraryWindow final : public QWidget {
   void addToPlaylistRequested(const QStringList& paths);
   /// "Tocar estação local": a rádio usa a faixa tocando (ou a selecionada) como semente.
   void stationRequested(const QString& seedPath);
+  /// "Avaliar BPM e tom" no rodapé: mede a biblioteca sem som, pelo mesmo caminho do menu.
+  void analysisRequested();
   // Enfileirar no nó da estação: enche a fila a partir da semente, sem tocar nada.
   void stationQueued(const QString& seedPath);
   /// "Ver tag (Alt+3)": abre a janela de tags da faixa escolhida.
@@ -167,6 +171,8 @@ class LibraryWindow final : public QWidget {
   QLabel* stationHint_ = nullptr;
   bool analysisRunning_ = false;
   QLabel* stationProgress_ = nullptr;
+  /// O "i" ao lado do texto do progresso: o número fica curto e a explicação mora aqui.
+  QToolButton* stationInfoButton_ = nullptr;
   QToolButton* stationRulesToggle_ = nullptr;
   QLabel* stationRulesText_ = nullptr;
   QSlider* blendSlider_ = nullptr;
@@ -175,6 +181,7 @@ class LibraryWindow final : public QWidget {
   QComboBox* humorBox_ = nullptr;
   QLabel* humorPending_ = nullptr;
   QLabel* humorProgress_ = nullptr;
+  QToolButton* humorInfoButton_ = nullptr;
   QToolButton* humorRulesToggle_ = nullptr;
   QLabel* humorRulesText_ = nullptr;
   QSlider* agitationSlider_ = nullptr;
@@ -199,6 +206,10 @@ class LibraryWindow final : public QWidget {
   QLineEdit* search_ = nullptr;
   QLabel* summary_ = nullptr;
   QLabel* status_ = nullptr;
+  /// Só aparece com a biblioteca medida pela metade: quando tudo já está medido, ele
+  /// deixaria de ter o que fazer e só ocuparia espaço no rodapé.
+  QPushButton* analysisButton_ = nullptr;
+  bool analysisIncomplete_ = false;
   QPushButton* playButton_ = nullptr;
   QPushButton* queueButton_ = nullptr;
   QPushButton* addButton_ = nullptr;

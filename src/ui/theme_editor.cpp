@@ -138,11 +138,12 @@ ThemeDialog::ThemeDialog(const QColor& background, const QColor& accent, const Q
   // --- Níveis dos medidores (RMS) -----------------------------------------
   // A cor aqui significa nível, não identidade: verde é folga, vermelho é perto da
   // saturação. Os padrões casam com a logo; a logo muda, isto muda junto.
-  auto* levelTitle = new QLabel(tr("Níveis dos medidores (RMS)"), this);
+  auto* levelTitle = new QLabel(tr("Níveis dos medidores (RMS e espectro)"), this);
   right->addWidget(levelTitle);
-  levelBox_ = new QCheckBox(tr("Colorir o medidor por nível"), this);
+  levelBox_ = new QCheckBox(tr("Colorir medidores e espectro por nível"), this);
   levelBox_->setToolTip(
-      tr("Desligado, o medidor usa a cor de destaque com brilho proporcional, como antes."));
+      tr("Desligado, o medidor e as barras do espectro usam a cor de destaque com brilho "
+         "proporcional, como antes."));
   right->addWidget(levelBox_);
 
   auto* levelGrid = new QGridLayout();

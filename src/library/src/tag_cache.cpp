@@ -701,7 +701,8 @@ TagCache::AnalysisStats TagCache::analysisStats(std::string* error) {
   if (sqlite3_prepare_v2(db_,
                          "SELECT count(*), "
                          "coalesce(sum(CASE WHEN analyzed = 1 THEN 1 ELSE 0 END), 0), "
-                         "coalesce(sum(CASE WHEN analyzed = 1 THEN duration_ms ELSE 0 END), 0) "
+                         "coalesce(sum(CASE WHEN analyzed = 1 THEN duration_ms ELSE 0 END), 0), "
+                         "coalesce(sum(CASE WHEN analyzed = 2 THEN 1 ELSE 0 END), 0) "
                          "FROM tracks;",
                          -1, &statement, nullptr) != SQLITE_OK) {
     if (error) *error = sqlite3_errmsg(db_);
@@ -710,6 +711,7 @@ TagCache::AnalysisStats TagCache::analysisStats(std::string* error) {
   if (sqlite3_step(statement) == SQLITE_ROW) {
     stats.totalTracks = sqlite3_column_int(statement, 0);
     stats.tracks = sqlite3_column_int(statement, 1);
+    stats.inherited = sqlite3_column_int(statement, 3);
     stats.milliseconds = sqlite3_column_int64(statement, 2);
   }
   sqlite3_finalize(statement);
