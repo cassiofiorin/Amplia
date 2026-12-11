@@ -1713,6 +1713,25 @@ The files stay on disk.</numerusform>
     </message>
 </context>
 <context>
+    <name>wamp::ui</name>
+    <message>
+        <source>Este arquivo não é do formato que o Amplia conhece (esperado: &quot;%1&quot;).</source>
+        <translation>This file is not in the format Amplia knows (expected: &quot;%1&quot;).</translation>
+    </message>
+    <message>
+        <source>Não foi possível abrir o arquivo.</source>
+        <translation>Could not open the file.</translation>
+    </message>
+    <message>
+        <source>Não foi possível gravar o arquivo.</source>
+        <translation>Could not write the file.</translation>
+    </message>
+    <message>
+        <source>Não foi possível ler o arquivo.</source>
+        <translation>Could not read the file.</translation>
+    </message>
+</context>
+<context>
     <name>wamp::ui::AboutDialog</name>
     <message>
         <source>Sobre o Amplia</source>
@@ -3012,6 +3031,21 @@ These measurements improve the Local radio suggestions and the lists under Mood.
     <message>
         <source>O MusicBrainz está ocupado agora. Tente de novo em alguns segundos.</source>
         <translation>MusicBrainz is busy right now. Try again in a few seconds.</translation>
+    </message>
+</context>
+<context>
+    <name>wamp::ui::ShareFile</name>
+    <message>
+        <source>Arquivo grande demais para ser um dataset de análises.</source>
+        <translation>File too large to be an analysis dataset.</translation>
+    </message>
+    <message>
+        <source>O arquivo não é texto.</source>
+        <translation>The file is not text.</translation>
+    </message>
+    <message>
+        <source>Arquivo com linhas demais para ser um dataset de análises.</source>
+        <translation>File has too many lines to be an analysis dataset.</translation>
     </message>
 </context>
 <context>

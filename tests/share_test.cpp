@@ -114,6 +114,14 @@ int main() {
         "decimal exportado usa ponto mesmo em pt_BR");
   check(exported.find(',') == std::string::npos, "nenhuma vírgula no arquivo exportado");
 
+  // Texto hostil é texto: a linha com "cara de SQL" é só um artista esquisito, e a chave
+  // que não casa com o próprio texto é recusada — o banco nunca vê a string como SQL.
+  wamp::ShareRow hostile = row("x'; DROP TABLE tracks;--", "Celice", 221, 115.0, 9, 0, 0.5, 1);
+  check(wamp::shareRowValid(hostile), "artista com cara de SQL é dado, não código");
+  wamp::ShareRow fakeKey = row("a-ha", "Celice", 221, 115.0, 9, 0, 0.5, 1);
+  fakeKey.key = "'; DROP TABLE tracks;--";
+  check(!wamp::shareRowValid(fakeKey), "chave com cara de SQL é recusada");
+
   // Nome do arquivo: data e escopo, sem caractere proibido.
   check(wamp::shareFileName("20261211", "biblioteca") ==
             "amplia-analises-20261211-biblioteca.tsv",

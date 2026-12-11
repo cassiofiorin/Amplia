@@ -12,6 +12,12 @@
 
 namespace wamp::ui {
 
+/// Teto de tamanho do arquivo importado. O arquivo é dado de fora: 32 MiB dão mais de um
+/// milhão de linhas — se passar disso, não é um dataset de análises, é outra coisa.
+inline constexpr qint64 kShareFileMaxBytes = 32LL * 1024 * 1024;
+/// Teto de linhas, pelo mesmo motivo: cada linha vira uma struct na memória.
+inline constexpr int kShareFileMaxLines = 2000000;
+
 /// Escreve cabeçalho + linhas em UTF-8, com `QSaveFile` (nada aparece pela metade).
 bool writeShareFile(const QString& path, const std::vector<wamp::ShareRow>& rows,
                     QString* error);
@@ -20,6 +26,6 @@ bool writeShareFile(const QString& path, const std::vector<wamp::ShareRow>& rows
 /// O cabeçalho é obrigatório e da versão conhecida — arquivo de outra versão é recusado
 /// inteiro, nunca importado pela metade.
 bool readShareFile(const QString& path, std::vector<wamp::ShareRow>* rows, int* broken,
-                   QString* error);
+                   QString* error, qint64 maxBytes = kShareFileMaxBytes);
 
 }  // namespace wamp::ui

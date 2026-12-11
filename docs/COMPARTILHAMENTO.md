@@ -141,3 +141,35 @@ mistura e o léxico de gênero — mais um nome. JSON, um objeto:
 2. Nome do repositório: `amplia-dados`, `amplia-dataset`, outro?
 3. O perfil vai **antes** ou **depois** das análises? (A ordem atual do roadmap diz depois: as
    análises são o alicerce, o perfil é o empréstimo de gosto.)
+
+## 9. Segurança da importação
+
+O arquivo é **dado de fora**, e o app trata assim: tudo que entra é texto, tudo que sai do
+parser é número limitado, e nada do que está no arquivo vira caminho, comando ou SQL.
+
+O que o arquivo **não** pode fazer, por construção:
+
+- **Executar código** — não há script, plugin nem formato executável; o parser é uma função
+  pura sobre linhas TSV, e a única coisa que ele produz é uma `ShareRow` com strings e números.
+- **Escrever fora do banco** — o `path` da faixa local vem do banco, nunca do arquivo; o
+  arquivo não tem coluna de caminho e nada do que ele diz é usado para abrir arquivo.
+- **Injetar SQL** — todas as escritas usam `sqlite3_prepare_v2` com valores vinculados
+  (`bindText`/`bind_double`); nenhum campo do arquivo é concatenado em SQL.
+- **Apagar ou reescrever dados** — o `UPDATE` da herança toca só `bpm`, `key_pc`, `key_major`,
+  `bpm_confidence`, `analysis_source` e `analyzed`, sempre na linha casada por chave e
+  duração, e nunca numa faixa com `analyzed = 1`.
+- **Estourar a memória sem aviso** — tamanho (32 MiB), número de linhas (2 milhões) e conteúdo
+  binário (NUL) são recusados antes do parse. O que ainda pode acontecer: um arquivo grande
+  *dentro* do teto consumir memória proporcional — o teto é o limite.
+- **Tirar o app do ar por número malformado** — `from_chars` recusa NaN e infinito; faixas de
+  bpm, tom, duração e confiança são conferidas; linha fora da faixa é contada e ignorada.
+
+O risco que **não** se resolve no parser é o de **envenenamento de dados**: um arquivo pode
+declarar BPM e tom errados para obras reais, e isso desvia a Rádio local e as listas de humor
+até a faixa ser tocada aqui. Mitigação planejada, não construída: **pré-visualização** antes de
+gravar, e um registro da importação (o que entrou, de qual arquivo) para desfazer em bloco.
+A chave reconstruída confere que a linha fala da obra que diz falar; não confere que o valor é
+verdadeiro — isso só a audição local confere.
+
+Detalhe de privacidade, não de segurança: o arquivo **exportado** leva artista, álbum, título e
+duração. É a identidade da obra, e é justamente o que permite casar na outra biblioteca.

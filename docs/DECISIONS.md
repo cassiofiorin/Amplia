@@ -3529,3 +3529,10 @@ usar `std::from_chars`, que é independente de locale, e o teste ganhou um caso 
 O mesmo vale na escrita: `snprintf("%.3f")` também segue `LC_NUMERIC`, e a primeira exportação
 saiu com vírgula ("115,"). `formatDecimal` passou a usar `std::to_chars`, e o teste confere que o
 arquivo exportado não tem vírgula nem em pt_BR.
+A importação foi revisada com olho de segurança, e o resultado está em
+`docs/COMPARTILHAMENTO.md` §9: o arquivo não executa código, não escreve fora do banco, não
+injeta SQL (tudo é `prepare` + `bind`), não apaga linha (o `UPDATE` da herança toca seis colunas)
+e agora recusa arquivo acima de 32 MiB, com NUL (binário) ou com mais de 2 milhões de linhas —
+antes disso, um arquivo escolhido a dedo podia ser um dispositivo ou um gigante e consumir memória
+antes de qualquer validação. O teste ganhou linha "com cara de SQL": ela é dado, não código, e a
+chave que não casa com o próprio texto é recusada.
