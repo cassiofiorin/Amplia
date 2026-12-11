@@ -1,19 +1,17 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **10/12/2026, 17:40** (versão **1.2.0** no código, ainda sem release).
+Atualizado em **11/12/2026, 11:55** (versão **1.2.0** no código, ainda sem release).
 
 ## Onde estamos agora
 
 | | |
 |---|---|
-| **Fase** | F4 fechada; **F4C entregue** (avaliação rápida) e lote de usabilidade fechado — pronta para a **1.2.0** |
-| **Em execução** | nada em execução: **1.2.0** compilada e testada, aguardando release |
-| **Na fila do próximo lote** | item **37.1** (gradiente do espectro, depois dos níveis por RMS) |
-| **Gatilho do lote** | fechado por pedido seu em 10/12: "vamos trabalhar com esses 9 itens agora" |
-| **Esperando decisão sua** | **publicar a 1.2.0** (release, tag e milestone) — a build local já está instalada |
-| **Próxima fase** | **F4B — Conversão de formatos** (não iniciada) |
-| **Feito nesta rodada** | avaliação rápida (F4C): motor fora do player, modos segundo plano/focado, progresso, freio de falhas, `analysis_source`/`analysis_offset_ms` (esquema v4), Alt+3 com "medidos em 0:34–0:54", teste das janelas e i18n |
+| **Fase** | F4 fechada; **F5 em andamento** — arquivo de análises funcionando (exportar, importar, herdar) |
+| **Em execução** | nada: lote compilado e testado, aguardando sua decisão sobre versão e publicação |
+| **Feito nesta rodada** | estação não altera mais a playlist e o aviso do divisor aparece sempre (D-160); F5: TSV `norm/v1` por escopo, importação com herança `analyzed = 2` + origem `shared`, consenso, duração ±3 s, nunca sobrescreve medição local (D-161) |
+| **Esperando decisão sua** | cortar **1.3.0** (F5 é função nova), publicar ou acumular; e o alcance da importação por artista |
+| **Na fila** | F5 restante: repositório público de dados + índice, moderação, "pré-visualizar importação"; itens 40/41 do backlog; F4B (conversão) por último, como você pediu |
 
 ## O que está publicado
 
