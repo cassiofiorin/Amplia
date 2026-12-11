@@ -15,6 +15,7 @@
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QLabel>
+#include <QPushButton>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPixmap>
@@ -51,7 +52,9 @@ FileInfoDialog::FileInfoDialog(std::vector<std::string> paths, std::size_t index
                                QWidget* parent)
     : QDialog(parent), paths_(std::move(paths)), index_(index) {
   setWindowTitle(tr("Informações do arquivo"));
-  resize(760, 520);
+  // 520 era a altura exata da coluna direita sem o botão "Não medir esta faixa"; com ele,
+  // o aviso da análise e o botão se sobrepunham. 560 dá a folga que o conteúdo pede.
+  resize(780, 570);
 
   auto* layout = new QVBoxLayout(this);
   layout->setContentsMargins(10, 10, 10, 10);
@@ -173,6 +176,17 @@ FileInfoDialog::FileInfoDialog(std::vector<std::string> paths, std::size_t index
   analysisHint->setObjectName(QStringLiteral("hint"));
   analysisHint->setWordWrap(true);
   analysisLayout->addWidget(analysisHint);
+  // As faixas que nunca vão medir (fala, ambient, vinheta) precisam de uma saída manual;
+  // sem ela a pessoa luta contra o piso de confiança toda vez que a faixa toca.
+  doNotMeasureButton_ = new QPushButton(tr("Não medir esta faixa"), analysisBox);
+  doNotMeasureButton_->setToolTip(tr("Tira a faixa da avaliação automática e a coloca em "
+                                     "Opções ▸ Faixas não medidas, de onde ainda pode voltar."));
+  analysisLayout->addWidget(doNotMeasureButton_);
+  connect(doNotMeasureButton_, &QPushButton::clicked, this, [this] {
+    if (index_ < paths_.size()) {
+      emit doNotMeasureRequested(QString::fromStdString(paths_[index_]));
+    }
+  });
   infoLayout->addWidget(analysisBox);
   infoLayout->addStretch(1);
   basicLayout->addWidget(infoBox, 0);
@@ -301,6 +315,10 @@ QString FileInfoDialog::formatKey(int keyPitchClass, int keyMajor) const {
       .arg(names.at(keyPitchClass), keyMajor != 0 ? tr("maior") : tr("menor"))
       .arg(code)
       .arg(keyMajor != 0 ? QStringLiteral("B") : QStringLiteral("A"));
+}
+
+void FileInfoDialog::setDoNotMeasureEnabled(bool enabled) {
+  if (doNotMeasureButton_ != nullptr) doNotMeasureButton_->setVisible(enabled);
 }
 
 void FileInfoDialog::setAnalysis(bool valid, int bpm, int keyPitchClass, int keyMajor,

@@ -10,6 +10,8 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QCursor>
+#include <QAbstractButton>
+#include <QMessageBox>
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -47,6 +49,18 @@
 namespace wamp::ui {
 
 namespace {
+
+/// "Como a medição funciona" é um link, não um botão de barra: sublinhado na cor de
+/// destaque e sem moldura, para ler como ação dentro da frase do painel.
+void styleInfoLink(QToolButton* button, const QString& text) {
+  button->setText(text);
+  button->setAutoRaise(true);
+  button->setCursor(Qt::PointingHandCursor);
+  button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  button->setStyleSheet(QStringLiteral("QToolButton { color: %1; text-decoration: underline;"
+                                       " border: none; padding: 0 2px; }")
+                            .arg(activeTheme().accent.name()));
+}
 
 /// Papel do item da árvore: guarda o `wamp::LibraryView` da visão.
 constexpr int kViewRole = Qt::UserRole;
@@ -464,11 +478,11 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   // Item 41: o texto do progresso fica curto ("N de M medidas") e a explicação — o que é
   // medido, por que, e o que fazer para medir tudo — mora neste "i". Tooltip não é tocável,
   // então o caminho para agir vai escrito nele e no botão do rodapé.
+  // Um "i" de 18 px passou despercebido na prática: aqui o caminho é escrito por extenso,
+  // sublinhado na cor de destaque, como um link — o mesmo desenho nos dois painéis.
   stationInfoButton_ = new QToolButton(stationPanel_);
-  stationInfoButton_->setText(QStringLiteral("i"));
-  stationInfoButton_->setAutoRaise(true);
-  stationInfoButton_->setFixedSize(18, 18);
-  stationInfoButton_->setCursor(Qt::PointingHandCursor);
+  styleInfoLink(stationInfoButton_, tr("Como a medição funciona"));
+  connect(stationInfoButton_, &QToolButton::clicked, this, &LibraryWindow::showMeasurementInfo);
   stationRulesToggle_ = new QToolButton(stationPanel_);
   stationRulesToggle_->setText(tr("Como a rádio aprende"));
   stationRulesToggle_->setCheckable(true);
@@ -577,10 +591,8 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   // Uma frase curta: sem quebra de linha, para o "i" ficar colado no fim dela.
   humorProgress_->setWordWrap(false);
   humorInfoButton_ = new QToolButton(humorPanel_);
-  humorInfoButton_->setText(QStringLiteral("i"));
-  humorInfoButton_->setAutoRaise(true);
-  humorInfoButton_->setFixedSize(18, 18);
-  humorInfoButton_->setCursor(Qt::PointingHandCursor);
+  styleInfoLink(humorInfoButton_, tr("Como a medição funciona"));
+  connect(humorInfoButton_, &QToolButton::clicked, this, &LibraryWindow::showMeasurementInfo);
   humorRulesToggle_ = new QToolButton(humorPanel_);
   humorRulesToggle_->setText(tr("Como a rádio aprende"));
   humorRulesToggle_->setCheckable(true);
@@ -955,7 +967,10 @@ void LibraryWindow::setAnalysisProgress(int measured, int total, int inherited) 
       text += tr("%1 herdada(s) de arquivos compartilhados.").arg(inherited);
     }
   }
-  const QString tip =
+  // O link diz por extenso o que abre; o tooltip só convida, sem repetir a caixa inteira.
+  const QString tip = tr("Clique para ver o que é medido, para que serve e como medir a "
+                         "biblioteca inteira sem som.");
+  const QString longTip =
       tr("O que é medido: BPM e tom (maior ou menor) dos primeiros 12 segundos de cada faixa "
          "que toca. O resultado fica no banco do Amplia e não altera as tags.\n"
          "Para que serve: melhora as sugestões da Rádio local e as listas da guia Humor.\n"
@@ -965,7 +980,7 @@ void LibraryWindow::setAnalysisProgress(int measured, int total, int inherited) 
   for (QToolButton* button : {stationInfoButton_, humorInfoButton_}) {
     if (button == nullptr) continue;
     button->setToolTip(tip);
-    button->setAccessibleName(tip);
+    button->setAccessibleName(longTip);
   }
   if (stationProgress_ != nullptr) stationProgress_->setText(text);
   if (humorProgress_ != nullptr) humorProgress_->setText(text);
@@ -1171,6 +1186,29 @@ QStringList LibraryWindow::selectedPaths() const {
     if (item != nullptr) paths << item->data(Qt::UserRole).toString();
   }
   return paths;
+}
+
+void LibraryWindow::showMeasurementInfo() {
+  QMessageBox box(this);
+  box.setWindowTitle(tr("Como a medição de BPM e tom funciona"));
+  box.setIcon(QMessageBox::Information);
+  box.setTextFormat(Qt::RichText);
+  box.setText(tr(
+      "<p><b>O que é medido:</b> BPM e tom (maior ou menor) dos primeiros 12 segundos de "
+      "cada faixa que toca. O resultado fica no banco do Amplia e não altera as tags.</p>"
+      "<p><b>Para que serve:</b> melhora as sugestões da Rádio local e as listas da guia "
+      "Humor.</p>"
+      "<p><b>Para medir a biblioteca inteira sem som:</b> use <i>Avaliar BPM e tom</i> no "
+      "rodapé ou Opções ▸ Avaliar BPM e tom da biblioteca… É uma faixa por vez e leva cerca "
+      "de 25 minutos para 7.600 faixas.</p>"
+      "<p><b>Critério:</b> faixa medida com confiança de pelo menos 40% sai da avaliação; a "
+      "que falha duas vezes fica em Opções ▸ Faixas não medidas, com o motivo; faixas de até "
+      "20 segundos não são medidas; e as marcadas “Não medir esta faixa” (Alt+3) nunca "
+      "entram.</p>"));
+  QAbstractButton* start = box.addButton(tr("Abrir a avaliação…"), QMessageBox::ActionRole);
+  box.addButton(tr("Fechar"), QMessageBox::RejectRole);
+  box.exec();
+  if (box.clickedButton() == start) emit analysisRequested();
 }
 
 void LibraryWindow::updateButtons() {

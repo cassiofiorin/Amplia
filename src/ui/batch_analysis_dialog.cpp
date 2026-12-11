@@ -58,6 +58,21 @@ BatchAnalysisDialog::BatchAnalysisDialog(wamp::TagCache* cache, QWidget* parent)
   // de uma faixa conversa melhor com o player tocando, com a memória da máquina e com o
   // cancelamento, e não existe estado intermediário para explicar quando algo dá errado.
 
+  // O critério dito na própria tela: sem isso, "6924 de 7651" vira um número sem regra, e
+  // a pessoa não sabe por que uma faixa não aparece mais na passada nem por que outra insiste.
+  auto* rules = new QLabel(this);
+  rules->setObjectName(QStringLiteral("hint"));
+  rules->setWordWrap(true);
+  rules->setText(tr(
+      "Como funciona:\n"
+      "• Uma faixa medida com confiança de pelo menos %1% sai da avaliação para sempre.\n"
+      "• A que falha duas vezes — aqui ou durante a reprodução — fica em Opções ▸ Faixas "
+      "não medidas, com o motivo, e só volta se você pedir.\n"
+      "• Faixas de até 20 segundos são curtas para a leitura e não são medidas.\n"
+      "• As que você marcou “Não medir esta faixa” no Alt+3 nunca entram.")
+                      .arg(40));
+  layout->addWidget(rules);
+
   lowConfidence_ = new QCheckBox(tr("Re-medir também as faixas com confiança baixa"), this);
   lowConfidence_->setToolTip(
       tr("Sem esta opção a passada olha só o que nunca foi medido; com ela, repete as que "

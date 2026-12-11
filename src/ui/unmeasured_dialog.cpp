@@ -31,6 +31,8 @@ QString noteLabel(const QString& note) {
                                        "o começo parece fala ou silêncio")},
       {"sem batida", QT_TRANSLATE_NOOP("wamp::ui::UnmeasuredDialog", "sem batida clara")},
       {"sem tom", QT_TRANSLATE_NOOP("wamp::ui::UnmeasuredDialog", "sem tom definido")},
+      {"manual", QT_TRANSLATE_NOOP("wamp::ui::UnmeasuredDialog",
+                                   "marcada como “não medir” no Alt+3")},
       {"confiança baixa",
        QT_TRANSLATE_NOOP("wamp::ui::UnmeasuredDialog", "medida, mas com pouca confiança")},
   };

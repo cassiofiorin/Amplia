@@ -1042,6 +1042,14 @@ The files stay on disk.</numerusform>
         <translation>Library cleared — add a folder to start again</translation>
     </message>
     <message>
+        <source>Faixa marcada como não medir</source>
+        <translation>Track marked as do not measure</translation>
+    </message>
+    <message>
+        <source>Não foi possível marcar a faixa: %1</source>
+        <translation>Could not mark the track: %1</translation>
+    </message>
+    <message>
         <source>Procurando arquivos nas pastas da biblioteca…</source>
         <translation>Looking for files in the library folders…</translation>
     </message>
@@ -1809,6 +1817,18 @@ The files stay on disk.</numerusform>
         <translation>Quick library evaluation</translation>
     </message>
     <message>
+        <source>Como funciona:
+• Uma faixa medida com confiança de pelo menos %1% sai da avaliação para sempre.
+• A que falha duas vezes — aqui ou durante a reprodução — fica em Opções ▸ Faixas não medidas, com o motivo, e só volta se você pedir.
+• Faixas de até 20 segundos são curtas para a leitura e não são medidas.
+• As que você marcou “Não medir esta faixa” no Alt+3 nunca entram.</source>
+        <translation>How it works:
+• A track measured with at least %1% confidence leaves the evaluation for good.
+• One that fails twice — here or during playback — goes to Options ▸ Unmeasured tracks, with the reason, and only comes back if you ask.
+• Tracks up to 20 seconds are too short to read and are not measured.
+• The ones you marked “Do not measure this track” in Alt+3 never enter.</translation>
+    </message>
+    <message>
         <source>Re-medir também as faixas com confiança baixa</source>
         <translation>Also re-measure tracks with low confidence</translation>
     </message>
@@ -2404,6 +2424,14 @@ The files stay on disk.</numerusform>
         <translation>“from tag” comes from the file; “perceived” is estimated while playing and is not written to the tags</translation>
     </message>
     <message>
+        <source>Não medir esta faixa</source>
+        <translation>Do not measure this track</translation>
+    </message>
+    <message>
+        <source>Tira a faixa da avaliação automática e a coloca em Opções ▸ Faixas não medidas, de onde ainda pode voltar.</source>
+        <translation>Removes the track from automatic evaluation and lists it under Options ▸ Unmeasured tracks, from where it can still come back.</translation>
+    </message>
+    <message>
         <source>Basic Info</source>
         <translation>Basic Info</translation>
     </message>
@@ -2860,6 +2888,10 @@ Album gain: %2</translation>
         <translation>what I have been listening to</translation>
     </message>
     <message>
+        <source>Como a medição funciona</source>
+        <translation>How measurement works</translation>
+    </message>
+    <message>
         <source>Como a rádio aprende</source>
         <translation>How the radio learns</translation>
     </message>
@@ -2969,11 +3001,15 @@ Album gain: %2</translation>
     </message>
     <message>
         <source>%1 de %2 faixas com BPM e tom medidos.</source>
-        <translation></translation>
+        <translation>%1 of %2 tracks with BPM and key measured.</translation>
     </message>
     <message>
         <source>%1 herdada(s) de arquivos compartilhados.</source>
         <translation>%1 inherited from shared files.</translation>
+    </message>
+    <message>
+        <source>Clique para ver o que é medido, para que serve e como medir a biblioteca inteira sem som.</source>
+        <translation>Click to see what is measured, what it is for and how to measure the whole library silently.</translation>
     </message>
     <message>
         <source>O que é medido: BPM e tom (maior ou menor) dos primeiros 12 segundos de cada faixa que toca. O resultado fica no banco do Amplia e não altera as tags.
@@ -3018,6 +3054,22 @@ To measure the whole library silently: Options ▸ Measure BPM and key of the li
     <message>
         <source>época próxima</source>
         <translation>close era</translation>
+    </message>
+    <message>
+        <source>Como a medição de BPM e tom funciona</source>
+        <translation>How BPM and key measurement works</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;O que é medido:&lt;/b&gt; BPM e tom (maior ou menor) dos primeiros 12 segundos de cada faixa que toca. O resultado fica no banco do Amplia e não altera as tags.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Para que serve:&lt;/b&gt; melhora as sugestões da Rádio local e as listas da guia Humor.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Para medir a biblioteca inteira sem som:&lt;/b&gt; use &lt;i&gt;Avaliar BPM e tom&lt;/i&gt; no rodapé ou Opções ▸ Avaliar BPM e tom da biblioteca… É uma faixa por vez e leva cerca de 25 minutos para 7.600 faixas.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Critério:&lt;/b&gt; faixa medida com confiança de pelo menos 40% sai da avaliação; a que falha duas vezes fica em Opções ▸ Faixas não medidas, com o motivo; faixas de até 20 segundos não são medidas; e as marcadas “Não medir esta faixa” (Alt+3) nunca entram.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;What is measured:&lt;/b&gt; BPM and key (major or minor) from the first 12 seconds of each track that plays. The result stays in the Amplia database and does not change tags.&lt;/p&gt;&lt;p&gt;&lt;b&gt;What it is for:&lt;/b&gt; it improves the Local radio suggestions and the lists under Mood.&lt;/p&gt;&lt;p&gt;&lt;b&gt;To measure the whole library silently:&lt;/b&gt; use &lt;i&gt;Measure BPM and key&lt;/i&gt; in the footer or Options ▸ Measure BPM and key of the library… It runs one track at a time and takes about 25 minutes for 7,600 tracks.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Criterion:&lt;/b&gt; a track measured with at least 40% confidence leaves the evaluation; one that fails twice goes to Options ▸ Unmeasured tracks, with the reason; tracks up to 20 seconds are not measured; and the ones marked “Do not measure this track” (Alt+3) never enter.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Abrir a avaliação…</source>
+        <translation>Open the evaluation…</translation>
+    </message>
+    <message>
+        <source>Fechar</source>
+        <translation>Close</translation>
     </message>
     <message>
         <source>Humor de fábrica: os sliders partem daqui, o preset não muda.</source>
@@ -3369,6 +3421,10 @@ To measure the whole library silently: Options ▸ Measure BPM and key of the li
     <message>
         <source>sem tom definido</source>
         <translation>no defined key</translation>
+    </message>
+    <message>
+        <source>marcada como “não medir” no Alt+3</source>
+        <translation>marked as “do not measure” in Alt+3</translation>
     </message>
     <message>
         <source>medida, mas com pouca confiança</source>

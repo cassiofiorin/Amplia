@@ -3584,3 +3584,36 @@ o nome guardado é o **nome do arquivo**, não o caminho — caminho de outra m�
 desta biblioteca. Teste de núcleo em `tests/share_preview_test.cpp` cobre importar, ver o
 recibo, desfazer (volta a `bpm = 0`, `key_pc = -1`, `bpm_confidence = 0`) e a segunda tentativa sem
 efeito.
+
+## D-164 — Um critério só para a avaliação de BPM e tom (11/12)
+
+A pergunta do autor foi simples: **"ainda não foi alinhado o critério pra não reavaliar certas
+faixas, certo?"**. Estava certo — as regras existiam espalhadas entre o lote e a reprodução, e
+nem sempre concordavam. Agora é uma regra:
+
+1. **Medida com confiança ≥ 40%** (piso de `analysis/minConfidence`) sai da avaliação para
+   sempre. Só volta por pedido explícito: "Re-medir também as faixas com confiança baixa" na
+   janela de avaliação, ou "Re-medir estas" em Opções ▸ Faixas não medidas.
+2. **Duas tentativas, contadas em qualquer caminho.** Ao tocar, a tentativa conta uma vez por
+   reprodução (o laço roda a cada 5 s; sem esse cuidado as duas vidas acabariam em dez
+   segundos) e o motivo é gravado — antes a reprodução não contava nada e a faixa de introdução
+   falada era sondada em toda play, sem aparecer na lista.
+3. **A faixa que falhou duas vezes sai da passada automática** e passa a viver em Opções ▸
+   Faixas não medidas, com o motivo (`curta`, `sem música`, `sem batida`, `sem tom`,
+   `confiança baixa`, `manual`). É de lá que se dá outra chance.
+4. **Uma medição boa não é desfeita por uma leitura ruim posterior**: se a faixa já está
+   medida, `saveTrackAnalysis` sai antes de tentar de novo.
+5. **Faixa de até 20 segundos** é curta para a janela de leitura; o lote a marca assim na
+   primeira tentativa.
+6. **"Não medir esta faixa"** (botão no Alt+3) grava `analysis_state = 3` e
+   `analysis_note = 'manual'`, com `analysis_attempts` no mínimo 2: a faixa nunca entra na
+   passada, nem com a re-medição ligada, e aparece na lista das não medidas com o motivo
+   `manual`. A exclusão fica **fora** do `OR` de re-medição na consulta — dentro dele, a
+   precedência do SQLite anularia o filtro.
+
+O critério está escrito **na tela**: a janela de avaliação ganhou "Como funciona:" com os
+quatro marcadores, e os painéis da Rádio local e do Humor trocaram o "i" de 18 px por um link
+sublinhado **"Como a medição funciona"** — na prática o glifo pequeno passou despercebido
+("pessimamente destacado", nas palavras do autor), e o link abre uma caixa com o que é medido,
+para que serve, como medir a biblioteca inteira sem som (~25 min para 7.600 faixas) e o critério
+completo, com o botão "Abrir a avaliação…".

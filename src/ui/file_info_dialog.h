@@ -10,6 +10,7 @@ class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QPushButton;
 
 namespace wamp::ui {
 
@@ -24,6 +25,10 @@ class FileInfoDialog final : public QDialog {
  public:
   FileInfoDialog(std::vector<std::string> paths, std::size_t index, bool safeSave,
                  QWidget* parent = nullptr);
+
+  /// Esconde o botão "Não medir esta faixa" quando não há faixa (ex.: rádio ou item sem
+  /// caminho) ou quando ela já está marcada.
+  void setDoNotMeasureEnabled(bool enabled);
 
   /// Valores da análise local (banco), só para leitura: a estimativa não é gravada nas
   /// tags. `valid == false` mostra "—".
@@ -48,6 +53,10 @@ class FileInfoDialog final : public QDialog {
   /// Emitido quando a janela passou para outra faixa (<< e >>). Os valores de análise
   /// mudam com a faixa, e quem os conhece é a janela principal.
   void trackChanged(const QString& path);
+
+  /// Emitido quando a pessoa pediu "Não medir esta faixa": quem grava no banco é a janela
+  /// principal, e ela devolve a análise nova chamando `setAnalysis`.
+  void doNotMeasureRequested(const QString& path);
 
  private:
   void loadCurrent();
@@ -103,6 +112,7 @@ class FileInfoDialog final : public QDialog {
   QLabel* analysisBpmLabel_ = nullptr;
   QLabel* analysisKeyLabel_ = nullptr;
   QLabel* analysisNoteLabel_ = nullptr;
+  QPushButton* doNotMeasureButton_ = nullptr;
   QLabel* warningLabel_ = nullptr;
   QCheckBox* safeSaveBox_ = nullptr;
   QPushButton* searchButton_ = nullptr;

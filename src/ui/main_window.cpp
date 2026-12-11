@@ -847,10 +847,24 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
     QTimer::singleShot(400, this, &MainWindow::openAbout);
   }
   // Aparência é não modal e também só abre por menu: o gancho confere o editor em captura.
+  if (qEnvironmentVariableIsSet("AMPLIA_MARK_UNMEASURED")) {
+    // Gancho de teste: marca a faixa como "não medir" pelo mesmo caminho do Alt+3.
+    const QString path = qEnvironmentVariable("AMPLIA_MARK_UNMEASURED");
+    QTimer::singleShot(1200, this, [this, path] {
+      markTrackDoNotMeasure(path);
+      qInfo("amplia: marcada como não medir %s", qPrintable(path));
+    });
+  }
   if (qEnvironmentVariableIsSet("AMPLIA_OPEN_THEME")) {
     QTimer::singleShot(700, this, &MainWindow::openThemeDialog);
   }
   // Avaliação rápida: abre a janela e, com AMPLIA_BATCH_ANALYSIS=1, já começa.
+  if (qEnvironmentVariableIsSet("AMPLIA_MEASUREMENT_INFO")) {
+    // Gancho de teste: abre a caixa "Como a medição funciona" sem mouse.
+    QTimer::singleShot(2000, this, [this] {
+      if (library_ != nullptr) library_->showMeasurementInfo();
+    });
+  }
   if (qEnvironmentVariableIsSet("AMPLIA_OPEN_ANALYSIS")) {
     QTimer::singleShot(900, this, &MainWindow::openBatchAnalysis);
   }
@@ -2521,11 +2535,21 @@ void MainWindow::openFileInfoAt(std::vector<std::string> items, std::size_t inde
                          analysis.keyPc, analysis.keyMajor, analysis.confidence,
                          analysis.seconds, analysis.offsetMs,
                          QString::fromStdString(analysis.note));
+      // Já marcada: o botão some, senão vira um clique que não muda nada.
+      dialog.setDoNotMeasureEnabled(analysis.state != 3);
     } else {
       dialog.setAnalysis(false, 0, -1, 0, 0);
+      dialog.setDoNotMeasureEnabled(true);
     }
   };
   connect(&dialog, &wamp::ui::FileInfoDialog::trackChanged, this, fillAnalysis);
+  connect(&dialog, &wamp::ui::FileInfoDialog::doNotMeasureRequested, this,
+          [this, &dialog, fillAnalysis](const QString& path) {
+            markTrackDoNotMeasure(path);
+            // O estado novo (3) esconde o botão e mostra o motivo registrado.
+            fillAnalysis(path);
+            Q_UNUSED(dialog);
+          });
   fillAnalysis(QString::fromStdString(items.at(index)));
   connect(&dialog, &wamp::ui::FileInfoDialog::fileSaved, this, &MainWindow::onFileSaved);
   dialog.exec();
@@ -5460,6 +5484,9 @@ void MainWindow::saveTrackAnalysis() {
   const wamp::TrackInfo info = engine_->track();
   if (info.path.empty()) return;
   if (info.path == analysedPath_) return;  // já gravado nesta passagem
+  // Uma tentativa por reprodução: o laço roda a cada 5 s, e contar a cada volta queimaria
+  // as duas tentativas em dez segundos.
+  if (info.path == attemptedPath_) return;
   const wamp::TrackAnalysis analysis = engine_->trackAnalysis();
   // Amostra inteira (12 s) antes de gravar: meia faixa dá BPM errado. O que mudou é a
   // frequência da pergunta, não o tamanho da prova.
@@ -5484,8 +5511,32 @@ void MainWindow::saveTrackAnalysis() {
     qInfo("amplia: análise %s janelas=%d bpm=%.1f conf=%d", qPrintable(QString::fromStdString(info.path)),
           windows, analysis.bpm, confidence);
   }
+  // Critério único da avaliação (D-164): a tentativa conta igual no lote e ao tocar. Faixa
+  // que já falhou duas vezes, ou que foi marcada "não medir" (estado 3), não é sondada de
+  // novo pela reprodução — o trabalho dela é outro.
+  wamp::TagCache::AnalysisInfo known;
+  if (cache_->analysisInfo(info.path, &known)) {
+    if (known.state == 3 || known.attempts >= 2) {
+      attemptedPath_ = info.path;
+      return;
+    }
+    // Já medida: uma leitura ruim agora não desfaz uma medição boa. Medir de novo só faz
+    // sentido com "re-medir" explícito, e é isso que o lote oferece.
+    if (known.analyzed != 0) {
+      analysedPath_ = info.path;
+      return;
+    }
+  }
   if (!looksMusical || confidence < floorConfidence) {
-    // Fica pendente: a próxima reprodução mede de novo, e nada de bpm=0 vira "analisada".
+    // Fica pendente, mas com o motivo e a tentativa contados: é isso que faz a faixa de
+    // introdução falada aparecer em "Faixas não medidas" em vez de ser sondada para sempre.
+    const char* reason =
+        analysis.bpm <= 0.0f || analysis.bpm < 40.0f || analysis.bpm > 300.0f
+            ? "sem batida"
+            : (analysis.keyPitchClass < 0 ? "sem tom" : "confiança baixa");
+    cache_->noteAnalysisFailure(info.path, reason);
+    cache_->flush();
+    attemptedPath_ = info.path;
     if (windows >= attempts) {
       qInfo("amplia: análise descartada (%s) janelas=%d bpm=%.1f conf=%d",
             qPrintable(QString::fromStdString(info.path)), windows, analysis.bpm, confidence);
@@ -5499,6 +5550,18 @@ void MainWindow::saveTrackAnalysis() {
   cache_->flush();
   analysedPath_ = info.path;
   refreshLibrary();
+}
+
+void MainWindow::markTrackDoNotMeasure(const QString& path) {
+  if (cache_ == nullptr || path.isEmpty()) return;
+  std::string error;
+  if (cache_->markDoNotMeasure(path.toStdString(), &error)) {
+    statusBar()->showMessage(tr("Faixa marcada como não medir"), 4000);
+    refreshLibrary();
+  } else {
+    statusBar()->showMessage(tr("Não foi possível marcar a faixa: %1")
+                                 .arg(QString::fromStdString(error)), 5000);
+  }
 }
 
 void MainWindow::rescanLibrary() {

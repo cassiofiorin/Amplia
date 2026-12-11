@@ -279,6 +279,8 @@ class MainWindow final : public QMainWindow {
   void openLibrary();
   void refreshLibrary();
   void saveTrackAnalysis();
+  /// Marca a faixa como "não medir" no banco e conta para a pessoa o que mudou.
+  void markTrackDoNotMeasure(const QString& path);
   QString librarySummary(const std::vector<wamp::LibraryEntry>& rows) const;
   void forgetLibraryTracks(const QStringList& paths);
   void clearLibrary();
@@ -385,6 +387,7 @@ class MainWindow final : public QMainWindow {
   QTimer* playcountTimer_ = nullptr;
   std::string playcountPath_;
   std::string analysedPath_;  ///< último caminho com BPM/tonalidade gravados
+  std::string attemptedPath_;  ///< última faixa cuja leitura falhou nesta reprodução
   QTimer* eqSaveTimer_ = nullptr;
   QTimer* visualTimer_ = nullptr;
   bool visualEnabled_ = true;

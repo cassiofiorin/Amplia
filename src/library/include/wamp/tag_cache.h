@@ -175,6 +175,10 @@ class TagCache final {
   };
   AnalysisStats analysisStats(std::string* error);
 
+  /// Marca a faixa como "não medir": sai da avaliação automática (estado 3) e aparece na
+  /// lista das não medidas com o motivo `manual`, até alguém pedir "Re-medir estas".
+  bool markDoNotMeasure(const std::string& path, std::string* error = nullptr);
+
   /// Faixa que a avaliação não conseguiu medir: o motivo vem em chave neutra ("curta",
   /// "sem batida", "sem música", "sem tom", "confiança baixa") e quem traduz é a interface.
   struct AnalysisFailure {

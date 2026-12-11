@@ -30,6 +30,11 @@ class LibraryWindow final : public QWidget {
   Q_OBJECT
 
  public:
+  /// Caixa de informação da medição de BPM/tom: o que é medido, para que serve, como medir
+  /// a biblioteca inteira sem som e o critério de quem fica de fora — com o botão que abre
+  /// a avaliação. Pública porque o gancho de teste abre a mesma caixa.
+  void showMeasurementInfo();
+
   explicit LibraryWindow(QWidget* parent = nullptr);
 
   /// Recoloca as faixas na tabela, preservando a seleção pelo caminho.
@@ -172,7 +177,7 @@ class LibraryWindow final : public QWidget {
   bool analysisRunning_ = false;
   QLabel* stationProgress_ = nullptr;
   /// O "i" ao lado do texto do progresso: o número fica curto e a explicação mora aqui.
-  QToolButton* stationInfoButton_ = nullptr;
+  QToolButton* stationInfoButton_ = nullptr;  ///< link "Como a medição funciona"
   QToolButton* stationRulesToggle_ = nullptr;
   QLabel* stationRulesText_ = nullptr;
   QSlider* blendSlider_ = nullptr;

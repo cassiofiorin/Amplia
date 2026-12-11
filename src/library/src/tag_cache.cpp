@@ -595,6 +595,30 @@ void TagCache::noteAnalysisFailure(const std::string& path, const std::string& n
   sqlite3_finalize(statement);
 }
 
+bool TagCache::markDoNotMeasure(const std::string& path, std::string* error) {
+  if (db_ == nullptr || path.empty()) {
+    if (error != nullptr) *error = "banco fechado";
+    return false;
+  }
+  // Estado 3 = "não medir", decidido pela pessoa. Some da passada automática para sempre e
+  // aparece na lista das não medidas com o motivo `manual`, de onde ainda pode voltar.
+  sqlite3_stmt* statement = nullptr;
+  const char* sql =
+      "UPDATE tracks SET analyzed = 0, bpm = 0, bpm_confidence = 0, analysis_state = 3,"
+      " analysis_note = 'manual',"
+      " analysis_attempts = max(coalesce(analysis_attempts, 0), 2)"
+      " WHERE path = ?1;";
+  if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) {
+    if (error != nullptr) *error = "falha ao marcar a faixa como não medir";
+    return false;
+  }
+  bindText(statement, 1, path);
+  const bool ok = sqlite3_step(statement) == SQLITE_DONE;
+  sqlite3_finalize(statement);
+  if (ok) flush();
+  return ok;
+}
+
 bool TagCache::analysisInfo(const std::string& path, AnalysisInfo* info) const {
   if (db_ == nullptr || path.empty() || info == nullptr) return false;
   sqlite3_stmt* statement = nullptr;
@@ -640,11 +664,16 @@ std::vector<std::string> TagCache::tracksToAnalyze(int limit, bool includeLowCon
   // BPM vazio. Re-medir as de confiança baixa é opção explícita porque alonga a passada.
   // A faixa que já falhou duas vezes sai da passada normal: ficar tentando de novo toda
   // vez não muda o resultado e alonga o trabalho de quem já mediu a biblioteca.
-  std::string sql = "SELECT path FROM tracks WHERE (coalesce(analyzed, 0) = 0 OR coalesce(bpm, 0) <= 0)";
-  if (!includeLowConfidence) sql += " AND coalesce(analysis_attempts, 0) < 2";
+  // A faixa marcada como "não medir" (estado 3) não entra nunca, nem na re-medição: se ela
+  // estivesse dentro do OR, um simples AND no fim não a excluiria (precedência).
+  std::string cond =
+      "SELECT path FROM tracks WHERE (coalesce(analyzed, 0) = 0 OR coalesce(bpm, 0) <= 0)";
+  if (!includeLowConfidence) cond += " AND coalesce(analysis_attempts, 0) < 2";
   if (includeLowConfidence) {
-    sql += " OR (analyzed = 1 AND coalesce(bpm_confidence, 0) < ?1)";
+    cond = "SELECT path FROM tracks WHERE ((coalesce(analyzed, 0) = 0 OR coalesce(bpm, 0) <= 0)"
+           " OR (analyzed = 1 AND coalesce(bpm_confidence, 0) < ?1))";
   }
+  std::string sql = cond + " AND coalesce(analysis_state, 0) <> 3";
   sql += " ORDER BY path COLLATE NOCASE";
   // Cada placeholder tem o número que a consulta montada usa de fato: com LIMIT ?2 fixo e
   // a re-medição desligada (?1 ausente), o SQLite recebia LIMIT nulo e devolvia a
@@ -1250,7 +1279,7 @@ std::vector<TagCache::AnalysisFailure> TagCache::analysisFailures(std::string* e
   }
   const char* sql =
       "SELECT path, coalesce(artist, ''), coalesce(title, ''), coalesce(analysis_note, ''), "
-      "coalesce(analysis_attempts, 0) FROM tracks WHERE coalesce(analysis_state, 0) = 2 "
+      "coalesce(analysis_attempts, 0) FROM tracks WHERE coalesce(analysis_state, 0) IN (2, 3) "
       "ORDER BY analysis_note COLLATE NOCASE, artist COLLATE NOCASE, title COLLATE NOCASE";
   sqlite3_stmt* statement = nullptr;
   if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) {
