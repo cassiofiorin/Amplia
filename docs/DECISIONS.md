@@ -3364,3 +3364,41 @@ passam a viver na tabela `tracks` (esquema 5). Três razões:
 
 A medição continua sendo `analyzed = 1` com `state = 1` e `note` vazia. Faixa que falha tem
 `bpm` zerado na mesma UPDATE, para nunca ficar com número velho ao lado de um motivo novo.
+
+## D-158 — O treino aceita maior e menor; o trabalho duro exige menor
+
+Com 6.924 faixas medidas, a matriz dos sete presets foi calculada de verdade pela primeira
+vez: para cada preset, 200 escolhas sobre a biblioteca real, e a comparação das **20
+primeiras** (o que se ouve) e das 50 seguintes. Resultado antes da mudança:
+
+| par | top-20 | top-50 | total |
+|---|---|---|---|
+| Treino × Trabalho duro | **11 de 20** | 31 de 50 | 168 de 200 |
+| Dia frio × Pra baixo | 1 de 20 | 13 de 50 | 88 de 200 |
+
+Os dois primeiros eram a mesma estação com nomes diferentes — e o motivo estava no desenho:
+os dois exigiam tom menor (0) e a diferença de agitação (90 × 80) não separa, porque o BPM
+real se concentrava na mesma faixa. A separação passou a ser o **tom**:
+
+- **Treino**: agitação 95, tom **indiferente** (50), estabilidade 70 (alvo largo), léxico de
+  rock/metal/eletrônico/hip-hop/dance/pop. Academia aceita maior e menor.
+- **Trabalho duro**: agitação 85, tom **menor** (0), estabilidade 35 (alvo estreito), léxico
+  industrial/metal/hardcore/punk/heavy/thrash/nu metal.
+
+O léxico do trabalho duro perdeu `alternative`/`alternativo`: com ele, o preset puxava o mesmo
+rock do treino e a separação se perdia de novo (8 de 20 em comum, contra 2 sem ele). Depois:
+
+| par | top-20 |
+|---|---|
+| Treino × Trabalho duro | **2 de 20** |
+
+A matriz inteira das 20 primeiras ficou praticamente diagonal (o maior valor fora da diagonal
+é 2). Distribuição de artistas por estação: 105 a 114 artistas em 200 faixas, o mais repetido
+com 8 a 10 — a cota por artista está funcionando.
+
+**Método**: o banco exportado em TSV (caminho, artista, álbum, gênero, ano, BPM, tom, pulos,
+execuções, nota), o `radio.cpp` compilado fora do app e o `radioPick` chamado com `blend = 0`
+(só clima). Fica no repo como receita, não como número: preset é dado, e o dado muda quando a
+biblioteca muda. A primeira medição desta rodada comparou presets com `c_str()` de um vetor
+temporário — ponteiro pendurado, número errado; o harness passou a guardar os presets numa
+variável antes de medir.

@@ -58,3 +58,5 @@ uma linha de posição no formato `fase · item · pendência sua`. Se a linha e
 divergirem, o documento vale — e é sinal de que eu esqueci de atualizar.
 
 - Esquema 5: motivo da faixa não medida (`analysis_state`/`analysis_note`/`analysis_attempts`), teto de duas tentativas, aviso na Alt+3 e resumo por motivo no fim da passada (D-157).
+
+- Presets do Humor recalibrados com as 6.924 faixas medidas: Treino × Trabalho duro de 11/20 para 2/20 em comum (D-158).

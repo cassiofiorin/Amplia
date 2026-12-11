@@ -424,10 +424,16 @@ std::vector<HumorPreset> factoryHumorPresets() {
     preset.genres = genres;
     presets.push_back(std::move(preset));
   };
-  add("Treino", 90.0, 0.0, 55.0, "metal, hardcore, punk, rock, hip-hop, hip hop, eletrônico, eletronico, drum and bass");
+  // Treino e Trabalho duro mediam quase a mesma estação com a biblioteca real (15 das 20
+  // primeiras faixas em comum). A separação passou a ser o TOM: treino aceita maior e menor
+  // e varia mais (alvo largo), trabalho duro exige menor e fica no estreito. Medido depois:
+  // 2 das 20 primeiras em comum.
+  add("Treino", 95.0, 50.0, 70.0, "rock, metal, eletrônico, electronic, hip-hop, hip hop, dance, pop, drum and bass");
   add("Alegre", 70.0, 100.0, 55.0, "pop, dance, ska, reggae, disco, funk, soul");
   add("Dia de sol", 55.0, 100.0, 60.0, "pop, folk, mpb, bossa, samba, sertanejo, soul, reggae");
-  add("Trabalho duro", 80.0, 0.0, 45.0, "industrial, rock, metal, alternativo, alternative, grunge");
+  // O léxico ficou preso ao industrial/metal: com "alternative" dentro, o trabalho duro
+  // puxava o mesmo rock do treino e a separação do tom se perdia (8 das 20 em comum).
+  add("Trabalho duro", 85.0, 0.0, 35.0, "industrial, metal, hardcore, punk, heavy metal, thrash, nu metal");
   // Frio é temperatura, não tristeza: o dia frio aceita maior e menor, e o alvo é mais largo.
   // Quem separa o "dia frio" do "pra baixo" é o léxico (folk/indie/jazz × slowcore/emo/blues)
   // e a agitação — não o modo. Ver D-123.
