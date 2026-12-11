@@ -4,6 +4,8 @@ add_executable(wamp
   main_window.cpp
   batch_analysis.cpp
   batch_analysis_dialog.cpp
+  unmeasured_dialog.cpp
+  unmeasured_dialog.h
   cover_cache.cpp
   main_window.h
   display_panel.cpp

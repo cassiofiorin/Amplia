@@ -137,6 +137,21 @@ class TagCache final {
   };
   AnalysisStats analysisStats(std::string* error);
 
+  /// Faixa que a avaliação não conseguiu medir: o motivo vem em chave neutra ("curta",
+  /// "sem batida", "sem música", "sem tom", "confiança baixa") e quem traduz é a interface.
+  struct AnalysisFailure {
+    std::string path;
+    std::string artist;
+    std::string title;
+    std::string note;
+    int attempts = 0;
+  };
+  /// Todas as faixas com estado "não medida", agrupáveis por `note` na interface.
+  std::vector<AnalysisFailure> analysisFailures(std::string* error);
+
+  /// Devolve as faixas ao bolo: zera as tentativas e o estado, para novas tentativas.
+  void resetAnalysisAttempts(const std::vector<std::string>& paths);
+
   /// Constrói a lista de candidatas da rádio (uma consulta só, já com pulos e ouvidas).
   std::vector<RadioCandidate> radioPool(std::string* error);
 

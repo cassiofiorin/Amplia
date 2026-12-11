@@ -3402,3 +3402,42 @@ execuções, nota), o `radio.cpp` compilado fora do app e o `radioPick` chamado 
 biblioteca muda. A primeira medição desta rodada comparou presets com `c_str()` de um vetor
 temporário — ponteiro pendurado, número errado; o harness passou a guardar os presets numa
 variável antes de medir.
+
+### Adendo D-158 — Estrada, o oitavo preset, com o tom indiferente
+
+O oitavo preset entrou por decisão do autor: "Estrada" — rock de rádio, indie, folk, country —
+para uso em viagem, e preparando um eventual empacotamento móvel. A primeira medição dizia
+que ele não se sobrepunha a nenhum dos sete, mas esse número veio do harness defeituoso
+(ponteiro pendurado) e foi refeito.
+
+| versão | faixas com BPM medido (de 200) | pior sobreposição nas 20 primeiras |
+|---|---|---|
+| tom 60 (quente), estabilidade 45 | **66** | — |
+| tom 60, estabilidade 60 | 60 | 0 |
+| tom 60, estabilidade 70 | 67 | 0 |
+| **tom 50 (indiferente), estabilidade 60** | **197** | 1 |
+
+O tom quente derrubava a cobertura: o rock medido da biblioteca mora no menor, então a maior
+parte das escolhas vinha de faixas ainda não medidas (que entram neutras na conta). Com o tom
+indiferente, 197 de 200 têm BPM medido, 115 artistas diferentes, o mais repetido com 7 — e a
+matriz dos oito presets continua praticamente diagonal (maior valor fora dela: 2).
+
+Receita final: agitação 60, tom 50, estabilidade 60, léxico rock/indie/alternative/folk/country.
+
+## D-159 — A faixa que não mediu ganha endereço e motivo
+
+O `analysis_state`/`analysis_note`/`analysis_attempts` (D-157) existiam para a interface poder
+responder "por que esta faixa não tem BPM?" — e a resposta ficou num lugar só: **Opções ▸
+Faixas não medidas…**, que lista as faixas agrupadas pelo motivo gravado, com a contagem em
+cada grupo e o número de tentativas no tooltip. O motivo é chave neutra no banco (`curta`, `sem
+música`, `sem batida`, `sem tom`, `confiança baixa`) e a tradução mora na interface, numa
+tabela `QT_TRANSLATE_NOOP` — `translate()` com texto variável não entra no catálogo do lupdate,
+foi o que deixou as frases em português na primeira passada.
+
+A saída é **"Re-medir estas"**: zera `analysis_attempts` e `analysis_state`, devolvendo todas à
+fila da próxima avaliação. Sem isso, a faixa que falhou duas vezes sairia de cena para sempre
+sem que ninguém pudesse discordar do veredito da máquina.
+
+Nada muda na tabela de 11 colunas: a lista é um diálogo próprio, abre no menu e fecha. A
+contagem não aparece no rótulo do menu de propósito — seria uma varredura do banco a cada
+abertura de menu; dentro do diálogo, que é aberto sob demanda, ela sai de graça.

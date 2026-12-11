@@ -297,6 +297,7 @@ void warnAboutNetworkDrop(QWidget* parent, const QList<QUrl>& urls, int rejected
 #include "confirm_dialog.h"
 #include "batch_review_dialog.h"
 #include "batch_analysis_dialog.h"
+#include "unmeasured_dialog.h"
 #include "batch_tag_dialog.h"
 #include "library_window.h"
 #include "playlist_delegate.h"
@@ -1858,6 +1859,12 @@ void MainWindow::buildMenus() {
   connect(analysisAction, &QAction::triggered, this, &MainWindow::openBatchAnalysis);
   optionsMenu->addAction(analysisAction);
 
+  // A lista responde "por que esta faixa não tem BPM?": agrupa pelo motivo que a avaliação
+  // gravou e oferece devolver todas à fila. O número do rótulo sai do banco a cada abertura.
+  auto* unmeasuredAction = new QAction(tr("Faixas não medidas…"), this);
+  connect(unmeasuredAction, &QAction::triggered, this, &MainWindow::openUnmeasured);
+  optionsMenu->addAction(unmeasuredAction);
+
   auto* rgMenu = optionsMenu->addMenu(QStringLiteral("ReplayGain"));
   auto* rgGroup = new QActionGroup(this);
   rgGroup->setExclusive(true);
@@ -3237,6 +3244,12 @@ void MainWindow::saveEqualizer() {
     settings.setValue(QStringLiteral("eq/band%1").arg(band), bands[static_cast<std::size_t>(band)]);
   }
   settings.sync();
+}
+
+void MainWindow::openUnmeasured() {
+  wamp::ui::UnmeasuredDialog dialog(cache_.get(), this);
+  dialog.exec();
+  refreshLibrary();
 }
 
 void MainWindow::openBatchAnalysis() {

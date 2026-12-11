@@ -372,6 +372,10 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
         <translation>Evaluate BPM and key of the library…</translation>
     </message>
     <message>
+        <source>Faixas não medidas…</source>
+        <translation>Unmeasured tracks…</translation>
+    </message>
+    <message>
         <source>Preferências…</source>
         <translation>Preferences…</translation>
     </message>
@@ -2546,6 +2550,10 @@ Album gain: %2</translation>
         <source>Foco</source>
         <translation>Focus</translation>
     </message>
+    <message>
+        <source>Estrada</source>
+        <translation>Road trip</translation>
+    </message>
 </context>
 <context>
     <name>wamp::ui::JumpDialog</name>
@@ -3071,6 +3079,69 @@ These measurements improve the Local radio suggestions and the lists under Mood.
     <message>
         <source>(vazio)</source>
         <translation>(empty)</translation>
+    </message>
+</context>
+<context>
+    <name>wamp::ui::UnmeasuredDialog</name>
+    <message>
+        <source>curta demais (menos de 20 segundos de áudio)</source>
+        <translation>too short (less than 20 seconds of audio)</translation>
+    </message>
+    <message>
+        <source>o começo parece fala ou silêncio</source>
+        <translation>the beginning sounds like speech or silence</translation>
+    </message>
+    <message>
+        <source>sem batida clara</source>
+        <translation>no clear beat</translation>
+    </message>
+    <message>
+        <source>sem tom definido</source>
+        <translation>no defined key</translation>
+    </message>
+    <message>
+        <source>medida, mas com pouca confiança</source>
+        <translation>measured, but with low confidence</translation>
+    </message>
+    <message>
+        <source>Faixas não medidas — Amplia</source>
+        <translation>Unmeasured tracks — Amplia</translation>
+    </message>
+    <message>
+        <source>O motivo é registrado quando a medição falha. &quot;Re-medir estas&quot; devolve todas à fila; a próxima avaliação tenta de novo.</source>
+        <translation>The reason is recorded when a measurement fails. &quot;Measure these again&quot; puts all of them back in the queue; the next evaluation tries again.</translation>
+    </message>
+    <message>
+        <source>Motivo / faixa</source>
+        <translation>Reason / track</translation>
+    </message>
+    <message>
+        <source>Artista</source>
+        <translation>Artist</translation>
+    </message>
+    <message>
+        <source>Re-medir estas</source>
+        <translation>Measure these again</translation>
+    </message>
+    <message>
+        <source>Fechar</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Não foi possível ler a lista: %1</source>
+        <translation>Could not read the list: %1</translation>
+    </message>
+    <message>
+        <source>Nenhuma faixa ficou sem medida.</source>
+        <translation>No track was left unmeasured.</translation>
+    </message>
+    <message>
+        <source>Tentativas: %1</source>
+        <translation>Attempts: %1</translation>
+    </message>
+    <message>
+        <source>%1 faixa(s) não medidas, em %2 motivo(s).</source>
+        <translation>%1 track(s) not measured, in %2 reason(s).</translation>
     </message>
 </context>
 </TS>

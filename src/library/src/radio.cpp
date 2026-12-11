@@ -440,6 +440,12 @@ std::vector<HumorPreset> factoryHumorPresets() {
   add("Dia frio", 25.0, 50.0, 60.0, "folk, acústico, acustico, indie, shoegaze, ambient, jazz");
   add("Pra baixo", 15.0, 0.0, 40.0, "slowcore, emo, blues, indie, post-rock, post rock");
   add("Foco", 40.0, 50.0, 30.0, "ambient, lofi, lo-fi, clássico, classico, jazz, eletrônica, eletronica");
+  // Estrada: meio de caminho entre o dia de sol e o dia frio. O que a define é o repertório
+  // de viagem — rock de rádio, indie, folk, country — com andamento médio e variação média,
+  // para não virar nem festa nem intro. O tom pediu indiferença: com tom 60 (quente) só 66
+  // das 200 escolhas tinham BPM medido, porque o rock medido da biblioteca mora no menor;
+  // sem eixo de tom, 197 de 200. Contra os outros sete, no máximo 1 das 20 em comum. D-158.
+  add("Estrada", 60.0, 50.0, 60.0, "rock, indie, alternative, folk, country, folk rock, heartland");
   return presets;
 }
 

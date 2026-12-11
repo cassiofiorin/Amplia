@@ -190,6 +190,7 @@ class MainWindow final : public QMainWindow {
   void buildTray();
   void updateTray();
   Q_INVOKABLE void openPreferences();
+  void openUnmeasured();
   Q_INVOKABLE void openBatchAnalysis();
   /// Janela do equalizador (Alt+G): a mudança vale na hora, o áudio não para.
   void openEqualizer();

@@ -1205,6 +1205,53 @@ std::size_t TagCache::count() {
   return total;
 }
 
+std::vector<TagCache::AnalysisFailure> TagCache::analysisFailures(std::string* error) {
+  std::vector<AnalysisFailure> failures;
+  if (db_ == nullptr) {
+    if (error != nullptr) *error = "banco fechado";
+    return failures;
+  }
+  const char* sql =
+      "SELECT path, coalesce(artist, ''), coalesce(title, ''), coalesce(analysis_note, ''), "
+      "coalesce(analysis_attempts, 0) FROM tracks WHERE coalesce(analysis_state, 0) = 2 "
+      "ORDER BY analysis_note COLLATE NOCASE, artist COLLATE NOCASE, title COLLATE NOCASE";
+  sqlite3_stmt* statement = nullptr;
+  if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) {
+    if (error != nullptr) *error = "falha ao preparar a lista das não medidas";
+    return failures;
+  }
+  while (sqlite3_step(statement) == SQLITE_ROW) {
+    AnalysisFailure failure;
+    failure.path = columnText(statement, 0);
+    failure.artist = columnText(statement, 1);
+    failure.title = columnText(statement, 2);
+    failure.note = columnText(statement, 3);
+    failure.attempts = sqlite3_column_int(statement, 4);
+    failures.push_back(std::move(failure));
+  }
+  sqlite3_finalize(statement);
+  return failures;
+}
+
+void TagCache::resetAnalysisAttempts(const std::vector<std::string>& paths) {
+  if (db_ == nullptr || paths.empty()) return;
+  sqlite3_stmt* statement = nullptr;
+  if (sqlite3_prepare_v2(
+          db_, "UPDATE tracks SET analysis_attempts = 0, analysis_state = 0 WHERE path = ?",
+          -1, &statement, nullptr) != SQLITE_OK) {
+    return;
+  }
+  const bool inTransaction = sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr) == SQLITE_OK;
+  for (const auto& path : paths) {
+    sqlite3_reset(statement);
+    sqlite3_clear_bindings(statement);
+    bindText(statement, 1, path);
+    sqlite3_step(statement);
+  }
+  sqlite3_finalize(statement);
+  if (inTransaction) sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);
+}
+
 std::vector<RadioCandidate> TagCache::radioPool(std::string* error) {
   std::vector<RadioCandidate> pool;
   if (db_ == nullptr) {

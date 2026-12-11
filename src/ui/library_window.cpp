@@ -65,6 +65,7 @@ const char* const kFactoryHumorNames[] = {
     QT_TRANSLATE_NOOP("wamp::ui::HumorPresets", "Dia frio"),
     QT_TRANSLATE_NOOP("wamp::ui::HumorPresets", "Pra baixo"),
     QT_TRANSLATE_NOOP("wamp::ui::HumorPresets", "Foco"),
+    QT_TRANSLATE_NOOP("wamp::ui::HumorPresets", "Estrada"),
 };
 
 QString humorLabel(const wamp::HumorPreset& preset) {
