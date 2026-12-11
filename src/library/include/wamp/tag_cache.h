@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "wamp/radio.h"
+#include "wamp/share.h"
 #include "wamp/types.h"
 
 struct sqlite3;
@@ -151,6 +152,24 @@ class TagCache final {
 
   /// Devolve as faixas ao bolo: zera as tentativas e o estado, para novas tentativas.
   void resetAnalysisAttempts(const std::vector<std::string>& paths);
+
+  /// Resumo de uma importação — o que o relatório mostra no fim.
+  struct ShareImportReport {
+    int inherited = 0;     ///< faixas que receberam a herança
+    int alreadyMeasured = 0;  ///< ficaram com a medição local (nunca sobrescrita)
+    int invalid = 0;       ///< linhas fora das faixas de valor ou com chave errada
+    int unmatched = 0;     ///< obras do arquivo que não existem nesta biblioteca
+  };
+
+  /// Linhas prontas para o arquivo compartilhado: só as medidas aqui (`analyzed = 1`).
+  /// `artist` vazio exporta a biblioteca inteira; preenchido, só aquele artista.
+  /// Herança (`analyzed = 2`) nunca é re-exportada — o dataset não vira telefone sem fio.
+  std::vector<ShareRow> shareExport(const std::string& artist, std::string* error);
+
+  /// Herda as medições do arquivo: prior com 70% da confiança, `analyzed = 2`, e a medição
+  /// local manda sempre. Casa por chave de obra e duração com tolerância de 3 s; consenso
+  /// pelo maior número de medições. Roda em uma transação e faz `flush()` no fim.
+  ShareImportReport shareImport(const std::vector<ShareRow>& rows, std::string* error);
 
   /// Constrói a lista de candidatas da rádio (uma consulta só, já com pulos e ouvidas).
   std::vector<RadioCandidate> radioPool(std::string* error);

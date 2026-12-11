@@ -151,7 +151,9 @@ class MainWindow final : public QMainWindow {
   /// Ordenar exige metadados de todos: se a fila ainda está lendo, avisa e não mexe.
   bool metadataReady();
   // autoplay=false carrega a faixa e deixa em pausa (usado ao organizar a lista).
-  bool openPath(const QString& path, bool autoplay = true);
+  // addToPlaylist = false para o que vem da fila/estação: tocar não é convite para a
+  // playlist do usuário crescer sozinha (D-160).
+  bool openPath(const QString& path, bool autoplay = true, bool addToPlaylist = true);
   void togglePlayPause();
 
   void addPaths(const QStringList& paths);
@@ -191,6 +193,10 @@ class MainWindow final : public QMainWindow {
   void updateTray();
   Q_INVOKABLE void openPreferences();
   void openUnmeasured();
+  /// F5 — dataset compartilhado: exportar as medições feitas aqui (`analyzed = 1`) e importar
+  /// as de outro, que entram como prior com 70% da confiança e nunca sobrescrevem a local.
+  void exportSharedAnalyses();
+  void importSharedAnalyses();
   Q_INVOKABLE void openBatchAnalysis();
   /// Janela do equalizador (Alt+G): a mudança vale na hora, o áudio não para.
   void openEqualizer();
@@ -281,7 +287,7 @@ class MainWindow final : public QMainWindow {
 
   /// Rádio local: escolhe 20 faixas a partir da semente (faixa tocando, senão a indicada)
   /// e enfileira no fim da playlist — nunca substitui a lista do usuário.
-  void startRadioStation(const QString& seedPath);
+  void startRadioStation(const QString& seedPath, bool autoplay = true);
 
   /// Semente composta: a faixa (tocando ou indicada) mais o centroide das últimas 5
   /// tocadas, na proporção de `radio/seedBlend`. `pool` recebe as candidatas quando vem.

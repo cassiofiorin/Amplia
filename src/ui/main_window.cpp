@@ -9,6 +9,7 @@
 
 #include "equalizer_dialog.h"
 #include "cover_cache.h"
+#include "share_file.h"
 #include "display_panel.h"
 #include "icons.h"
 
@@ -42,6 +43,8 @@
 #include <QDirIterator>
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDate>
+#include <QSaveFile>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -766,6 +769,39 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
     // Teste sem ponteiro (o XWayland congela o mouse em algumas sessões): abre a estação
     // do mesmo jeito que o botão do nó abre.
     QTimer::singleShot(1500, this, [this] { startRadioStation(QString()); });
+  }
+  // F5 sem ponteiro: exportar/importar o arquivo do dataset pelo mesmo caminho do menu.
+  if (qEnvironmentVariableIsSet("AMPLIA_EXPORT_SHARE")) {
+    const QString target = qEnvironmentVariable("AMPLIA_EXPORT_SHARE");
+    QTimer::singleShot(1200, this, [this, target] {
+      if (cache_ == nullptr) return;
+      const std::vector<wamp::ShareRow> rows = cache_->shareExport(std::string(), nullptr);
+      QString error;
+      if (!wamp::ui::writeShareFile(target, rows, &error)) {
+        qInfo("amplia: exportação falhou: %s", qPrintable(error));
+        return;
+      }
+      qInfo("amplia: exportadas %d linha(s) para %s", static_cast<int>(rows.size()),
+            qPrintable(target));
+    });
+  }
+  if (qEnvironmentVariableIsSet("AMPLIA_IMPORT_SHARE")) {
+    const QString source = qEnvironmentVariable("AMPLIA_IMPORT_SHARE");
+    QTimer::singleShot(1400, this, [this, source] {
+      if (cache_ == nullptr) return;
+      std::vector<wamp::ShareRow> rows;
+      int broken = 0;
+      QString error;
+      if (!wamp::ui::readShareFile(source, &rows, &broken, &error)) {
+        qInfo("amplia: importação falhou: %s", qPrintable(error));
+        return;
+      }
+      const auto report = cache_->shareImport(rows, nullptr);
+      qInfo("amplia: %d herdada(s), %d já medidas, %d inválida(s), %d não encontrada(s), %d ilegível(is) (arquivo com %d linha(s))",
+            report.inherited, report.alreadyMeasured, report.invalid, report.unmatched, broken,
+            static_cast<int>(rows.size()));
+      refreshLibrary();
+    });
   }
   if (qEnvironmentVariableIsSet("AMPLIA_OPEN_HELP")) {
     QTimer::singleShot(400, this, &MainWindow::openHelp);
@@ -1870,6 +1906,16 @@ void MainWindow::buildMenus() {
   connect(unmeasuredAction, &QAction::triggered, this, &MainWindow::openUnmeasured);
   optionsMenu->addAction(unmeasuredAction);
 
+  // F5 — o dataset é manual de propósito: quem exporta escolhe o arquivo, quem importa escolhe
+  // o que aceitar. Nada de rede obrigatória para o app funcionar.
+  optionsMenu->addSeparator();
+  auto* exportAnalyses = new QAction(tr("Exportar análises…"), this);
+  connect(exportAnalyses, &QAction::triggered, this, &MainWindow::exportSharedAnalyses);
+  optionsMenu->addAction(exportAnalyses);
+  auto* importAnalyses = new QAction(tr("Importar análises…"), this);
+  connect(importAnalyses, &QAction::triggered, this, &MainWindow::importSharedAnalyses);
+  optionsMenu->addAction(importAnalyses);
+
   auto* rgMenu = optionsMenu->addMenu(QStringLiteral("ReplayGain"));
   auto* rgGroup = new QActionGroup(this);
   rgGroup->setExclusive(true);
@@ -2112,7 +2158,7 @@ void MainWindow::openFile(const QString& path) {
 
 void MainWindow::addFiles(const QStringList& paths) { addPaths(paths); }
 
-bool MainWindow::openPath(const QString& path, bool autoplay) {
+bool MainWindow::openPath(const QString& path, bool autoplay, bool addToPlaylist) {
   refresh();
   // "Missing file" do original: só descobrimos ao tocar. Não abre, marca e devolve false
   // para quem chamou pular adiante.
@@ -2139,9 +2185,18 @@ bool MainWindow::openPath(const QString& path, bool autoplay) {
       break;
     }
   }
-  if (index == wamp::Playlist::kNone) index = playlist_->add(native);
-  playlist_->setCurrent(index);
-  if (shuffle_) playlist_->noteShufflePlay(index);
+  const bool onPlaylist = index != wamp::Playlist::kNone;
+  if (!onPlaylist && addToPlaylist) {
+    index = playlist_->add(native);
+    playlist_->setCurrent(index);
+    if (shuffle_) playlist_->noteShufflePlay(index);
+  } else if (onPlaylist) {
+    playlist_->setCurrent(index);
+    if (shuffle_) playlist_->noteShufflePlay(index);
+  } else {
+    // Fora da playlist: nenhuma linha fica marcada — quem manda aqui é a fila.
+    playlist_->setCurrent(wamp::Playlist::kNone);
+  }
   wamp::TrackInfo cached;
   if (!cachedInfo(native, &cached)) scanner_->enqueue(native);
   rebuildPlaylist();
@@ -2154,10 +2209,13 @@ bool MainWindow::openPath(const QString& path, bool autoplay) {
     setMissing(track.path, false);
     if (cache_) cache_->store(track);
     updateArtwork(track);
-    if (QListWidgetItem* item = list_->item(static_cast<int>(index))) {
-      item->setText(rowLabel(track.path, true));
-      item->setData(kDurationRole, durationText(track.path));
-      item->setToolTip(QString::fromStdString(track.path));
+    QListWidgetItem* row = (index != wamp::Playlist::kNone)
+                               ? list_->item(static_cast<int>(index))
+                               : nullptr;
+    if (row != nullptr) {
+      row->setText(rowLabel(track.path, true));
+      row->setData(kDurationRole, durationText(track.path));
+      row->setToolTip(QString::fromStdString(track.path));
     }
     if (autoplay) {
       beginScrobble(track);
@@ -2651,7 +2709,7 @@ void MainWindow::playNext() {
     pathQueue_.erase(pathQueue_.begin());
     refreshQueuePanel();
     maybeReplenishStation();
-    if (openPath(next)) return;
+    if (openPath(next, true, false)) return;
     // Arquivo ausente: tenta a próxima da fila antes de cair na playlist.
   }
   if (!shuffle_ && playlist_->hasCurrent() && playlist_->isLast(playlist_->currentIndex())) {
@@ -3251,6 +3309,76 @@ void MainWindow::saveEqualizer() {
   settings.sync();
 }
 
+void MainWindow::exportSharedAnalyses() {
+  if (cache_ == nullptr) return;
+  // Escopo: a biblioteca inteira, ou o artista que estiver filtrado na Biblioteca. O filtro é
+  // o que o usuário já vê na tela — pedir para digitar de novo o mesmo nome seria hostil.
+  QString artist;
+  if (library_ != nullptr && !library_->artistFilter().isEmpty()) {
+    const auto answer = QMessageBox::question(
+        this, tr("Exportar análises"),
+        tr("Exportar só as faixas de %1, ou a biblioteca inteira?").arg(library_->artistFilter()),
+        tr("Só este artista"), tr("Biblioteca inteira"), QString(), 1);
+    if (answer == 0) artist = library_->artistFilter();
+  }
+  std::string error;
+  const std::vector<wamp::ShareRow> rows = cache_->shareExport(artist.toStdString(), &error);
+  if (!error.empty()) {
+    QMessageBox::warning(this, tr("Exportar análises"), QString::fromStdString(error));
+    return;
+  }
+  if (rows.empty()) {
+    QMessageBox::information(this, tr("Exportar análises"),
+                             tr("Nada para exportar: nenhuma faixa desta biblioteca foi medida "
+                                "aqui ainda. A medição acontece ao tocar, ou por Opções ▸ "
+                                "Avaliar BPM e tom da biblioteca…"));
+    return;
+  }
+  const QString scope = artist.isEmpty() ? tr("biblioteca") : artist;
+  const QString suggested = QFileDialog::getSaveFileName(
+      this, tr("Exportar análises"),
+      QString::fromStdString(wamp::shareFileName(QDate::currentDate().toString(QStringLiteral("yyyyMMdd")).toStdString(),
+                                                 scope.toStdString())),
+      tr("Arquivo de análises (*.tsv)"));
+  if (suggested.isEmpty()) return;
+  QString writeError;
+  if (!wamp::ui::writeShareFile(suggested, rows, &writeError)) {
+    QMessageBox::warning(this, tr("Exportar análises"), writeError);
+    return;
+  }
+  statusBar()->showMessage(
+      tr("%1 medição(ões) exportada(s) para %2").arg(rows.size()).arg(suggested), 8000);
+}
+
+void MainWindow::importSharedAnalyses() {
+  if (cache_ == nullptr) return;
+  const QString chosen = QFileDialog::getOpenFileName(
+      this, tr("Importar análises"), QString(), tr("Arquivo de análises (*.tsv)"));
+  if (chosen.isEmpty()) return;
+  std::vector<wamp::ShareRow> rows;
+  int broken = 0;
+  QString readError;
+  if (!wamp::ui::readShareFile(chosen, &rows, &broken, &readError)) {
+    QMessageBox::warning(this, tr("Importar análises"), readError);
+    return;
+  }
+  if (rows.empty()) {
+    QMessageBox::information(this, tr("Importar análises"),
+                             tr("Nenhuma linha de dados neste arquivo."));
+    return;
+  }
+  const auto report = cache_->shareImport(rows, nullptr);
+  refreshLibrary();
+  QMessageBox::information(
+      this, tr("Importar análises"),
+      tr("%1 herdada(s), %2 já medidas aqui, %3 linha(s) inválida(s), %4 obra(s) não "
+         "encontrada(s) nesta biblioteca.")
+          .arg(report.inherited)
+          .arg(report.alreadyMeasured)
+          .arg(report.invalid + broken)
+          .arg(report.unmatched));
+}
+
 void MainWindow::openUnmeasured() {
   wamp::ui::UnmeasuredDialog dialog(cache_.get(), this);
   dialog.exec();
@@ -3497,7 +3625,7 @@ void MainWindow::onTrackEnded() {
     nextUpFromQueue_ = false;
     refreshQueuePanel();
     maybeReplenishStation();
-    if (openPath(QString::fromStdString(next))) return;
+    if (openPath(QString::fromStdString(next), true, false)) return;
   }
   if (playlist_->empty()) return;
   if (repeatMode_ == 2) {
@@ -3512,13 +3640,15 @@ void MainWindow::onTrackEnded() {
   // emendado a seguinte sem parar o áudio.
   if (!nextUpPath_.empty()) {
     const QString next = QString::fromStdString(nextUpPath_);
-    if (nextUpFromQueue_) {
+    // A origem é lida antes do reset: é ela que diz se a faixa pode entrar na playlist.
+    const bool fromQueue = nextUpFromQueue_;
+    if (fromQueue) {
       if (!pathQueue_.empty()) pathQueue_.erase(pathQueue_.begin());
       nextUpFromQueue_ = false;
       refreshQueuePanel();
       maybeReplenishStation();
     }
-    if (!openPath(next)) {
+    if (!openPath(next, true, !fromQueue)) {
       // Faixa da fila/nova não abriu (arquivo ausente): segue adiante pela lista.
       playIndex(nextTrackIndex());
     }
@@ -4644,10 +4774,13 @@ void MainWindow::refreshQueuePanel() {
   const bool empty = pathQueue_.empty();
   // Vazia, o convite fica no cabeçalho — a lista continua ali, porque é ela que recebe
   // o arrasto (esconder a lista esconderia o alvo do drop).
-  if (empty && stationRunning_) {
-    // Aviso no divisor entre a playlist e a fila: a estação escolhe o que vem depois, e
-    // enquanto não escolheu o lugar certo para ver isso é aqui — não a Biblioteca.
-    queueHeader_->setText(tr("Na fila (0) — a estação repõe as próximas quando esta lista terminar."));
+  if (stationRunning_) {
+    // Aviso no divisor entre a playlist e a fila, com fila cheia ou vazia: a estação é quem
+    // escolhe o que vem depois, e o lugar de ver isso é aqui — não a Biblioteca.
+    queueHeader_->setText(empty
+                              ? tr("Na fila (0) — a estação repõe as próximas quando esta lista terminar.")
+                              : tr("Na fila (%1) — estação em andamento")
+                                    .arg(pathQueue_.size()));
   } else {
     queueHeader_->setText(empty ? tr("Na fila (0) — solte faixas aqui.")
                                 : tr("Na fila (%1)").arg(pathQueue_.size()));
@@ -4955,7 +5088,9 @@ void MainWindow::openLibrary() {
               refreshLibrary();
             });
     connect(library_.get(), &wamp::ui::LibraryWindow::stationRequested, this,
-            &MainWindow::startRadioStation);
+            [this](const QString& seed) { startRadioStation(seed, true); });
+    connect(library_.get(), &wamp::ui::LibraryWindow::stationQueued, this,
+            [this](const QString& seed) { startRadioStation(seed, false); });
     connect(library_.get(), &wamp::ui::LibraryWindow::tagInfoRequested, this,
             &MainWindow::openFileInfoFor);
     connect(library_.get(), &wamp::ui::LibraryWindow::tagRefreshRequested, this,
@@ -5569,7 +5704,7 @@ void MainWindow::startHumorStation(bool autoplay) {
   queuePanelUserHidden_ = false;
   refreshQueuePanel();
   if (autoplay) {
-    openPath(QString::fromStdString(picked.front()));
+    openPath(QString::fromStdString(picked.front()), true, false);
     // openPath mexe na playlist e repinta; reabrir aqui garante o painel depois disso.
     queuePanelUserHidden_ = false;
     refreshQueuePanel();
@@ -5763,7 +5898,7 @@ void MainWindow::maybeReplenishStation() {
   statusBar()->showMessage(tr("Estação reposta: %1 faixa(s) a caminho").arg(picked.size()), 3000);
 }
 
-void MainWindow::startRadioStation(const QString& seedPath) {
+void MainWindow::startRadioStation(const QString& seedPath, bool autoplay) {
   if (cache_ == nullptr) return;
   std::vector<wamp::RadioCandidate> pool;
   const wamp::RadioMix mix = stationMix(seedPath, &pool);
@@ -5786,19 +5921,29 @@ void MainWindow::startRadioStation(const QString& seedPath) {
   stationHumor_ = false;
   stationSeedPath_ = seedPath;
   pathQueue_.clear();
-  for (std::size_t i = 1; i < picked.size(); ++i) {
+  // Tocando, a primeira escolha abre no player; enfileirando, ela fica na fila como as
+  // outras. Em nenhum dos casos ela entra na playlist do usuário.
+  const std::size_t first = autoplay ? 1 : 0;
+  for (std::size_t i = first; i < picked.size(); ++i) {
     pathQueue_.push_back({picked[i], 2, mix.track.path});
   }
   // Mesma regra da estação de humor: começar a estação abre a fila, porque é ali que as
   // próximas faixas aparecem sem depender da Biblioteca estar aberta.
   queuePanelUserHidden_ = false;
   refreshQueuePanel();
-  openPath(QString::fromStdString(picked.front()));
-  queuePanelUserHidden_ = false;
-  refreshQueuePanel();
-  statusBar()->showMessage(tr("Estação local: %1 faixa(s) a partir de “%2”")
-                               .arg(picked.size())
-                               .arg(tr("Mix pessoal")), 4000);
+  if (autoplay) {
+    // openPath com addToPlaylist = false: a estação não engorda a playlist do usuário.
+    openPath(QString::fromStdString(picked.front()), true, false);
+    queuePanelUserHidden_ = false;
+    refreshQueuePanel();
+  }
+  statusBar()->showMessage(autoplay ? tr("Estação local: %1 faixa(s) a partir de “%2”")
+                                          .arg(picked.size())
+                                          .arg(tr("Mix pessoal"))
+                                    : tr("Estação local na fila: %1 faixa(s) a partir de “%2”")
+                                          .arg(picked.size())
+                                          .arg(tr("Mix pessoal")),
+                           4000);
 }
 
 void MainWindow::playFromLibrary(const QString& path) {

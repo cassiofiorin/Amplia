@@ -3470,3 +3470,62 @@ aparece onde o usuário está olhando, sem depender da Biblioteca aberta.
 
 Escolher uma faixa na Biblioteca (`playFromLibrary`) desliga `stationRunning_`: a fila continua
 valendo, mas o aviso "a estação repõe" deixaria de ser verdade.
+
+### O que veio depois do primeiro corte
+
+O teste do autor achou o defeito que importa: tocar a estação **acrescentava as faixas dela ao
+fim da playlist**. A causa é antiga e não era da estação — `MainWindow::openPath` termina com
+`if (index == kNone) index = playlist_->add(native)`, comportamento herdado de "abrir um arquivo
+põe o arquivo na lista". Para a estação, isso é errado por princípio: a fila é o lugar do que
+não é do usuário. `openPath` ganhou `addToPlaylist` (padrão `true`, para não mudar "Abrir"), e os
+caminhos da estação e da fila passam `false`: tocar não muda a playlist de ninguém, e quando a
+faixa não está nela o `current` vai para `kNone` em vez de ganhar uma linha.
+
+O aviso do divisor também estava condicionado a fila vazia — com 17 faixas na frente ele sumia,
+que é justo quando a dúvida aparece. Agora, com a estação andando, o cabeçalho diz "Na fila
+(%1) — estação em andamento, as próximas são escolhidas por ela", e vazio diz que a estação
+repõe.
+
+E o par de botões ficou com papéis distintos, que era a dúvida: no nó da Rádio local, **Tocar**
+começa a estação e toca; **Enfileirar** enche a fila com ela **sem tocar**. Fora do nó, os dois
+seguem como sempre foram (tocar a seleção / pôr na fila).
+
+## D-161 — O dataset sai por arquivo, e a herança entra com 70% da confiança
+
+A F5 começou pelo lado que não depende de rede: **exportar** o que foi medido aqui e
+**importar** o que outra pessoa mediu, os dois por arquivo escolhido a dedo. O formato é o de
+`docs/COMPARTILHAMENTO.md` §3, agora implementado em `src/library/src/share.cpp` (puro: linha,
+parser, sanidade, consenso) e nas duas pontas do banco (`TagCache::shareExport` /
+`TagCache::shareImport`).
+
+Decisões que o código fixa:
+
+- **Só `analyzed = 1` sai.** Herança recebida não se re-exporta — senão o dataset vira telefone
+  sem fio, e o mesmo número volta com cara de medição nova.
+- **A chave é conferida dos dois lados.** Exportar recalcula `workKey` a partir do texto da
+  faixa; importar recalcula a partir do que a linha diz e recusa quando não casa. Um arquivo
+  adulterado não grava medição em outra obra.
+- **A medição local nunca é sobrescrita**, e a herança entra como `analyzed = 2` com
+  `confidence × 0,7` — ponto de partida, não resultado. Tocar a faixa mede e substitui.
+- **Casamento exige duração.** Mesma chave e `|Δ| ≤ 3 s`; duas gravações da mesma obra com
+  durações diferentes não se contaminam.
+- **Consenso pela soma de `measurements`**, empate pela confiança média, novo empate pelo menor
+  BPM — a mesma regra que o documento já fixava.
+- **Escopo é escolha explícita**: a biblioteca inteira ou o artista que estiver filtrado na
+  Biblioteca naquele momento (é o que o usuário está vendo; pedir para digitar de novo seria
+  hostil).
+- **Manual, sem rede.** Nada de download automático nesta versão: o app não ganha dependência
+  de serviço para funcionar, e o formato é validado justamente por esse caminho.
+Uma nota de escala que o teste pegou: o banco guarda `bpm_confidence` em **0–100** (é o número que a
+interface mostra como “%”), e o arquivo usa **0–1**, como o formato define. A conversão acontece nas
+duas pontas de `shareExport`/`shareImport` — sem ela, a exportação descartava tudo em silêncio por
+"confiança fora da faixa".
+
+E um segundo, que só apareceu no app e não no teste isolado: `std::stod` respeita `LC_NUMERIC`, e o
+processo roda com locale de vírgula decimal (pt_BR). "0.5" lia como `0` e o parser recusava a
+linha — todo arquivo importado sairia "ilegível" numa máquina em português. `parseDouble` passou a
+usar `std::from_chars`, que é independente de locale, e o teste ganhou um caso que troca
+`LC_NUMERIC` antes de ler.
+O mesmo vale na escrita: `snprintf("%.3f")` também segue `LC_NUMERIC`, e a primeira exportação
+saiu com vírgula ("115,"). `formatDecimal` passou a usar `std::to_chars`, e o teste confere que o
+arquivo exportado não tem vírgula nem em pt_BR.

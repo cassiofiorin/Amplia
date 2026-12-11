@@ -52,3 +52,8 @@ add_test(NAME playlist_dedupe COMMAND amplia-playlist-dedupe-test)
 add_executable(amplia-analysis-plan-test analysis_plan_test.cpp)
 target_link_libraries(amplia-analysis-plan-test PRIVATE wamp-library)
 add_test(NAME analysis_plan COMMAND amplia-analysis-plan-test)
+
+# Formato do dataset compartilhado (F5): linha, parser, sanidade e consenso — tudo puro.
+add_executable(amplia-share-test share_test.cpp)
+target_link_libraries(amplia-share-test PRIVATE wamp-library)
+add_test(NAME share COMMAND amplia-share-test)

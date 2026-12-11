@@ -1,0 +1,25 @@
+// Arquivo do dataset — a parte que toca disco, separada da interface.
+//
+// A interface só escolhe nome de arquivo e mostra o resumo; ler e escrever ficam aqui para o
+// teste (e os ganchos de execução) usarem exatamente o mesmo caminho do menu.
+#pragma once
+
+#include <QString>
+
+#include <vector>
+
+#include "wamp/share.h"
+
+namespace wamp::ui {
+
+/// Escreve cabeçalho + linhas em UTF-8, com `QSaveFile` (nada aparece pela metade).
+bool writeShareFile(const QString& path, const std::vector<wamp::ShareRow>& rows,
+                    QString* error);
+
+/// Lê o arquivo e devolve as linhas de dados; `broken` conta as que não eram parseáveis.
+/// O cabeçalho é obrigatório e da versão conhecida — arquivo de outra versão é recusado
+/// inteiro, nunca importado pela metade.
+bool readShareFile(const QString& path, std::vector<wamp::ShareRow>* rows, int* broken,
+                   QString* error);
+
+}  // namespace wamp::ui

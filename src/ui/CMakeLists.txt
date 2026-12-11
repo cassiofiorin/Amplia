@@ -7,6 +7,7 @@ add_executable(wamp
   unmeasured_dialog.cpp
   unmeasured_dialog.h
   cover_cache.cpp
+  share_file.cpp
   main_window.h
   display_panel.cpp
   display_panel.h

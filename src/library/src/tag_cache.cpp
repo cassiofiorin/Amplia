@@ -1,5 +1,7 @@
 #include "wamp/tag_cache.h"
 
+#include "wamp/work_key.h"
+
 #include <algorithm>
 #include <cctype>
 #include <map>
@@ -1250,6 +1252,143 @@ void TagCache::resetAnalysisAttempts(const std::vector<std::string>& paths) {
   }
   sqlite3_finalize(statement);
   if (inTransaction) sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);
+}
+
+std::vector<ShareRow> TagCache::shareExport(const std::string& artist, std::string* error) {
+  std::vector<ShareRow> rows;
+  if (db_ == nullptr) {
+    if (error != nullptr) *error = "banco não aberto";
+    return rows;
+  }
+  // Só o que foi medido aqui: herança de outro não se re-exporta (telefone sem fio).
+  std::string sql =
+      "SELECT coalesce(artist,''), coalesce(album,''), coalesce(title,''), coalesce(duration_ms,0),"
+      " bpm, coalesce(key_pc,-1), coalesce(key_major,-1), coalesce(bpm_confidence,0)"
+      " FROM tracks WHERE analyzed = 1 AND bpm > 0";
+  if (!artist.empty()) sql += " AND artist = ? COLLATE NOCASE";
+  sql += " ORDER BY artist COLLATE NOCASE, album COLLATE NOCASE, title COLLATE NOCASE";
+  sqlite3_stmt* statement = nullptr;
+  if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &statement, nullptr) != SQLITE_OK) {
+    if (error != nullptr) *error = "falha ao preparar a exportação";
+    return rows;
+  }
+  if (!artist.empty()) bindText(statement, 1, artist);
+  while (sqlite3_step(statement) == SQLITE_ROW) {
+    ShareRow row;
+    row.artist = columnText(statement, 0);
+    row.album = columnText(statement, 1);
+    row.title = columnText(statement, 2);
+    row.durationS = workDurationSeconds(sqlite3_column_int64(statement, 3));
+    row.bpm = sqlite3_column_double(statement, 4);
+    row.keyPc = sqlite3_column_int(statement, 5);
+    row.keyMajor = sqlite3_column_int(statement, 6);
+    // O banco guarda confiança em 0–100 (é o que a interface mostra como "%"); o arquivo
+    // compartilhado usa 0–1, que é a escala que o formato define. A conversão fica aqui.
+    const double storedConfidence = sqlite3_column_double(statement, 7);
+    row.confidence = storedConfidence > 1.0 ? storedConfidence / 100.0 : storedConfidence;
+    row.measurements = 1;
+    row.key = workKey(row.artist, row.album, row.title);
+    if (!shareRowValid(row)) continue;
+    rows.push_back(std::move(row));
+  }
+  sqlite3_finalize(statement);
+  return rows;
+}
+
+TagCache::ShareImportReport TagCache::shareImport(const std::vector<ShareRow>& rows,
+                                                  std::string* error) {
+  ShareImportReport report;
+  if (db_ == nullptr) {
+    if (error != nullptr) *error = "banco não aberto";
+    return report;
+  }
+
+  // Ficha local: chave da obra e duração por faixa, para casar sem tocar em arquivo.
+  struct LocalTrack {
+    std::string path;
+    std::string key;
+    int durationS = 0;
+    bool measured = false;
+  };
+  std::vector<LocalTrack> locals;
+  {
+    sqlite3_stmt* statement = nullptr;
+    const char* sql =
+        "SELECT path, coalesce(artist,''), coalesce(album,''), coalesce(title,''),"
+        " coalesce(duration_ms,0), coalesce(analyzed,0) FROM tracks";
+    if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) {
+      if (error != nullptr) *error = "falha ao preparar a importação";
+      return report;
+    }
+    while (sqlite3_step(statement) == SQLITE_ROW) {
+      LocalTrack track;
+      track.path = columnText(statement, 0);
+      track.key = workKey(columnText(statement, 1), columnText(statement, 2),
+                          columnText(statement, 3));
+      track.durationS = workDurationSeconds(sqlite3_column_int64(statement, 4));
+      track.measured = sqlite3_column_int(statement, 5) == 1;
+      locals.push_back(std::move(track));
+    }
+    sqlite3_finalize(statement);
+  }
+
+  // Agrupa as linhas do arquivo por obra, guardando a ordem de primeira aparição.
+  std::vector<std::string> order;
+  std::map<std::string, std::vector<ShareRow>> byWork;
+  for (const ShareRow& row : rows) {
+    if (!shareRowValid(row)) {
+      ++report.invalid;
+      continue;
+    }
+    auto [it, inserted] = byWork.try_emplace(row.key);
+    if (inserted) order.push_back(row.key);
+    it->second.push_back(row);
+  }
+
+  sqlite3_stmt* update = nullptr;
+  if (sqlite3_prepare_v2(db_,
+                         "UPDATE tracks SET bpm = ?2, key_pc = ?3, key_major = ?4,"
+                         " bpm_confidence = ?5, analysis_source = 'shared', analyzed = 2"
+                         " WHERE path = ?1",
+                         -1, &update, nullptr) != SQLITE_OK) {
+    if (error != nullptr) *error = "falha ao preparar a gravação da herança";
+    return report;
+  }
+  const bool inTransaction = sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr) == SQLITE_OK;
+  for (const std::string& key : order) {
+    const std::vector<ShareRow>& workRows = byWork[key];
+    const std::size_t winnerIndex = pickShareConsensus(workRows);
+    if (winnerIndex >= workRows.size()) {
+      report.invalid += static_cast<int>(workRows.size());
+      continue;
+    }
+    const ShareRow& winner = workRows[winnerIndex];
+    bool matched = false;
+    for (const LocalTrack& local : locals) {
+      if (local.key != key) continue;
+      if (local.durationS > 0 && std::abs(local.durationS - winner.durationS) > 3) continue;
+      matched = true;
+      if (local.measured) {
+        ++report.alreadyMeasured;
+        continue;
+      }
+      sqlite3_reset(update);
+      sqlite3_clear_bindings(update);
+      bindText(update, 1, local.path);
+      sqlite3_bind_double(update, 2, winner.bpm);
+      sqlite3_bind_int(update, 3, winner.keyPc);
+      sqlite3_bind_int(update, 4, winner.keyMajor);
+      // Herança entra com a confiança reduzida: ponto de partida, não medição. O banco
+      // guarda 0–100, então o valor do arquivo (0–1) volta multiplicado por 100.
+      sqlite3_bind_double(update, 5, winner.confidence * 0.7 * 100.0);
+      if (sqlite3_step(update) == SQLITE_DONE) ++report.inherited;
+    }
+    if (!matched) ++report.unmatched;
+  }
+  sqlite3_finalize(update);
+  if (inTransaction) sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);
+  flush();
+  return report;
 }
 
 std::vector<RadioCandidate> TagCache::radioPool(std::string* error) {

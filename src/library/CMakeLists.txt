@@ -3,10 +3,12 @@ add_library(wamp-library STATIC
   src/tag_cache.cpp
   src/work_key.cpp
   src/analysis_plan.cpp
+  src/share.cpp
   src/autotag.cpp
   include/wamp/work_key.h
   include/wamp/autotag.h
   include/wamp/tag_cache.h
+  include/wamp/share.h
 )
 
 target_include_directories(wamp-library

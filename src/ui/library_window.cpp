@@ -766,6 +766,19 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
       emit humorEnqueueRequested();
       return;
     }
+    // Na Rádio local, Enfileirar enche a fila com a estação inteira (sem tocar): é o par
+    // "sem tocar" do Tocar, que é o que o nome do botão promete.
+    if (stationActive_) {
+      QString selected;
+      const int row = table_->currentRow();
+      if (row >= 0) {
+        if (QTableWidgetItem* item = table_->item(row, 0)) {
+          selected = item->data(Qt::UserRole).toString();
+        }
+      }
+      emit stationQueued(selected);
+      return;
+    }
     emit enqueueSelectionRequested(selectedPaths());
   });
   connect(addButton_, &QPushButton::clicked, this, [this] {

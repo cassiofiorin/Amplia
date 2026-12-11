@@ -530,8 +530,8 @@ O BPM e o tom medidos aqui servem a quem ainda não tocou a faixa. A chave é a 
 caminho; o formato e as regras de confiança estão em
 [`COMPARTILHAMENTO.md`](COMPARTILHAMENTO.md) §3 e §4.
 
-- [ ] **Exportar** por biblioteca ou por artista, em TSV `norm/v1` (só `analyzed = 1`)
-- [ ] **Importar** com prior herdado (`analyzed = 2`, confiança × 0,7), transação única e resumo
+- [x] **Exportar** por biblioteca ou por artista, em TSV `norm/v1` (só `analyzed = 1`) — Opções ▸ Exportar análises…
+- [x] **Importar** com prior herdado (`analyzed = 2`, confiança × 0,7), transação única e resumo — Opções ▸ Importar análises… (D-161)
 - [ ] **Leitura do banco** separando medida e herdada (o rodapé já conta medidas; ganha as herdadas)
 - [ ] **Mesmo validador** no app e no CI do repositório de dados
 

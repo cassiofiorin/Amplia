@@ -109,6 +109,8 @@ class LibraryWindow final : public QWidget {
   void addToPlaylistRequested(const QStringList& paths);
   /// "Tocar estação local": a rádio usa a faixa tocando (ou a selecionada) como semente.
   void stationRequested(const QString& seedPath);
+  // Enfileirar no nó da estação: enche a fila a partir da semente, sem tocar nada.
+  void stationQueued(const QString& seedPath);
   /// "Ver tag (Alt+3)": abre a janela de tags da faixa escolhida.
   void tagInfoRequested(const QString& path);
   /// "Atualizar tag": relê as tags do arquivo e atualiza a biblioteca e a playlist.

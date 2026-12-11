@@ -376,6 +376,14 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
         <translation>Unmeasured tracks…</translation>
     </message>
     <message>
+        <source>Exportar análises…</source>
+        <translation>Export analyses…</translation>
+    </message>
+    <message>
+        <source>Importar análises…</source>
+        <translation>Import analyses…</translation>
+    </message>
+    <message>
         <source>Preferências…</source>
         <translation>Preferences…</translation>
     </message>
@@ -686,6 +694,50 @@ Amplia — %2</translation>
         <translation>Calibration</translation>
     </message>
     <message>
+        <source>Exportar análises</source>
+        <translation>Export analyses</translation>
+    </message>
+    <message>
+        <source>Exportar só as faixas de %1, ou a biblioteca inteira?</source>
+        <translation>Export only the tracks by %1, or the whole library?</translation>
+    </message>
+    <message>
+        <source>Só este artista</source>
+        <translation>Only this artist</translation>
+    </message>
+    <message>
+        <source>Biblioteca inteira</source>
+        <translation>Whole library</translation>
+    </message>
+    <message>
+        <source>Nada para exportar: nenhuma faixa desta biblioteca foi medida aqui ainda. A medição acontece ao tocar, ou por Opções ▸ Avaliar BPM e tom da biblioteca…</source>
+        <translation>Nothing to export: no track in this library has been measured here yet. Measuring happens as you play, or via Options ▸ Evaluate BPM and key of the library…</translation>
+    </message>
+    <message>
+        <source>biblioteca</source>
+        <translation>library</translation>
+    </message>
+    <message>
+        <source>Arquivo de análises (*.tsv)</source>
+        <translation>Analysis file (*.tsv)</translation>
+    </message>
+    <message>
+        <source>%1 medição(ões) exportada(s) para %2</source>
+        <translation>%1 measurement(s) exported to %2</translation>
+    </message>
+    <message>
+        <source>Importar análises</source>
+        <translation>Import analyses</translation>
+    </message>
+    <message>
+        <source>Nenhuma linha de dados neste arquivo.</source>
+        <translation>No data lines in this file.</translation>
+    </message>
+    <message>
+        <source>%1 herdada(s), %2 já medidas aqui, %3 linha(s) inválida(s), %4 obra(s) não encontrada(s) nesta biblioteca.</source>
+        <translation>%1 inherited, %2 already measured here, %3 invalid line(s), %4 work(s) not found in this library.</translation>
+    </message>
+    <message>
         <source>Idioma alterado</source>
         <translation>Language changed</translation>
     </message>
@@ -796,6 +848,10 @@ Amplia — %2</translation>
     <message>
         <source>Na fila (0) — a estação repõe as próximas quando esta lista terminar.</source>
         <translation>Queue (0) — the station refills when this list ends.</translation>
+    </message>
+    <message>
+        <source>Na fila (%1) — estação em andamento</source>
+        <translation>Queue (%1) — station running</translation>
     </message>
     <message>
         <source>Na fila (%1)</source>
@@ -1088,6 +1144,10 @@ The files stay on disk.</numerusform>
     <message>
         <source>▶ </source>
         <translation>▶ </translation>
+    </message>
+    <message>
+        <source>Estação local na fila: %1 faixa(s) a partir de “%2”</source>
+        <translation>Local station queued: %1 track(s) starting from “%2”</translation>
     </message>
     <message>
         <source>Metadados da playlist carregados</source>
