@@ -71,10 +71,10 @@ Flatpak é o caminho normal; AppImage, `.deb`, `.rpm` e o port para **Windows** 
 | F6a/b | Idioma (infraestrutura e inglês completo) | **concluída** |
 | F3 | Biblioteca SQLite: árvore, busca, filtros, varredura incremental, estrelas, playcount | **concluída** |
 | F4 | Tags, capa e identidade: autotag por texto no MusicBrainz, gravação de tags e capa | próxima |
-| F4B | Conversão de formatos: MP3, FLAC, Opus e Vorbis, com fila e tags junto (depois do QoL) | planejada |
+| F4B | Conversão de formatos: MP3, FLAC, Opus e Vorbis, com fila e tags junto (depois da F7) | planejada |
 | F4C | Avaliação rápida da biblioteca: BPM e tom sem tocar som | **concluída** |
 | F5 | Análises compartilhadas: BPM e tom por obra, exportar, pré-visualizar, importar e desfazer | **concluída** |
-| F6 | Perfis compartilhados: humor, mistura e léxico com nome e autor | planejada |
+| F6 | Perfis compartilhados: humor, mistura e léxico com nome e autor (condicional à adesão) | aguardando uso |
 | F6c | Documentação pública (este README bilíngue, `NOTICE`) | **concluída** |
 | F7 | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | planejada |
 | F8 | Skins clássicas `.wsz` (a comunidade pode assumir) | fim da fila |
@@ -745,10 +745,10 @@ where Flatpak is the normal path; AppImage, `.deb`, `.rpm` and the **Windows** p
 | F6a/b | Language (infrastructure and full English) | **done** |
 | F3 | SQLite library: view tree, search, filters, incremental scan, stars, play count | **done** |
 | F4 | Tags, artwork and identity: text-based MusicBrainz autotag, tag writing and artwork | next |
-| F4B | Format conversion: MP3, FLAC, Opus and Vorbis, with a queue and tags carried over (after QoL) | planned |
+| F4B | Format conversion: MP3, FLAC, Opus and Vorbis, with a queue and tags carried over (after F7) | planned |
 | F4C | Quick library evaluation: BPM and key without playing a sound | **done** |
 | F5 | Shared analysis: BPM and key per work, export, preview, import and undo | **done** |
-| F6 | Shared profiles: mood, blend and lexicon with a name and an author | planned |
+| F6 | Shared profiles: mood, blend and lexicon with a name and an author (conditional on adoption) | waiting for use |
 | F6c | Public documentation (this bilingual README, `NOTICE`) | **done** |
 | F7 | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | planned |
 | F8 | Classic `.wsz` skins (the community may take it) | end of the line |

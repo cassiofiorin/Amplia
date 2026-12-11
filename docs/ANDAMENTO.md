@@ -11,7 +11,7 @@ Atualizado em **11/12/2026, 12:30** (versão **1.3.0** no código, build pronta 
 | **Em execução** | publicação da **1.3.0** (build, tag, release e milha) |
 | **Feito nesta rodada (1.3.0)** | estação não altera a playlist e o aviso do divisor aparece sempre (D-160); F5: TSV `norm/v1` por escopo, herança `analyzed = 2` + origem `shared`, consenso, duração ±3 s, nunca sobrescreve medição local (D-161); pré-visualização com resumo e "mostrar todas"; desfazer exato com recibo por faixa (D-163); texto de fora entra como `PlainText` e teto de 200 mil obras (D-162); README e ajuda com a função |
 | **Esperando decisão sua** | nada nesta versão: autorizada a publicação como marco |
-| **Na fila** | F5 restante (repositório público de dados + índice, moderação, perfis da F6); itens 40/41 do backlog; F4B (conversão) por último, como você pediu |
+| **Na fila** | Ordem redefinida em 11/12: (1) QoL curto (40, 41, 37.1) + F5 resto; (2) **F7a–d + F7g** (formatos de instalação e importar dados do Flatpak); (3) F7h/F7f (release única, Flathub); (4) **F7i Windows**; (5) F4B conversão; (6) F6 perfis, condicional à adesão |
 
 ## O que está publicado
 

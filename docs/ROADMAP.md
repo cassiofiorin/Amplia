@@ -497,9 +497,11 @@ Alt+3 sem abrir o arquivo duas vezes.
 
 ## F4B — Conversão de formatos
 
-Abre depois da rodada de QoL (item 23 do `BACKLOG.md`) e antes das fases colaborativas. A ideia
-vem do plugin de conversão do Winamp: pegar o que já está na biblioteca e gerar outra versão, sem
-sair do player.
+**Reordenada em 11/12 (autor):** sai de depois do QoL e vai para **depois da F7, inclusive o
+Windows**. O motivo é o retorno: conversão já tem boas ferramentas externas e não traz gente nova
+para o app, enquanto instalar em qualquer sistema é o que permite a expansão — e centralizar tudo
+numa ferramenta só deixa de ser urgente quando o resto do caminho já está fechado. A ideia
+continua a mesma, vinda do plugin de conversão do Winamp.
 
 O que o runtime já entrega: `libavformat`/`libavcodec` são dependências do decoder e o
 `libmp3lame` está no `org.kde.Platform` — codificar é código nosso, não empacotamento. Saídas
@@ -540,7 +542,12 @@ tocar nenhuma delas — e a primeira que tocar substitui o herdado pela mediçã
 
 ---
 
-## F6 — Perfis compartilhados
+## F6 — Perfis compartilhados (condicional à adesão)
+
+**Reordenada em 11/12 (autor):** fica **parada até haver uso que justifique**. Perfil é
+empréstimo de gosto: sem gente suficiente usando o app e trocando análises, é custo sem retorno.
+O gatilho para retomar: existir circulação real do arquivo de análises (F5) ou pedido de usuários
+— e aí o perfil nasce sobre um dataset que já anda.
 
 O gosto cabe num arquivo: agitação, tom, estabilidade, mistura e léxico, com nome e autor. É o
 `HumorPreset` que já existe, exportável ([`COMPARTILHAMENTO.md`](COMPARTILHAMENTO.md) §6).
@@ -550,6 +557,28 @@ O gosto cabe num arquivo: agitação, tom, estabilidade, mistura e léxico, com 
 - [ ] Nada de histórico sai do banco: nem skip, nem playcount, nem data
 
 **Pronto quando:** um perfil salvo numa máquina abre na outra e toca a mesma estação.
+
+---
+
+## Reordenação de 11/12 — alcance antes de gosto
+
+Decisão do autor depois da 1.3.0 (análises compartilhadas prontas): **o que traz gente nova vem
+antes do que dá conforto a quem já está aqui**. A F7 (empacotamento e alcance) sobe para a frente
+da fila; a F4B (conversão) desce para depois do Windows; a F6 (perfis) fica condicional à adesão.
+
+| Ordem | Fase | Por quê |
+|---|---|---|
+| 1 | **QoL curto** (itens 40, 41, 37.1) + **F5 resto** (rodapé com herdadas) | barato, fecha o que o uso apontou e o que a 1.3.0 deixou pela metade |
+| 2 | **F7a–d** (AppImage, `.deb`, `.rpm`, portátil) **+ F7g** (importar dados do Flatpak) | é o que permite instalar fora do Flatpak sem perder a biblioteca |
+| 3 | **F7h** (uma release só) + **F7f** (Flathub) | transforma os formatos em canal de distribuição |
+| 4 | **F7i** (Windows) | o custo grande, e o maior mercado: 4–6 semanas |
+| 5 | **F4B** (conversão) | depois do Windows, como pedido: ferramentas externas já resolvem, e centralizar é conveniência, não porta de entrada |
+| 6 | **F6** (perfis) | só com adesão que justifique — custo sem retorno até lá |
+| — | **F8/F9** (skins, plugins) | seguem no fim, como estavam |
+
+O que **não** muda: o Flatpak continua sendo o pacote oficial de referência (D-130) e cada fase
+concluída sai nele; a dívida dos controladores do `MainWindow` continua valendo como preparação
+antes de uma fase grande (ver "Dívida técnica" no fim deste arquivo).
 
 ---
 
