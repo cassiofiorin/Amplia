@@ -72,7 +72,8 @@ Flatpak é o caminho normal; AppImage, `.deb`, `.rpm` e o port para **Windows** 
 | F3 | Biblioteca SQLite: árvore, busca, filtros, varredura incremental, estrelas, playcount | **concluída** |
 | F4 | Tags, capa e identidade: autotag por texto no MusicBrainz, gravação de tags e capa | próxima |
 | F4B | Conversão de formatos: MP3, FLAC, Opus e Vorbis, com fila e tags junto (depois do QoL) | planejada |
-| F5 | Análises compartilhadas: BPM e tom por obra, exportar e importar | planejada |
+| F4C | Avaliação rápida da biblioteca: BPM e tom sem tocar som | **concluída** |
+| F5 | Análises compartilhadas: BPM e tom por obra, exportar, pré-visualizar, importar e desfazer | **concluída** |
 | F6 | Perfis compartilhados: humor, mistura e léxico com nome e autor | planejada |
 | F6c | Documentação pública (este README bilíngue, `NOTICE`) | **concluída** |
 | F7 | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | planejada |
@@ -90,7 +91,8 @@ Flatpak é o caminho normal; AppImage, `.deb`, `.rpm` e o port para **Windows** 
 | 1.0.1 | Correção: inglês completo, slogan no Sobre, CI consertado (`v1.0.1`) | superada pela 1.1.1 |
 | 1.1.0 | Metadados: autotag, revisão do lote, capa de álbum e melhorias de uso (`v1.1.0`) | superada pela 1.1.1 |
 | 1.1.1 | Correção: a fila toca no "próximo" e no avanço automático (`v1.1.1`) | superada pela 1.2.0 |
-| 1.2.0 | Avaliação rápida da biblioteca e lote de usabilidade | em teste |
+| 1.2.0 | Avaliação rápida da biblioteca e lote de usabilidade (`v1.2.0`) | superada pela 1.3.0 |
+| 1.3.0 | Análises compartilhadas: exportar, pré-visualizar, importar e desfazer | em teste |
 
 Cada fase concluída sai numa versão com **todos os formatos de empacotamento** disponíveis
 (hoje só Flatpak; a F7 cria AppImage, `.deb`, `.rpm`, o portátil e o Windows).
@@ -397,6 +399,35 @@ posicionar as próprias janelas.
 Se você fechar no meio da indexação, o Amplia pergunta: **Continuar lendo** ou **Fechar
 mesmo assim**. A fila de pendentes já está no banco desde o começo da varredura, então
 "fechar mesmo assim" não perde nada — a indexação **retoma sozinha** na próxima abertura.
+
+### Análises compartilhadas
+
+O BPM e o tom que o Amplia mede viram um arquivo de texto que outra biblioteca pode herdar —
+sem servidor, sem conta e sem rede. O caminho é: medir aqui, **exportar**, e do outro lado
+**importar** (que sempre mostra a **pré-visualização** antes de gravar).
+
+A medição acontece de duas maneiras, e as duas gravam no banco da biblioteca sem tocar nas
+tags: ao tocar (12 segundos, com o portão de "parece música") e pela **avaliação rápida**
+(`Opções ▸ Avaliar BPM e tom da biblioteca…`), que lê 20 segundos de cada arquivo, uma faixa
+por vez, sem som nenhum. A janela mostra o andamento, a **previsão de término** e o motivo de
+cada faixa que **não** foi medida (curta demais, sem música, sem batida, sem tom ou confiança
+baixa); `Opções ▸ Faixas não medidas…` lista essas faixas agrupadas pelo motivo e dá a elas
+uma nova chance.
+
+Na exportação sai só o que foi **medido aqui** (`analyzed = 1`): chave da obra (artista, álbum
+e título normalizados), duração, BPM, tom e confiança. Com a Biblioteca filtrada por artista,
+o app pergunta se exporta **só aquele artista** ou a biblioteca inteira. O que veio de fora
+não é re-exportado, então o dataset não vira telefone sem fio.
+
+Na importação a herança entra com **70% da confiança** do arquivo e fica marcada como
+herdada: é ponto de partida, não medição feita aqui. A medição local **nunca** é sobrescrita,
+e a obra só casa quando a chave e a duração (tolerância de 3 segundos) batem. O desfazer é
+exato: a faixa **só** volta ao estado anterior se ainda estiver como a herança deixou — se
+você a tocou depois, a medição daqui manda.
+
+O arquivo é texto puro e não executa nada: até 32 MB, 2 milhões de linhas e 200 mil obras.
+Nada dele vira caminho, comando ou SQL, e o app não abre nada na rede para importar nem para
+exportar.
 
 ### Sessão e arquivos ausentes
 
@@ -715,7 +746,8 @@ where Flatpak is the normal path; AppImage, `.deb`, `.rpm` and the **Windows** p
 | F3 | SQLite library: view tree, search, filters, incremental scan, stars, play count | **done** |
 | F4 | Tags, artwork and identity: text-based MusicBrainz autotag, tag writing and artwork | next |
 | F4B | Format conversion: MP3, FLAC, Opus and Vorbis, with a queue and tags carried over (after QoL) | planned |
-| F5 | Shared analysis: BPM and key per work, export and import | planned |
+| F4C | Quick library evaluation: BPM and key without playing a sound | **done** |
+| F5 | Shared analysis: BPM and key per work, export, preview, import and undo | **done** |
 | F6 | Shared profiles: mood, blend and lexicon with a name and an author | planned |
 | F6c | Public documentation (this bilingual README, `NOTICE`) | **done** |
 | F7 | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | planned |
@@ -733,7 +765,8 @@ where Flatpak is the normal path; AppImage, `.deb`, `.rpm` and the **Windows** p
 | 1.0.1 | Fix: complete English, slogan in About, working CI (`v1.0.1`) | superseded by 1.1.1 |
 | 1.1.0 | Metadata: autotag, batch review, album art and usability fixes (`v1.1.0`) | superseded by 1.1.1 |
 | 1.1.1 | Fix: the queue plays on "next" and on automatic advance (`v1.1.1`) | superseded by 1.2.0 |
-| 1.2.0 | Quick library evaluation and usability batch | under test |
+| 1.2.0 | Quick library evaluation and usability batch (`v1.2.0`) | superseded by 1.3.0 |
+| 1.3.0 | Shared analyses: export, preview, import and undo | under test |
 
 Every finished phase ships a version with **every packaging format** available at the time
 (Flatpak only today; F7 adds AppImage, `.deb`, `.rpm`, the portable tarball and Windows).
@@ -1031,6 +1064,35 @@ If you close mid-index, Amplia asks: **Keep reading** or **Close anyway**. The p
 is already in the database from the start of the scan, so "close anyway" loses nothing — the
 index **resumes on its own** next time the app starts.
 
+
+### Sharing analyses
+
+The BPM and key Amplia measures become a text file another library can inherit — no server,
+no account, no network. The path is: measure here, **export**, and on the other side
+**import** (which always shows the **preview** before writing anything).
+
+Measurement happens in two ways, and both write to the library database without touching the
+tags: while playing (12 seconds, behind a "this looks like music" gate) and through the
+**quick evaluation** (`Options ▸ Evaluate BPM and key of the library…`), which reads 20
+seconds of each file, one track at a time, without a sound. The window shows progress, an
+**estimate of the finish time** and the reason for each track that was **not** measured (too
+short, no music, no beat, no key or low confidence); `Options ▸ Unmeasured tracks…` lists
+those grouped by reason and gives them a new chance.
+
+The export carries only what was **measured here** (`analyzed = 1`): the work key (normalized
+artist, album and title), duration, BPM, key and confidence. With the Library filtered by
+artist the app asks whether to export **only that artist** or the whole library. What came
+from outside is never re-exported, so the dataset does not become a chain letter.
+
+On import the inheritance enters with **70% of the file's confidence** and is marked as
+inherited: a starting point, not a measurement made here. The local measurement is **never**
+overwritten, and a work only matches when the key and the duration (3-second tolerance)
+agree. Undo is exact: a track **only** goes back to its previous state if it is still the way
+the inheritance left it — if you played it afterwards, the local measurement wins.
+
+The file is plain text and executes nothing: up to 32 MB, 2 million lines and 200 thousand
+works. Nothing in it becomes a path, a command or SQL, and the app opens nothing on the
+network to import or export.
 
 ### Playlists
 

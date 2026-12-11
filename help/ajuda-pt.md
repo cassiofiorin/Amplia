@@ -42,6 +42,10 @@ faixa, para você decidir quando continuar.
 Recusar uma faixa da rádio (tirar da fila) é uma informação: ela alimenta o histórico que
 a estação usa para não repetir o que você não quis ouvir.
 
+Quando a estação está andando, o cabeçalho diz **"Na fila (N) — estação em andamento"**: a
+lista é da estação, ela repõe as próximas quando esta termina, e **a sua playlist não é
+tocada** — nenhuma faixa da estação entra nela.
+
 ## A Biblioteca
 
 `Opções ▸ Biblioteca` abre uma janela com a coleção inteira, separada do que está tocando.
@@ -51,14 +55,22 @@ a estação usa para não repetir o que você não quis ouvir.
 - **Busca**: filtra por título, artista ou álbum enquanto você digita.
 - **Colunas**: clique no cabeçalho para ordenar; `Nota` aceita clique para dar de 0 a 5
   estrelas, e clique na mesma nota limpa.
-- **Rodapé**: Tocar, Enfileirar e (no modo rádio) Tocar estação. `Alt+clique` numa linha
-  enfileira em vez de tocar; duplo clique toca.
+- **Rodapé**: Tocar, Enfileirar, Adicionar à playlist e (no modo rádio) Tocar estação dessa
+  música. `Alt+clique` numa linha enfileira em vez de tocar; duplo clique toca. Tocar
+  estação enche a fila a partir da faixa escolhida (ou da que está tocando) sem tocar nada.
 
 - **Avaliar BPM e tom**: `Opções ▸ Avaliar BPM e tom da biblioteca…` mede o que ainda não
   foi medido, sem tocar som nenhum: lê 20 segundos de cada arquivo, grava no banco e para.
-  Em **modo segundo plano** usa uma thread e pode ser usado junto com o player; em **modo
-  focado** usa `n-2` threads para terminar antes. O resultado alimenta a Rádio local e o
-  Humor, e não altera as tags.
+  Vai **uma faixa por vez**, numa thread separada: dá para continuar usando o player
+  enquanto roda. A janela mostra o andamento, a **previsão de término** e, no fim, quantas
+  foram medidas e quantas **não** foram — com o motivo de cada uma (curta demais, sem
+  música, sem batida, sem tom ou confiança baixa). Faixa que fica abaixo do piso de
+  confiança não é marcada e volta na próxima passada; marque *Re-medir também as faixas com
+  confiança baixa* para incluir as que já tinham alguma medição. O resultado alimenta a
+  Rádio local e o Humor, e não altera as tags.
+- **Faixas não medidas**: `Opções ▸ Faixas não medidas…` lista as que já tentaram e não
+  passaram do piso, agrupadas pelo motivo, com o botão **Re-medir estas** — que devolve a
+  elas uma nova chance.
 
 ### Humor
 
@@ -88,6 +100,29 @@ vem ouvindo (as últimas cinco), com um slider que decide quanto de cada um.
   sugerida duas vezes, artistas repetidos são espaçados nas primeiras escolhas e, de vez
   em quando, entra uma descoberta de quem você ouve pouco.
 - O painel mostra a prévia: 20 faixas que a estação usaria agora.
+
+## Compartilhar análises
+
+As medições de BPM e tom podem sair daqui e entrar em outra biblioteca. O arquivo é
+**texto puro** (TSV), sem caminho de música dentro, e nada dele é executado.
+
+- **Exportar**: `Opções ▸ Exportar análises…` grava só o que foi **medido aqui**
+  (`analyzed = 1`), com artista, álbum, título, duração, BPM, tom e a confiança. Com a
+  Biblioteca filtrada por artista, ele pergunta se exporta **só aquele artista** ou a
+  biblioteca inteira. O que veio de fora não é re-exportado: o dataset não vira telefone
+  sem fio.
+- **Importar**: `Opções ▸ Importar análises…` abre a **pré-visualização** antes de gravar
+  qualquer coisa. Ela mostra, por obra, o que aconteceria — *Herdar*, *Já medida aqui* ou
+  *Não está nesta biblioteca* — e o resumo. A herança entra com **70% da confiança** do
+  arquivo e fica marcada como herdada: é um ponto de partida, não uma medição feita aqui.
+  A medição local **nunca** é sobrescrita, e a obra só casa quando a chave (artista, álbum
+  e título normalizados) e a duração, com tolerância de 3 segundos, batem.
+- **Desfazer**: `Opções ▸ Desfazer importação de análises…` volta as faixas ao estado
+  anterior. É exato e não otimista: a faixa **só** volta se ainda estiver como a herança
+  deixou; se você a tocou (ou mediu) depois, a medição daqui manda e ela fica como está.
+- **Limites**: arquivo até 32 MB, 2 milhões de linhas e **200 mil obras**; acima disso a
+  leitura recusa antes de ler o conteúdo. O app não busca nada na rede para importar nem
+  para exportar — o arquivo vai e volta por você.
 
 ## Alt+3 — informações do arquivo
 

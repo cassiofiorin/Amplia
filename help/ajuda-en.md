@@ -43,6 +43,10 @@ same track, so you decide when to continue.
 Rejecting a radio track (removing it from the queue) is information: it feeds the history
 the station uses to avoid what you did not want to hear.
 
+While a station is running the header reads **"Queue (N) — station running"**: the list
+belongs to the station, it refills when the list ends, and **your playlist is not touched** —
+no station track is added to it.
+
 ## The Library
 
 `Opções ▸ Biblioteca` opens a window with the whole collection, separate from what is
@@ -53,14 +57,22 @@ playing.
 - **Search**: filters by title, artist or album as you type.
 - **Columns**: click a header to sort; `Nota` takes a click to rate 0 to 5 stars, and
   clicking the same rating clears it.
-- **Footer**: Play, Enqueue and (in radio mode) Play station. `Alt+click` a row enqueues
-  instead of playing; double click plays.
+- **Footer**: Play, Enqueue, Add to playlist and (in radio mode) Play station from this
+  track. `Alt+click` a row enqueues instead of playing; double click plays. Play station
+  fills the queue from the chosen track (or the one playing) without playing anything.
 
 - **Evaluate BPM and key**: `Options ▸ Evaluate BPM and key of the library…` measures what
   has never been measured, without playing any sound: it reads 20 seconds of each file,
-  stores the result and stops. **Background mode** uses one thread and can run while you
-  keep using the player; **focused mode** uses `n-2` threads to finish sooner. The result
-  feeds Local radio and Mood, and never touches the tags.
+  stores the result and stops. It runs **one track at a time** in a separate thread, so you
+  can keep using the player while it works. The window shows progress, an **estimate of the
+  finish time** and, at the end, how many were measured and how many were **not** — with the
+  reason for each one (too short, no music, no beat, no key or low confidence). Tracks below
+  the confidence floor are not marked and come back on the next run; check *Re-measure the
+  tracks with low confidence too* to include those that already had a measurement. The
+  result feeds Local radio and Mood, and never touches the tags.
+- **Unmeasured tracks**: `Options ▸ Unmeasured tracks…` lists the ones that were already
+  tried and did not pass the floor, grouped by reason, with the **Re-measure these** button
+  giving them a new chance.
 
 ### Humor (mood)
 
@@ -91,6 +103,30 @@ each.
   suggested twice, repeated artists are spaced out in the first picks, and now and then a
   discovery from someone you barely play comes in.
 - The panel shows the preview: 20 tracks the station would use right now.
+
+## Sharing analyses
+
+BPM and key measurements can leave here and enter another library. The file is **plain
+text** (TSV), it holds no track path, and nothing in it is executed.
+
+- **Export**: `Options ▸ Export analyses…` writes only what was **measured here**
+  (`analyzed = 1`), with artist, album, title, duration, BPM, key and confidence. With the
+  Library filtered by artist it asks whether to export **only that artist** or the whole
+  library. What came from outside is never re-exported: the dataset does not become a
+  chain letter.
+- **Import**: `Options ▸ Import analyses…` opens the **preview** before writing anything.
+  It shows, per work, what would happen — *Inherit*, *Already measured here* or *Not in this
+  library* — plus the summary. Inheritance enters with **70% of the file's confidence** and
+  is marked as inherited: a starting point, not a measurement made here. The local
+  measurement is **never** overwritten, and a work only matches when the key (normalized
+  artist, album and title) and the duration, within 3 seconds, both agree.
+- **Undo**: `Options ▸ Undo analysis import…` takes the tracks back to their previous state.
+  It is exact, not optimistic: a track **only** goes back if it is still the way the
+  inheritance left it; if you played (or measured) it afterwards, the local measurement wins
+  and the track stays as it is.
+- **Limits**: file up to 32 MB, 2 million lines and **200 thousand works**; beyond that the
+  read refuses before parsing the content. The app fetches nothing from the network to
+  import or export — the file travels by your hand.
 
 ## Alt+3 — file information
 

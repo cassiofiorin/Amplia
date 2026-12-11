@@ -1,17 +1,17 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **11/12/2026, 12:05** (versão **1.2.0** no código, ainda sem release).
+Atualizado em **11/12/2026, 12:30** (versão **1.3.0** no código, build pronta para publicar).
 
 ## Onde estamos agora
 
 | | |
 |---|---|
-| **Fase** | F4 fechada; **F5 em andamento** — arquivo de análises funcionando (exportar, importar, herdar) |
-| **Em execução** | nada: compilado e testado, aguardando sua decisão sobre versão e publicação |
-| **Feito nesta rodada** | estação não altera mais a playlist e o aviso do divisor aparece sempre (D-160); F5: TSV `norm/v1` por escopo, importação com herança `analyzed = 2` + origem `shared`, consenso, duração ±3 s, nunca sobrescreve medição local (D-161); pré-visualização da importação com o resumo do que seria herdado antes de tocar no banco |
-| **Esperando decisão sua** | cortar **1.3.0** (F5 é função nova), publicar ou acumular; e o alcance da importação por artista |
-| **Na fila** | F5 restante: repositório público de dados + índice, moderação, registro/desfazer importação; itens 40/41 do backlog; F4B (conversão) por último, como você pediu |
+| **Fase** | F4 fechada; **F5 fechada nesta versão** — exportar, pré-visualizar, importar e desfazer; F5 restante (repositório público) fora do escopo da 1.3.0 |
+| **Em execução** | publicação da **1.3.0** (build, tag, release e milha) |
+| **Feito nesta rodada (1.3.0)** | estação não altera a playlist e o aviso do divisor aparece sempre (D-160); F5: TSV `norm/v1` por escopo, herança `analyzed = 2` + origem `shared`, consenso, duração ±3 s, nunca sobrescreve medição local (D-161); pré-visualização com resumo e "mostrar todas"; desfazer exato com recibo por faixa (D-163); texto de fora entra como `PlainText` e teto de 200 mil obras (D-162); README e ajuda com a função |
+| **Esperando decisão sua** | nada nesta versão: autorizada a publicação como marco |
+| **Na fila** | F5 restante (repositório público de dados + índice, moderação, perfis da F6); itens 40/41 do backlog; F4B (conversão) por último, como você pediu |
 
 ## O que está publicado
 
