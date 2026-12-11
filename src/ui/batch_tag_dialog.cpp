@@ -375,6 +375,8 @@ void BatchTagDialog::tryNextRelease() {
   if (albumTrial_ < std::min(kMaxTrials, static_cast<int>(albumReleaseIds_.size()))) {
     const QString id = albumReleaseIds_.at(albumTrial_++);
     expectingTracks_ = true;
+    // O nome do disco vem da tag das faixas: pode conter marcação. Mostra como texto puro.
+    status_->setTextFormat(Qt::PlainText);
     status_->setText(tr("Abrindo o disco %1 (%2)…").arg(currentAlbumName_).arg(albumTrial_));
     client_->lookupRelease(id);
     return;

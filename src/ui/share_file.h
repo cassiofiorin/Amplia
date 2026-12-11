@@ -17,6 +17,10 @@ namespace wamp::ui {
 inline constexpr qint64 kShareFileMaxBytes = 32LL * 1024 * 1024;
 /// Teto de linhas, pelo mesmo motivo: cada linha vira uma struct na memória.
 inline constexpr int kShareFileMaxLines = 2000000;
+/// O teto que importa de verdade: cada obra vira uma linha na tabela da pré-visualização e
+/// uma decisão em memória. Sem este limite, um arquivo hostil de 32 MB com 200 mil obras
+/// gastaria centenas de MB antes de o usuário ver qualquer coisa.
+inline constexpr int kShareFileMaxWorks = 200000;
 
 /// Escreve cabeçalho + linhas em UTF-8, com `QSaveFile` (nada aparece pela metade).
 bool writeShareFile(const QString& path, const std::vector<wamp::ShareRow>& rows,

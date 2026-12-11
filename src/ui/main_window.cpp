@@ -2138,6 +2138,8 @@ void MainWindow::warnUnsupportedPath(const QString& path) {
   box->setAttribute(Qt::WA_DeleteOnClose);
   box->setIcon(QMessageBox::Information);
   box->setWindowTitle(tr("Arquivo não suportado"));
+  // O nome do arquivo é dado, não marcação: QMessageBox interpreta HTML por padrão.
+  box->setTextFormat(Qt::PlainText);
   box->setText(tr("“%1” não é um formato suportado.").arg(info.fileName()));
   box->setInformativeText(
       tr("O Amplia toca: %1.").arg(wamp::ui::audioExtensions().join(tr(", "))));

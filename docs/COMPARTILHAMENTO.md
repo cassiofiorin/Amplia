@@ -158,18 +158,45 @@ O que o arquivo **não** pode fazer, por construção:
 - **Apagar ou reescrever dados** — o `UPDATE` da herança toca só `bpm`, `key_pc`, `key_major`,
   `bpm_confidence`, `analysis_source` e `analyzed`, sempre na linha casada por chave e
   duração, e nunca numa faixa com `analyzed = 1`.
-- **Estourar a memória sem aviso** — tamanho (32 MiB), número de linhas (2 milhões) e conteúdo
-  binário (NUL) são recusados antes do parse. O que ainda pode acontecer: um arquivo grande
-  *dentro* do teto consumir memória proporcional — o teto é o limite.
+- **Estourar a memória sem aviso** — tamanho (32 MiB), número de linhas (2 milhões), obras
+  (200 mil) e conteúdo binário (NUL) são recusados antes do parse. O teto de obras é o que
+  importa: cada obra vira uma linha na pré-visualização e uma decisão em memória; sem ele, um
+  arquivo hostil dentro do teto de bytes gastaria centenas de MB antes de o usuário ver algo.
 - **Tirar o app do ar por número malformado** — `from_chars` recusa NaN e infinito; faixas de
   bpm, tom, duração e confiança são conferidas; linha fora da faixa é contada e ignorada.
 
 O risco que **não** se resolve no parser é o de **envenenamento de dados**: um arquivo pode
 declarar BPM e tom errados para obras reais, e isso desvia a Rádio local e as listas de humor
-até a faixa ser tocada aqui. Mitigação planejada, não construída: **pré-visualização** antes de
-gravar, e um registro da importação (o que entrou, de qual arquivo) para desfazer em bloco.
+até a faixa ser tocada aqui. Mitigação em vigor: **pré-visualização** antes de gravar, com o
+destino de cada obra e o total que seria herdado. Ainda planejado: um registro da importação (o
+que entrou, de qual arquivo) para desfazer em bloco.
 A chave reconstruída confere que a linha fala da obra que diz falar; não confere que o valor é
 verdadeiro — isso só a audição local confere.
 
 Detalhe de privacidade, não de segurança: o arquivo **exportado** leva artista, álbum, título e
 duração. É a identidade da obra, e é justamente o que permite casar na outra biblioteca.
+
+### 9.1. Depois da importação: o dado ganha a tela
+
+A pergunta seguinte é o que acontece quando uma tag — importada ou lida de um arquivo de áudio
+— chega à interface. A resposta curta: **nada é executado**, e o que pode acontecer é a
+interface *desenhar* o que foi escrito.
+
+- **Nenhum caminho de execução.** O app não chama shell com dado de tag: as duas chamadas a
+  `QProcess` usam o próprio binário (`exec "…"` com caminho fixo, para reiniciar). O `openUrl`
+  só abre arquivo local escolhido pelo usuário.
+- **SQL sempre vinculado.** Toda consulta que toca texto de tag usa `sqlite3_prepare_v2` com
+  `bindText`; nenhum valor vira parte do SQL. Teste do parser usa artista
+  `x'; DROP TABLE tracks;--` e o banco fica inteiro.
+- **URL sempre com `QUrlQuery`.** Scrobble e MusicBrainz passam os campos por `QUrlQuery`, que
+  codifica espaço, `&` e `=`: não dá para injetar parâmetro na consulta.
+- **Nada de tag vira caminho.** Não há renomear por tag na interface; o `path` das operações
+  vem do banco, e o diário do autotag grava em diretório fixo de cache.
+- **HTML em `QLabel`/`QMessageBox`** é o ponto que restava: por padrão o Qt interpreta texto que
+  *parece* marcação. Não há script nem rede nesse caminho (`javascript` não roda, `http` não é
+  buscado), mas `file:` pode ser lido para desenhar uma imagem local, e marcação pode quebrar o
+  layout. Onde texto de fora entra em rótulo — caminho no Alt+3, nome do disco no autotag,
+  mensagens com nomes de arquivo — o formato passou a ser **`Qt::PlainText`**; a tabela da
+  pré-visualização e as listas do Qt já desenham texto puro.
+- **Log não é tela.** `qInfo` com tag pode forjar linha de log (quebra de linha no texto); isso
+  suja diagnóstico, não executa nada. Se virar problema, o log passa a escapar controle.

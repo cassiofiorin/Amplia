@@ -3047,6 +3047,10 @@ These measurements improve the Local radio suggestions and the lists under Mood.
         <source>Arquivo com linhas demais para ser um dataset de análises.</source>
         <translation>File has too many lines to be an analysis dataset.</translation>
     </message>
+    <message>
+        <source>Arquivo com obras demais para ser um dataset de análises.</source>
+        <translation>File with too many works to be an analysis dataset.</translation>
+    </message>
 </context>
 <context>
     <name>wamp::ui::SharePreviewDialog</name>

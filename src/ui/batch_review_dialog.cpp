@@ -87,6 +87,8 @@ BatchReviewDialog::BatchReviewDialog(wamp::TagCache* cache, QWidget* parent)
       tr("Faixas sem tags terão os dados preenchidos mesmo que não estejam marcadas — apenas "
          "quando a compatibilidade da tag for alta."),
       this);
+  // A mensagem carrega caminhos e erros de gravação: texto puro, sem interpretar marcação.
+  warning_->setTextFormat(Qt::PlainText);
   warning_->setObjectName(QStringLiteral("hint"));
   warning_->setWordWrap(true);
   layout->addWidget(warning_);

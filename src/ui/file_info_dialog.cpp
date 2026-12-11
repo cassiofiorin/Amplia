@@ -60,6 +60,9 @@ FileInfoDialog::FileInfoDialog(std::vector<std::string> paths, std::size_t index
   // Cabeçalho: caminho do arquivo e navegação entre as faixas da playlist.
   auto* header = new QHBoxLayout();
   pathLabel_ = new QLabel(this);
+  // Caminho vem do disco: texto, não marcação. Sem isto um nome com "<b>" vira negrito
+  // e um <img src="file:///..."> faria o Qt abrir um arquivo local para desenhar aqui.
+  pathLabel_->setTextFormat(Qt::PlainText);
   pathLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
   pathLabel_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
   header->addWidget(pathLabel_, 1);

@@ -103,6 +103,15 @@ bool readShareFile(const QString& path, std::vector<wamp::ShareRow>* rows, int* 
       continue;
     }
     rows->push_back(std::move(row));
+    if (static_cast<int>(rows->size()) > kShareFileMaxWorks) {
+      rows->clear();
+      if (error != nullptr) {
+        *error = QCoreApplication::translate(
+            "wamp::ui::ShareFile",
+            "Arquivo com obras demais para ser um dataset de análises.");
+      }
+      return false;
+    }
   }
   if (!headerSeen) {
     if (error != nullptr) *error = wrongFormat();
