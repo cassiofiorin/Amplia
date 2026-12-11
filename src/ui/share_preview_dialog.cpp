@@ -101,22 +101,29 @@ SharePreviewDialog::SharePreviewDialog(const QString& fileName,
   constexpr int kShown = 200;
   const int total = static_cast<int>(preview.rows.size());
   const int shown = qMin(kShown, total);
-  for (int i = 0; i < shown; ++i) {
-    const wamp::SharePreviewRow& row = preview.rows[static_cast<std::size_t>(i)];
-    auto* item = new QTreeWidgetItem(tree);
-    item->setText(0, outcomeText(row.outcome));
-    item->setText(1, QString::fromStdString(row.artist));
-    item->setText(2, QString::fromStdString(row.title));
-    item->setText(3, QString::number(row.bpm, 'f', 1));
-    item->setText(4, keyText(row.keyPc, row.keyMajor));
-    item->setText(5, QString::number((row.confidence * 100.0), 'f', 0) + QStringLiteral("%"));
-    if (row.outcome != wamp::ShareOutcome::Inherit) {
-      item->setForeground(0, palette().brush(QPalette::Disabled, QPalette::Text));
-      for (int column = 1; column < 6; ++column) {
-        item->setForeground(column, palette().brush(QPalette::Disabled, QPalette::Text));
+  // Encher a tabela pode custar: sete mil obras de um dataset da biblioteca inteira. O
+  // "mostrar todas" só paga esse custo quando o usuário pede, e sem repintar linha a linha.
+  const auto appendRows = [this, tree](int from, int to) {
+    tree->setUpdatesEnabled(false);
+    for (int i = from; i < to; ++i) {
+      const wamp::SharePreviewRow& row = preview_.rows[static_cast<std::size_t>(i)];
+      auto* item = new QTreeWidgetItem(tree);
+      item->setText(0, outcomeText(row.outcome));
+      item->setText(1, QString::fromStdString(row.artist));
+      item->setText(2, QString::fromStdString(row.title));
+      item->setText(3, QString::number(row.bpm, 'f', 1));
+      item->setText(4, keyText(row.keyPc, row.keyMajor));
+      item->setText(5, QString::number((row.confidence * 100.0), 'f', 0) + QStringLiteral("%"));
+      if (row.outcome != wamp::ShareOutcome::Inherit) {
+        item->setForeground(0, palette().brush(QPalette::Disabled, QPalette::Text));
+        for (int column = 1; column < 6; ++column) {
+          item->setForeground(column, palette().brush(QPalette::Disabled, QPalette::Text));
+        }
       }
     }
-  }
+    tree->setUpdatesEnabled(true);
+  };
+  appendRows(0, shown);
   tree->header()->setStretchLastSection(false);
   tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
   tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
@@ -126,21 +133,40 @@ SharePreviewDialog::SharePreviewDialog(const QString& fileName,
   tree->header()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
   layout->addWidget(tree, 1);
 
-  auto* note = new QLabel(this);
-  note->setWordWrap(true);
-  if (total > shown) {
-    note->setText(tr("Mostrando as %1 primeiras de %2 obras.").arg(shown).arg(total));
-  }
+  // A nota das linhas recusadas vale a pena em qualquer tamanho de tabela; a contagem de
+  // quantas estão à mostra só vale enquanto existe o que expandir.
+  QString invalidNote;
   if (preview.invalidLines > 0) {
-    const QString invalid =
+    invalidNote =
         preview.invalidLines == 1
             ? tr("1 linha do arquivo foi recusada e não entra.")
             : tr("%1 linhas do arquivo foram recusadas e não entram.")
                   .arg(preview.invalidLines);
-    note->setText(note->text().isEmpty() ? invalid : note->text() + QStringLiteral(" ") + invalid);
   }
+  auto* noteRow = new QHBoxLayout;
+  auto* note = new QLabel(this);
+  note->setWordWrap(true);
+  const QString truncationNote =
+      total > shown ? tr("Mostrando as %1 primeiras de %2 obras.").arg(shown).arg(total)
+                    : QString();
+  note->setText(truncationNote.isEmpty() ? invalidNote
+                                         : (invalidNote.isEmpty() ? truncationNote
+                                                                  : truncationNote + QStringLiteral(" ") +
+                                                                        invalidNote));
   note->setVisible(!note->text().isEmpty());
-  layout->addWidget(note);
+  noteRow->addWidget(note, 1);
+  auto* showAll = new QPushButton(tr("Mostrar todas as %1 obras").arg(total), this);
+  showAll->setVisible(total > shown);
+  noteRow->addWidget(showAll);
+  layout->addLayout(noteRow);
+  connect(showAll, &QPushButton::clicked, this,
+          [appendRows, showAll, note, invalidNote, shown, total]() {
+            appendRows(shown, total);
+            // A partir daqui a tabela é a lista inteira: sobra só o aviso de recusa.
+            note->setText(invalidNote);
+            note->setVisible(!note->text().isEmpty());
+            showAll->setVisible(false);
+          });
 
   // Rodapé próprio em vez de QDialogButtonBox: no Fusion ele põe o botão de aceitar à
   // esquerda, e a leitura natural é "Cancelar" à esquerda e a ação principal à direita.

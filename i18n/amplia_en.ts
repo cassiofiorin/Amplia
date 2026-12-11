@@ -3151,6 +3151,10 @@ These measurements improve the Local radio suggestions and the lists under Mood.
         <translation>%1 lines in the file were rejected and will not be imported.</translation>
     </message>
     <message>
+        <source>Mostrar todas as %1 obras</source>
+        <translation>Show all %1 works</translation>
+    </message>
+    <message>
         <source>Cancelar</source>
         <translation>Cancel</translation>
     </message>
