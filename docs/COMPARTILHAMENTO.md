@@ -200,3 +200,18 @@ interface *desenhar* o que foi escrito.
   pré-visualização e as listas do Qt já desenham texto puro.
 - **Log não é tela.** `qInfo` com tag pode forjar linha de log (quebra de linha no texto); isso
   suja diagnóstico, não executa nada. Se virar problema, o log passa a escapar controle.
+
+## 10. Desfazer uma importação
+
+Cada importação grava um **recibo**: o nome do arquivo, a data, quantas obras herdou e, para cada
+faixa tocada, o estado que ela tinha antes. O desfazer está em **Opções ▸ Desfazer importação de
+análises…** e age só sobre a importação mais recente.
+
+A regra é a mesma da importação, invertida: **a medição feita aqui manda**. O desfazer devolve a
+faixa ao estado anterior apenas se ela ainda estiver como a herança a deixou (`analyzed = 2`,
+`analysis_source = 'shared'` e o mesmo BPM). Se a faixa foi medida depois — pelo tocador, pela
+avaliação rápida ou por outra importação — ela é **preservada** e o relatório conta quantas
+ficaram. Desfazer não desfaz trabalho local.
+
+O recibo é apagado depois de usado: o botão não promete duas vezes a mesma volta, e o banco não
+cresce com histórico de importações que ninguém vai desfazer.

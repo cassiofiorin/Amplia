@@ -193,7 +193,31 @@ class TagCache final {
     int alreadyMeasured = 0;  ///< ficaram com a medição local (nunca sobrescrita)
     int invalid = 0;       ///< linhas fora das faixas de valor ou com chave errada
     int unmatched = 0;     ///< obras do arquivo que não existem nesta biblioteca
+    int importId = 0;      ///< registro da importação, para desfazer depois
   };
+
+  /// Uma importação já aplicada, do jeito que o desfazer precisa dela.
+  struct ShareImportRecord {
+    int id = 0;
+    std::string file;     ///< nome mostrado ao usuário (sem caminho)
+    long long created = 0;  ///< segundos desde 1970
+    int inherited = 0;    ///< faixas herdadas na época
+  };
+
+  /// O que o desfazer fez, faixa a faixa.
+  struct ShareUndoReport {
+    int restored = 0;     ///< voltaram ao estado anterior
+    int keptMeasured = 0;  ///< foram medidas aqui depois; ficaram como estão
+    int missing = 0;      ///< saíram da biblioteca nesse meio-tempo
+  };
+
+  /// Importação mais recente (a que o "Desfazer" desfaz). Devolve false quando não há.
+  bool latestShareImport(ShareImportRecord* record, std::string* error);
+
+  /// Desfaz uma importação em bloco. Só toca nas faixas que **ainda** estão como a herança
+  /// deixou: medição feita aqui depois da importação manda, e a faixa é contada em
+  /// `keptMeasured` em vez de ser rebaixada.
+  ShareUndoReport undoShareImport(int importId, std::string* error);
 
   /// Linhas prontas para o arquivo compartilhado: só as medidas aqui (`analyzed = 1`).
   /// `artist` vazio exporta a biblioteca inteira; preenchido, só aquele artista.
@@ -203,7 +227,9 @@ class TagCache final {
   /// Herda as medições do arquivo: prior com 70% da confiança, `analyzed = 2`, e a medição
   /// local manda sempre. Casa por chave de obra e duração com tolerância de 3 s; consenso
   /// pelo maior número de medições. Roda em uma transação e faz `flush()` no fim.
-  ShareImportReport shareImport(const std::vector<ShareRow>& rows, std::string* error);
+  /// `fileLabel` é o nome mostrado no desfazer — o caminho completo fica fora do banco.
+  ShareImportReport shareImport(const std::vector<ShareRow>& rows, const std::string& fileLabel,
+                                std::string* error);
 
   /// O que a importação faria, sem gravar nada. Mesma função de decisão da importação real.
   SharePreview sharePreview(const std::vector<ShareRow>& rows);

@@ -197,6 +197,7 @@ class MainWindow final : public QMainWindow {
   /// as de outro, que entram como prior com 70% da confiança e nunca sobrescrevem a local.
   void exportSharedAnalyses();
   void importSharedAnalyses();
+  void undoSharedAnalyses();
   Q_INVOKABLE void openBatchAnalysis();
   /// Janela do equalizador (Alt+G): a mudança vale na hora, o áudio não para.
   void openEqualizer();

@@ -3557,3 +3557,30 @@ Junto veio o teto de **200 mil obras** por arquivo importado: cada obra vira lin
 pré-visualização e decisão em memória, e um arquivo hostil de 32 MB com 200 mil obras gastaria
 centenas de MB antes de o usuário ver qualquer coisa. Testado com 200.001 obras: a leitura recusa
 antes do parse ("Arquivo com obras demais para ser um dataset de análises.").
+
+## D-163 — A importação deixa recibo, e o desfazer não rebaixa o que foi medido aqui
+
+Herdar BPM e tom é uma aposta emprestada: enquanto a faixa não toca, a Rádio local e o Humor
+usam um valor de outra máquina. Se o arquivo estiver errado para o gosto de quem importou, a
+única saída era remedir faixa por faixa. Agora cada importação **grava o recibo**: o cabeçalho
+(`share_imports`: arquivo, data, quantas obras herdou) e, por faixa tocada, o estado **anterior**
+(`share_import_items`: `analyzed`, `bpm`, `key_pc`, `key_major`, `bpm_confidence`,
+`analysis_source`) junto do valor que a herança escreveu. É o esquema **6**; o registro roda
+dentro da mesma transação da importação — ou entra inteiro, ou nada entra.
+
+O desfazer é **condicional por faixa**, não cego: só devolve a faixa se ela ainda estiver como a
+herança deixou (`analyzed = 2`, `analysis_source = 'shared'` e o mesmo BPM gravado). Se ela foi
+medida aqui nesse meio-tempo — ou se outra importação passou por cima — o desfazer **preserva** a
+medição daqui e conta a faixa como "já medida". Desfazer não é rebaixar trabalho local: o recibo
+é do que a importação fez, não um botão de "volte no tempo" para o banco inteiro. Ação em
+**Opções ▸ Desfazer importação de análises…**, desfazendo a mais recente (o recibo guarda a
+anterior para quem quiser investigar a mão), com confirmação que diz o arquivo, a data e quantas
+obras seriam devolvidas.
+
+Decisões menores que vêm junto: a importação **não é atualização silenciosa** (reimportar o
+mesmo arquivo não herda de novo, porque `analyzed = 2` já conta como "medida aqui" — D-161); o
+desfazer apaga o recibo depois de usá-lo, para o botão não prometer duas vezes a mesma volta; e
+o nome guardado é o **nome do arquivo**, não o caminho — caminho de outra máquina não é dado
+desta biblioteca. Teste de núcleo em `tests/share_preview_test.cpp` cobre importar, ver o
+recibo, desfazer (volta a `bpm = 0`, `key_pc = -1`, `bpm_confidence = 0`) e a segunda tentativa sem
+efeito.

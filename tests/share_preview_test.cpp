@@ -86,7 +86,7 @@ int main() {
   check(preview.invalidLines == 0, "nenhuma linha recusada");
   check(preview.rows.size() == 3, "a lista mostra uma linha por obra");
 
-  const auto report = cache.shareImport(rows, nullptr);
+  const auto report = cache.shareImport(rows, "teste.tsv", nullptr);
   check(report.inherited == 1, "a importação herda exatamente o que a prévia prometeu");
   check(report.alreadyMeasured == 1, "e conta a já medida do mesmo jeito");
   check(report.unmatched == 1, "e a ausente do mesmo jeito");
@@ -105,6 +105,32 @@ int main() {
   const wamp::SharePreview again = cache.sharePreview(rows);
   check(again.inherit == 0, "reimportar o mesmo arquivo não herda de novo");
   check(again.alreadyMeasured == 2, "as duas obras passam a contar como já medidas");
+
+  // Desfazer: a importação guardou o estado anterior, e o desfazer devolve a faixa a ele.
+  wamp::TagCache::ShareImportRecord record;
+  check(cache.latestShareImport(&record, nullptr), "a importação ficou registrada");
+  check(record.inherited == 1, "o registro conta a faixa herdada");
+  check(record.file == "teste.tsv", "o registro guarda o nome do arquivo");
+  const auto undone = cache.undoShareImport(record.id, nullptr);
+  check(undone.restored == 1, "o desfazer devolve a faixa herdada");
+  check(undone.keptMeasured == 0, "nada a preservar nesta importação");
+
+  bpm = 1.0f;
+  keyPc = 5;
+  keyMajor = 1;
+  valid = true;
+  confidence = 99;
+  const bool hasAfterUndo = cache.analysisFor(audioB.string(), &bpm, &keyPc, &keyMajor, &valid,
+                                              &confidence);
+  check(hasAfterUndo, "a faixa continua na biblioteca");
+  check(!valid, "a faixa volta a não ter medição");
+  check(bpm == 0.0f && keyPc == -1 && keyMajor == 0 && confidence == 0,
+        "BPM, tom e confiança voltam a zero");
+
+  wamp::TagCache::ShareImportRecord gone;
+  check(!cache.latestShareImport(&gone, nullptr), "não sobra importação para desfazer");
+  check(cache.undoShareImport(record.id, nullptr).restored == 0,
+        "desfazer de novo não restaura nada");
 
   fs::remove(db);
   fs::remove(audioA);

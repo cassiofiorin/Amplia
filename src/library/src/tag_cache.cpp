@@ -4,8 +4,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <map>
 #include <set>
+#include <unordered_map>
 
 #include <sys/stat.h>
 
@@ -80,7 +82,7 @@ namespace {
 /// Versão do esquema desta biblioteca. Subir de versão = acrescentar um passo em
 /// `ensureSchema` que leve um banco antigo até aqui, sem perder linha nenhuma.
 /// 1 = tudo o que existia até a 0.9.6 (tracks + raízes + fila + ignorados + presets).
-constexpr int kSchemaVersion = 5;
+constexpr int kSchemaVersion = 6;
 
 int readUserVersion(sqlite3* db) {
   int version = 0;
@@ -199,6 +201,37 @@ bool TagCache::ensureSchema(std::string* error) {
                " genres TEXT,"
                " created INTEGER NOT NULL);",
                nullptr, nullptr, nullptr);
+  // Versão 6 (D-163): registro do que cada importação herdou, com o estado anterior de cada
+  // faixa. É o que torna o "Desfazer" exato em vez de otimista: a linha guarda o valor que
+  // estava lá antes, e o desfazer só a usa se a faixa ainda estiver como a herança deixou.
+  sqlite3_exec(db_,
+               "CREATE TABLE IF NOT EXISTS share_imports ("
+               " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+               " file TEXT NOT NULL,"
+               " created INTEGER NOT NULL,"
+               " inherited INTEGER NOT NULL DEFAULT 0);",
+               nullptr, nullptr, nullptr);
+  sqlite3_exec(db_,
+               "CREATE TABLE IF NOT EXISTS share_import_items ("
+               " import_id INTEGER NOT NULL,"
+               " path TEXT NOT NULL,"
+               " prev_analyzed INTEGER NOT NULL DEFAULT 0,"
+               " prev_bpm REAL NOT NULL DEFAULT 0,"
+               " prev_key_pc INTEGER NOT NULL DEFAULT -1,"
+               " prev_key_major INTEGER NOT NULL DEFAULT 0,"
+               " prev_confidence INTEGER NOT NULL DEFAULT 0,"
+               " prev_source TEXT NOT NULL DEFAULT '',"
+               " new_bpm REAL NOT NULL DEFAULT 0,"
+               " new_key_pc INTEGER NOT NULL DEFAULT -1,"
+               " new_key_major INTEGER NOT NULL DEFAULT 0,"
+               " new_confidence INTEGER NOT NULL DEFAULT 0,"
+               " PRIMARY KEY (import_id, path));",
+               nullptr, nullptr, nullptr);
+  sqlite3_exec(db_,
+               "CREATE INDEX IF NOT EXISTS share_import_items_path"
+               " ON share_import_items (path);",
+               nullptr, nullptr, nullptr);
+
   // Nome é o rótulo na árvore: dois iguais deixariam o usuário sem saber qual é qual.
   sqlite3_exec(db_,
                "CREATE UNIQUE INDEX IF NOT EXISTS humor_presets_name"
@@ -1303,7 +1336,78 @@ struct ShareLocalTrack {
   std::string key;
   int durationS = 0;
   bool measured = false;
+  // Estado anterior, guardado para o desfazer: é o que a herança vai substituir.
+  int analyzed = 0;
+  double bpm = 0.0;
+  int keyPc = -1;
+  int keyMajor = 0;
+  int confidence = 0;
+  std::string source;
 };
+
+/// Uma faixa que a importação tocou, com o estado anterior — matéria-prima do desfazer.
+struct PendingItem {
+  std::string path;
+  int prevAnalyzed = 0;
+  double prevBpm = 0.0;
+  int prevKeyPc = -1;
+  int prevKeyMajor = 0;
+  int prevConfidence = 0;
+  std::string prevSource;
+  double newBpm = 0.0;
+  int newKeyPc = -1;
+  int newKeyMajor = 0;
+  double newConfidence = 0.0;
+};
+
+/// Grava o cabeçalho e as linhas do registro de importação. Roda dentro da transação da
+/// importação: ou o registro inteiro entra, ou nada entra.
+int recordShareImport(sqlite3* db, const std::string& fileLabel,
+                      const std::vector<PendingItem>& items) {
+  if (db == nullptr || items.empty()) return 0;
+  sqlite3_stmt* head = nullptr;
+  if (sqlite3_prepare_v2(db,
+                         "INSERT INTO share_imports (file, created, inherited) VALUES"
+                         " (?1, CAST(strftime('%s','now') AS INTEGER), ?2);",
+                         -1, &head, nullptr) != SQLITE_OK) {
+    return 0;
+  }
+  bindText(head, 1, fileLabel);
+  sqlite3_bind_int(head, 2, static_cast<int>(items.size()));
+  const bool inserted = sqlite3_step(head) == SQLITE_DONE;
+  sqlite3_finalize(head);
+  if (!inserted) return 0;
+  const int importId = static_cast<int>(sqlite3_last_insert_rowid(db));
+
+  sqlite3_stmt* item = nullptr;
+  if (sqlite3_prepare_v2(db,
+                         "INSERT OR REPLACE INTO share_import_items (import_id, path,"
+                         " prev_analyzed, prev_bpm, prev_key_pc, prev_key_major, prev_confidence,"
+                         " prev_source, new_bpm, new_key_pc, new_key_major, new_confidence)"
+                         " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12);",
+                         -1, &item, nullptr) != SQLITE_OK) {
+    return importId;
+  }
+  for (const PendingItem& entry : items) {
+    sqlite3_reset(item);
+    sqlite3_clear_bindings(item);
+    sqlite3_bind_int(item, 1, importId);
+    bindText(item, 2, entry.path);
+    sqlite3_bind_int(item, 3, entry.prevAnalyzed);
+    sqlite3_bind_double(item, 4, entry.prevBpm);
+    sqlite3_bind_int(item, 5, entry.prevKeyPc);
+    sqlite3_bind_int(item, 6, entry.prevKeyMajor);
+    sqlite3_bind_int(item, 7, entry.prevConfidence);
+    bindText(item, 8, entry.prevSource);
+    sqlite3_bind_double(item, 9, entry.newBpm);
+    sqlite3_bind_int(item, 10, entry.newKeyPc);
+    sqlite3_bind_int(item, 11, entry.newKeyMajor);
+    sqlite3_bind_double(item, 12, entry.newConfidence);
+    sqlite3_step(item);
+  }
+  sqlite3_finalize(item);
+  return importId;
+}
 
 /// O que aconteceria com uma obra do arquivo. É a função única de decisão: a
 /// pré-visualização exibe o resultado e a importação o aplica.
@@ -1317,7 +1421,9 @@ bool loadShareLocals(sqlite3* db, std::vector<ShareLocalTrack>* locals, std::str
   sqlite3_stmt* statement = nullptr;
   const char* sql =
       "SELECT path, coalesce(artist,''), coalesce(album,''), coalesce(title,''),"
-      " coalesce(duration_ms,0), coalesce(analyzed,0) FROM tracks";
+      " coalesce(duration_ms,0), coalesce(analyzed,0), coalesce(bpm,0),"
+      " coalesce(key_pc,-1), coalesce(key_major,0), coalesce(bpm_confidence,0),"
+      " coalesce(analysis_source,'') FROM tracks";
   if (sqlite3_prepare_v2(db, sql, -1, &statement, nullptr) != SQLITE_OK) {
     if (error != nullptr) *error = "falha ao preparar a importação";
     return false;
@@ -1332,6 +1438,12 @@ bool loadShareLocals(sqlite3* db, std::vector<ShareLocalTrack>* locals, std::str
     // outro arquivo (`analyzed = 2`): reimportar o mesmo dataset não herda duas vezes nem
     // sobrescreve o que o usuário já tem.
     track.measured = sqlite3_column_int(statement, 5) != 0;
+    track.analyzed = sqlite3_column_int(statement, 5);
+    track.bpm = sqlite3_column_double(statement, 6);
+    track.keyPc = sqlite3_column_int(statement, 7);
+    track.keyMajor = sqlite3_column_int(statement, 8);
+    track.confidence = sqlite3_column_int(statement, 9);
+    track.source = columnText(statement, 10);
     locals->push_back(std::move(track));
   }
   sqlite3_finalize(statement);
@@ -1431,6 +1543,7 @@ SharePreview TagCache::sharePreview(const std::vector<ShareRow>& rows) {
 }
 
 TagCache::ShareImportReport TagCache::shareImport(const std::vector<ShareRow>& rows,
+                                                  const std::string& fileLabel,
                                                   std::string* error) {
   ShareImportReport report;
   if (db_ == nullptr) {
@@ -1444,6 +1557,12 @@ TagCache::ShareImportReport TagCache::shareImport(const std::vector<ShareRow>& r
   const std::vector<ShareDecision> decisions = decideShare(rows, locals, &invalidLines);
   report.invalid = invalidLines;
 
+  // Estado anterior por caminho: o desfazer precisa dele, e ele já está na memória.
+  std::unordered_map<std::string, const ShareLocalTrack*> byPath;
+  byPath.reserve(locals.size());
+  for (const ShareLocalTrack& local : locals) byPath.emplace(local.path, &local);
+
+  std::vector<PendingItem> pending;
   sqlite3_stmt* update = nullptr;
   if (sqlite3_prepare_v2(db_,
                          "UPDATE tracks SET bpm = ?2, key_pc = ?3, key_major = ?4,"
@@ -1476,10 +1595,151 @@ TagCache::ShareImportReport TagCache::shareImport(const std::vector<ShareRow>& r
       // Herança entra com a confiança reduzida: ponto de partida, não medição. O banco
       // guarda 0–100, então o valor do arquivo (0–1) volta multiplicado por 100.
       sqlite3_bind_double(update, 5, decision.winner.confidence * 0.7 * 100.0);
-      if (sqlite3_step(update) == SQLITE_DONE) ++report.inherited;
+      if (sqlite3_step(update) == SQLITE_DONE) {
+        ++report.inherited;
+        const auto found = byPath.find(path);
+        if (found != byPath.end()) {
+          PendingItem item;
+          item.path = path;
+          item.prevAnalyzed = found->second->analyzed;
+          item.prevBpm = found->second->bpm;
+          item.prevKeyPc = found->second->keyPc;
+          item.prevKeyMajor = found->second->keyMajor;
+          item.prevConfidence = found->second->confidence;
+          item.prevSource = found->second->source;
+          item.newBpm = decision.winner.bpm;
+          item.newKeyPc = decision.winner.keyPc;
+          item.newKeyMajor = decision.winner.keyMajor;
+          item.newConfidence = decision.winner.confidence * 0.7 * 100.0;
+          pending.push_back(std::move(item));
+        }
+      }
     }
   }
+  if (!pending.empty()) report.importId = recordShareImport(db_, fileLabel, pending);
   sqlite3_finalize(update);
+  if (inTransaction) sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);
+  flush();
+  return report;
+}
+
+bool TagCache::latestShareImport(ShareImportRecord* record, std::string* error) {
+  if (record == nullptr) return false;
+  if (db_ == nullptr) {
+    if (error != nullptr) *error = "banco não aberto";
+    return false;
+  }
+  sqlite3_stmt* statement = nullptr;
+  if (sqlite3_prepare_v2(db_,
+                         "SELECT id, file, created, inherited FROM share_imports"
+                         " ORDER BY id DESC LIMIT 1;",
+                         -1, &statement, nullptr) != SQLITE_OK) {
+    if (error != nullptr) *error = "consulta das importações falhou";
+    return false;
+  }
+  bool found = false;
+  if (sqlite3_step(statement) == SQLITE_ROW) {
+    record->id = sqlite3_column_int(statement, 0);
+    record->file = columnText(statement, 1);
+    record->created = sqlite3_column_int64(statement, 2);
+    record->inherited = sqlite3_column_int(statement, 3);
+    found = true;
+  }
+  sqlite3_finalize(statement);
+  return found;
+}
+
+TagCache::ShareUndoReport TagCache::undoShareImport(int importId, std::string* error) {
+  ShareUndoReport report;
+  if (db_ == nullptr) {
+    if (error != nullptr) *error = "banco não aberto";
+    return report;
+  }
+  std::vector<PendingItem> items;
+  sqlite3_stmt* query = nullptr;
+  if (sqlite3_prepare_v2(db_,
+                         "SELECT path, prev_analyzed, prev_bpm, prev_key_pc, prev_key_major,"
+                         " prev_confidence, prev_source, new_bpm FROM share_import_items"
+                         " WHERE import_id = ?1;",
+                         -1, &query, nullptr) != SQLITE_OK) {
+    if (error != nullptr) *error = "consulta da importação falhou";
+    return report;
+  }
+  sqlite3_bind_int(query, 1, importId);
+  while (sqlite3_step(query) == SQLITE_ROW) {
+    PendingItem item;
+    item.path = columnText(query, 0);
+    item.prevAnalyzed = sqlite3_column_int(query, 1);
+    item.prevBpm = sqlite3_column_double(query, 2);
+    item.prevKeyPc = sqlite3_column_int(query, 3);
+    item.prevKeyMajor = sqlite3_column_int(query, 4);
+    item.prevConfidence = sqlite3_column_int(query, 5);
+    item.prevSource = columnText(query, 6);
+    item.newBpm = sqlite3_column_double(query, 7);
+    items.push_back(std::move(item));
+  }
+  sqlite3_finalize(query);
+
+  sqlite3_stmt* read = nullptr;
+  sqlite3_prepare_v2(db_,
+                     "SELECT analyzed, coalesce(bpm,0), coalesce(analysis_source,'')"
+                     " FROM tracks WHERE path = ?1;",
+                     -1, &read, nullptr);
+  sqlite3_stmt* restore = nullptr;
+  sqlite3_prepare_v2(db_,
+                     "UPDATE tracks SET analyzed = ?2, bpm = ?3, key_pc = ?4, key_major = ?5,"
+                     " bpm_confidence = ?6, analysis_source = ?7 WHERE path = ?1;",
+                     -1, &restore, nullptr);
+  const bool inTransaction = sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr) == SQLITE_OK;
+  for (const PendingItem& entry : items) {
+    if (read == nullptr) break;
+    sqlite3_reset(read);
+    sqlite3_clear_bindings(read);
+    bindText(read, 1, entry.path);
+    if (sqlite3_step(read) != SQLITE_ROW) {
+      ++report.missing;
+      continue;
+    }
+    const int analyzed = sqlite3_column_int(read, 0);
+    const double bpm = sqlite3_column_double(read, 1);
+    const std::string source = columnText(read, 2);
+    // A faixa só volta se ainda estiver como a herança deixou. Se foi medida aqui (ou
+    // remexida por outra importação), o desfazer não tem o direito de rebaixá-la.
+    const bool untouched = analyzed == 2 && source == "shared" &&
+                           std::fabs(bpm - entry.newBpm) < 0.05;
+    if (!untouched) {
+      ++report.keptMeasured;
+      continue;
+    }
+    if (restore != nullptr) {
+      sqlite3_reset(restore);
+      sqlite3_clear_bindings(restore);
+      bindText(restore, 1, entry.path);
+      sqlite3_bind_int(restore, 2, entry.prevAnalyzed);
+      sqlite3_bind_double(restore, 3, entry.prevBpm);
+      sqlite3_bind_int(restore, 4, entry.prevKeyPc);
+      sqlite3_bind_int(restore, 5, entry.prevKeyMajor);
+      sqlite3_bind_int(restore, 6, entry.prevConfidence);
+      bindText(restore, 7, entry.prevSource);
+      if (sqlite3_step(restore) == SQLITE_DONE) ++report.restored;
+    }
+  }
+  sqlite3_finalize(read);
+  sqlite3_finalize(restore);
+
+  sqlite3_stmt* forget = nullptr;
+  if (sqlite3_prepare_v2(db_, "DELETE FROM share_import_items WHERE import_id = ?1;", -1,
+                         &forget, nullptr) == SQLITE_OK) {
+    sqlite3_bind_int(forget, 1, importId);
+    sqlite3_step(forget);
+    sqlite3_finalize(forget);
+  }
+  if (sqlite3_prepare_v2(db_, "DELETE FROM share_imports WHERE id = ?1;", -1, &forget,
+                         nullptr) == SQLITE_OK) {
+    sqlite3_bind_int(forget, 1, importId);
+    sqlite3_step(forget);
+    sqlite3_finalize(forget);
+  }
   if (inTransaction) sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);
   flush();
   return report;

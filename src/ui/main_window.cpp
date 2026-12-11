@@ -797,10 +797,26 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
         qInfo("amplia: importação falhou: %s", qPrintable(error));
         return;
       }
-      const auto report = cache_->shareImport(rows, nullptr);
+      const auto report =
+          cache_->shareImport(rows, QFileInfo(source).fileName().toStdString(), nullptr);
       qInfo("amplia: %d herdada(s), %d já medidas, %d inválida(s), %d não encontrada(s), %d ilegível(is) (arquivo com %d linha(s))",
             report.inherited, report.alreadyMeasured, report.invalid, report.unmatched, broken,
             static_cast<int>(rows.size()));
+      refreshLibrary();
+    });
+  }
+  if (qEnvironmentVariableIsSet("AMPLIA_UNDO_SHARE")) {
+    QTimer::singleShot(2600, this, [this] {
+      if (cache_ == nullptr) return;
+      wamp::TagCache::ShareImportRecord record;
+      if (!cache_->latestShareImport(&record, nullptr)) {
+        qInfo("amplia: desfazer sem importação registrada");
+        return;
+      }
+      const auto report = cache_->undoShareImport(record.id, nullptr);
+      qInfo("amplia: desfazer %d/%d restaurada(s), %d já medidas, %d ausente(s) (arquivo %s)",
+            report.restored, record.inherited, report.keptMeasured, report.missing,
+            record.file.c_str());
       refreshLibrary();
     });
   }
@@ -1936,6 +1952,11 @@ void MainWindow::buildMenus() {
   auto* importAnalyses = new QAction(tr("Importar análises…"), this);
   connect(importAnalyses, &QAction::triggered, this, &MainWindow::importSharedAnalyses);
   optionsMenu->addAction(importAnalyses);
+  // O desfazer fica logo abaixo do importar: é o par natural, e cada importação guarda o
+  // estado anterior das faixas que tocou (D-163).
+  auto* undoAnalyses = new QAction(tr("Desfazer importação de análises…"), this);
+  connect(undoAnalyses, &QAction::triggered, this, &MainWindow::undoSharedAnalyses);
+  optionsMenu->addAction(undoAnalyses);
 
   auto* rgMenu = optionsMenu->addMenu(QStringLiteral("ReplayGain"));
   auto* rgGroup = new QActionGroup(this);
@@ -3396,7 +3417,8 @@ void MainWindow::importSharedAnalyses() {
   if (!wamp::ui::SharePreviewDialog::confirm(QFileInfo(chosen).fileName(), preview, this)) {
     return;
   }
-  const auto report = cache_->shareImport(rows, nullptr);
+  const auto report = cache_->shareImport(rows, QFileInfo(chosen).fileName().toStdString(),
+                                          nullptr);
   refreshLibrary();
   QMessageBox::information(
       this, tr("Importar análises"),
@@ -3406,6 +3428,37 @@ void MainWindow::importSharedAnalyses() {
           .arg(report.alreadyMeasured)
           .arg(report.invalid + broken)
           .arg(report.unmatched));
+}
+
+void MainWindow::undoSharedAnalyses() {
+  if (cache_ == nullptr) return;
+  wamp::TagCache::ShareImportRecord record;
+  std::string error;
+  if (!cache_->latestShareImport(&record, &error)) {
+    QMessageBox::information(this, tr("Desfazer importação"),
+                             tr("Não há importação de análises para desfazer."));
+    return;
+  }
+  const QString when =
+      QDateTime::fromSecsSinceEpoch(static_cast<qint64>(record.created)).toString(
+          QStringLiteral("dd/MM/yyyy 'às' HH:mm"));
+  const auto answer = QMessageBox::question(
+      this, tr("Desfazer importação"),
+      tr("Desfazer a importação de «%1», de %2 (%3 obra(s) herdadas)?\n\n"
+         "As faixas que já foram medidas aqui depois da importação não são tocadas.")
+          .arg(QString::fromStdString(record.file), when)
+          .arg(record.inherited),
+      QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+  if (answer != QMessageBox::Yes) return;
+  const auto report = cache_->undoShareImport(record.id, nullptr);
+  refreshLibrary();
+  QMessageBox::information(
+      this, tr("Desfazer importação"),
+      tr("%1 faixa(s) voltaram ao estado anterior, %2 já tinham medição daqui e ficaram como "
+         "estão, %3 não estão mais na biblioteca.")
+          .arg(report.restored)
+          .arg(report.keptMeasured)
+          .arg(report.missing));
 }
 
 void MainWindow::openUnmeasured() {
