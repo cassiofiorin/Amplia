@@ -1,17 +1,17 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **11/12/2026, 11:55** (versão **1.2.0** no código, ainda sem release).
+Atualizado em **11/12/2026, 12:05** (versão **1.2.0** no código, ainda sem release).
 
 ## Onde estamos agora
 
 | | |
 |---|---|
 | **Fase** | F4 fechada; **F5 em andamento** — arquivo de análises funcionando (exportar, importar, herdar) |
-| **Em execução** | nada: lote compilado e testado, aguardando sua decisão sobre versão e publicação |
-| **Feito nesta rodada** | estação não altera mais a playlist e o aviso do divisor aparece sempre (D-160); F5: TSV `norm/v1` por escopo, importação com herança `analyzed = 2` + origem `shared`, consenso, duração ±3 s, nunca sobrescreve medição local (D-161) |
+| **Em execução** | nada: compilado e testado, aguardando sua decisão sobre versão e publicação |
+| **Feito nesta rodada** | estação não altera mais a playlist e o aviso do divisor aparece sempre (D-160); F5: TSV `norm/v1` por escopo, importação com herança `analyzed = 2` + origem `shared`, consenso, duração ±3 s, nunca sobrescreve medição local (D-161); pré-visualização da importação com o resumo do que seria herdado antes de tocar no banco |
 | **Esperando decisão sua** | cortar **1.3.0** (F5 é função nova), publicar ou acumular; e o alcance da importação por artista |
-| **Na fila** | F5 restante: repositório público de dados + índice, moderação, "pré-visualizar importação"; itens 40/41 do backlog; F4B (conversão) por último, como você pediu |
+| **Na fila** | F5 restante: repositório público de dados + índice, moderação, registro/desfazer importação; itens 40/41 do backlog; F4B (conversão) por último, como você pediu |
 
 ## O que está publicado
 
