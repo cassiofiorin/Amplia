@@ -1295,6 +1295,141 @@ std::vector<ShareRow> TagCache::shareExport(const std::string& artist, std::stri
   return rows;
 }
 
+namespace {
+
+/// Ficha local mínima para casar uma obra do arquivo sem tocar em arquivo de áudio.
+struct ShareLocalTrack {
+  std::string path;
+  std::string key;
+  int durationS = 0;
+  bool measured = false;
+};
+
+/// O que aconteceria com uma obra do arquivo. É a função única de decisão: a
+/// pré-visualização exibe o resultado e a importação o aplica.
+struct ShareDecision {
+  ShareOutcome outcome = ShareOutcome::Invalid;
+  ShareRow winner;
+  std::vector<std::string> paths;  ///< faixas locais casadas (vazio quando não casa)
+};
+
+bool loadShareLocals(sqlite3* db, std::vector<ShareLocalTrack>* locals, std::string* error) {
+  sqlite3_stmt* statement = nullptr;
+  const char* sql =
+      "SELECT path, coalesce(artist,''), coalesce(album,''), coalesce(title,''),"
+      " coalesce(duration_ms,0), coalesce(analyzed,0) FROM tracks";
+  if (sqlite3_prepare_v2(db, sql, -1, &statement, nullptr) != SQLITE_OK) {
+    if (error != nullptr) *error = "falha ao preparar a importação";
+    return false;
+  }
+  while (sqlite3_step(statement) == SQLITE_ROW) {
+    ShareLocalTrack track;
+    track.path = columnText(statement, 0);
+    track.key = workKey(columnText(statement, 1), columnText(statement, 2),
+                        columnText(statement, 3));
+    track.durationS = workDurationSeconds(sqlite3_column_int64(statement, 4));
+    // Conta como medida tanto a medição daqui (`analyzed = 1`) quanto a que já veio de
+    // outro arquivo (`analyzed = 2`): reimportar o mesmo dataset não herda duas vezes nem
+    // sobrescreve o que o usuário já tem.
+    track.measured = sqlite3_column_int(statement, 5) != 0;
+    locals->push_back(std::move(track));
+  }
+  sqlite3_finalize(statement);
+  return true;
+}
+
+/// Agrupa por obra, escolhe o consenso e decide o destino de cada uma. `invalidLines` conta
+/// as linhas recusadas — elas não viram obra e não aparecem na lista.
+std::vector<ShareDecision> decideShare(const std::vector<ShareRow>& rows,
+                                       const std::vector<ShareLocalTrack>& locals,
+                                       int* invalidLines) {
+  std::vector<std::string> order;
+  std::map<std::string, std::vector<ShareRow>> byWork;
+  for (const ShareRow& row : rows) {
+    if (!shareRowValid(row)) {
+      if (invalidLines != nullptr) ++*invalidLines;
+      continue;
+    }
+    auto [it, inserted] = byWork.try_emplace(row.key);
+    if (inserted) order.push_back(row.key);
+    it->second.push_back(row);
+  }
+
+  std::vector<ShareDecision> decisions;
+  decisions.reserve(order.size());
+  for (const std::string& key : order) {
+    ShareDecision decision;
+    const std::vector<ShareRow>& workRows = byWork[key];
+    const std::size_t winnerIndex = pickShareConsensus(workRows);
+    if (winnerIndex >= workRows.size()) {
+      if (invalidLines != nullptr) *invalidLines += static_cast<int>(workRows.size());
+      continue;
+    }
+    decision.winner = workRows[winnerIndex];
+    bool matched = false;
+    bool measured = false;
+    for (const ShareLocalTrack& local : locals) {
+      if (local.key != key) continue;
+      if (local.durationS > 0 && std::abs(local.durationS - decision.winner.durationS) > 3) {
+        continue;
+      }
+      matched = true;
+      if (local.measured) {
+        measured = true;
+        continue;
+      }
+      decision.paths.push_back(local.path);
+    }
+    decision.outcome = !matched     ? ShareOutcome::Unmatched
+                       : measured   ? ShareOutcome::AlreadyMeasured
+                                    : ShareOutcome::Inherit;
+    decisions.push_back(std::move(decision));
+  }
+  return decisions;
+}
+
+}  // namespace
+
+SharePreview TagCache::sharePreview(const std::vector<ShareRow>& rows) {
+  SharePreview preview;
+  if (db_ == nullptr) return preview;
+  std::vector<ShareLocalTrack> locals;
+  std::string error;
+  if (!loadShareLocals(db_, &locals, &error)) {
+    preview.invalidLines = static_cast<int>(rows.size());
+    return preview;
+  }
+  int invalidLines = 0;
+  const std::vector<ShareDecision> decisions = decideShare(rows, locals, &invalidLines);
+  preview.invalidLines = invalidLines;
+  preview.works = static_cast<int>(decisions.size());
+  for (const ShareDecision& decision : decisions) {
+    SharePreviewRow row;
+    row.outcome = decision.outcome;
+    row.artist = decision.winner.artist;
+    row.album = decision.winner.album;
+    row.title = decision.winner.title;
+    row.durationS = decision.winner.durationS;
+    row.bpm = decision.winner.bpm;
+    row.keyPc = decision.winner.keyPc;
+    row.keyMajor = decision.winner.keyMajor;
+    row.measurements = decision.winner.measurements;
+    row.confidence = decision.outcome == ShareOutcome::Inherit
+                         ? decision.winner.confidence * 0.7
+                         : decision.winner.confidence;
+    switch (decision.outcome) {
+      case ShareOutcome::Inherit: ++preview.inherit; break;
+      case ShareOutcome::AlreadyMeasured:
+        preview.alreadyMeasured += static_cast<int>(std::max<std::size_t>(1, decision.paths.size()));
+        break;
+      case ShareOutcome::Unmatched: ++preview.unmatched; break;
+      case ShareOutcome::Invalid: break;
+    }
+    preview.rows.push_back(std::move(row));
+  }
+  return preview;
+}
+
 TagCache::ShareImportReport TagCache::shareImport(const std::vector<ShareRow>& rows,
                                                   std::string* error) {
   ShareImportReport report;
@@ -1302,48 +1437,12 @@ TagCache::ShareImportReport TagCache::shareImport(const std::vector<ShareRow>& r
     if (error != nullptr) *error = "banco não aberto";
     return report;
   }
+  std::vector<ShareLocalTrack> locals;
+  if (!loadShareLocals(db_, &locals, error)) return report;
 
-  // Ficha local: chave da obra e duração por faixa, para casar sem tocar em arquivo.
-  struct LocalTrack {
-    std::string path;
-    std::string key;
-    int durationS = 0;
-    bool measured = false;
-  };
-  std::vector<LocalTrack> locals;
-  {
-    sqlite3_stmt* statement = nullptr;
-    const char* sql =
-        "SELECT path, coalesce(artist,''), coalesce(album,''), coalesce(title,''),"
-        " coalesce(duration_ms,0), coalesce(analyzed,0) FROM tracks";
-    if (sqlite3_prepare_v2(db_, sql, -1, &statement, nullptr) != SQLITE_OK) {
-      if (error != nullptr) *error = "falha ao preparar a importação";
-      return report;
-    }
-    while (sqlite3_step(statement) == SQLITE_ROW) {
-      LocalTrack track;
-      track.path = columnText(statement, 0);
-      track.key = workKey(columnText(statement, 1), columnText(statement, 2),
-                          columnText(statement, 3));
-      track.durationS = workDurationSeconds(sqlite3_column_int64(statement, 4));
-      track.measured = sqlite3_column_int(statement, 5) == 1;
-      locals.push_back(std::move(track));
-    }
-    sqlite3_finalize(statement);
-  }
-
-  // Agrupa as linhas do arquivo por obra, guardando a ordem de primeira aparição.
-  std::vector<std::string> order;
-  std::map<std::string, std::vector<ShareRow>> byWork;
-  for (const ShareRow& row : rows) {
-    if (!shareRowValid(row)) {
-      ++report.invalid;
-      continue;
-    }
-    auto [it, inserted] = byWork.try_emplace(row.key);
-    if (inserted) order.push_back(row.key);
-    it->second.push_back(row);
-  }
+  int invalidLines = 0;
+  const std::vector<ShareDecision> decisions = decideShare(rows, locals, &invalidLines);
+  report.invalid = invalidLines;
 
   sqlite3_stmt* update = nullptr;
   if (sqlite3_prepare_v2(db_,
@@ -1355,35 +1454,30 @@ TagCache::ShareImportReport TagCache::shareImport(const std::vector<ShareRow>& r
     return report;
   }
   const bool inTransaction = sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr) == SQLITE_OK;
-  for (const std::string& key : order) {
-    const std::vector<ShareRow>& workRows = byWork[key];
-    const std::size_t winnerIndex = pickShareConsensus(workRows);
-    if (winnerIndex >= workRows.size()) {
-      report.invalid += static_cast<int>(workRows.size());
+  for (const ShareDecision& decision : decisions) {
+    if (decision.outcome == ShareOutcome::Unmatched) {
+      ++report.unmatched;
       continue;
     }
-    const ShareRow& winner = workRows[winnerIndex];
-    bool matched = false;
-    for (const LocalTrack& local : locals) {
-      if (local.key != key) continue;
-      if (local.durationS > 0 && std::abs(local.durationS - winner.durationS) > 3) continue;
-      matched = true;
-      if (local.measured) {
-        ++report.alreadyMeasured;
-        continue;
+    if (decision.outcome != ShareOutcome::Inherit) {
+      // Já medida: a medição local manda, e cada faixa casada conta uma vez no relatório.
+      if (decision.outcome == ShareOutcome::AlreadyMeasured) {
+        report.alreadyMeasured += static_cast<int>(std::max<std::size_t>(1, decision.paths.size()));
       }
+      continue;
+    }
+    for (const std::string& path : decision.paths) {
       sqlite3_reset(update);
       sqlite3_clear_bindings(update);
-      bindText(update, 1, local.path);
-      sqlite3_bind_double(update, 2, winner.bpm);
-      sqlite3_bind_int(update, 3, winner.keyPc);
-      sqlite3_bind_int(update, 4, winner.keyMajor);
+      bindText(update, 1, path);
+      sqlite3_bind_double(update, 2, decision.winner.bpm);
+      sqlite3_bind_int(update, 3, decision.winner.keyPc);
+      sqlite3_bind_int(update, 4, decision.winner.keyMajor);
       // Herança entra com a confiança reduzida: ponto de partida, não medição. O banco
       // guarda 0–100, então o valor do arquivo (0–1) volta multiplicado por 100.
-      sqlite3_bind_double(update, 5, winner.confidence * 0.7 * 100.0);
+      sqlite3_bind_double(update, 5, decision.winner.confidence * 0.7 * 100.0);
       if (sqlite3_step(update) == SQLITE_DONE) ++report.inherited;
     }
-    if (!matched) ++report.unmatched;
   }
   sqlite3_finalize(update);
   if (inTransaction) sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);

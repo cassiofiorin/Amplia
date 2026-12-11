@@ -3536,3 +3536,8 @@ e agora recusa arquivo acima de 32 MiB, com NUL (binário) ou com mais de 2 milh
 antes disso, um arquivo escolhido a dedo podia ser um dispositivo ou um gigante e consumir memória
 antes de qualquer validação. O teste ganhou linha "com cara de SQL": ela é dado, não código, e a
 chave que não casa com o próprio texto é recusada.
+Uma linha de comportamento que o teste da pré-visualização fechou: **reimportar o mesmo arquivo não herda
+duas vezes**. Faixa com `analyzed = 2` (herdada) conta como “já medida aqui” na segunda passada, então a
+prévia mostra zero a herdar e a importação não toca em nada. A alternativa — deixar um arquivo novo
+sobrescrever a herança antiga — foi descartada porque transformaria a importação numa atualização
+silenciosa do que o usuário já vê na biblioteca; se ele quiser o valor novo, re-mede a faixa.

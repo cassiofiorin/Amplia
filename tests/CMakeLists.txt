@@ -57,3 +57,7 @@ add_test(NAME analysis_plan COMMAND amplia-analysis-plan-test)
 add_executable(amplia-share-test share_test.cpp)
 target_link_libraries(amplia-share-test PRIVATE wamp-library)
 add_test(NAME share COMMAND amplia-share-test)
+
+add_executable(amplia-share-preview-test share_preview_test.cpp)
+target_link_libraries(amplia-share-preview-test PRIVATE wamp-library)
+add_test(NAME share_preview COMMAND amplia-share-preview-test)

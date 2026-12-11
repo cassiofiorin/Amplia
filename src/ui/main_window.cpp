@@ -10,6 +10,7 @@
 #include "equalizer_dialog.h"
 #include "cover_cache.h"
 #include "share_file.h"
+#include "share_preview_dialog.h"
 #include "display_panel.h"
 #include "icons.h"
 
@@ -801,6 +802,26 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
             report.inherited, report.alreadyMeasured, report.invalid, report.unmatched, broken,
             static_cast<int>(rows.size()));
       refreshLibrary();
+    });
+  }
+  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_SHARE_PREVIEW")) {
+    // Só abre a pré-visualização, sem importar: é o gancho de captura do diálogo.
+    QTimer::singleShot(1600, this, [this] {
+      if (cache_ == nullptr) return;
+      const QString source = qEnvironmentVariable("AMPLIA_OPEN_SHARE_PREVIEW");
+      std::vector<wamp::ShareRow> rows;
+      int broken = 0;
+      QString error;
+      if (!wamp::ui::readShareFile(source, &rows, &broken, &error)) {
+        qInfo("amplia: pré-visualização falhou: %s", qPrintable(error));
+        return;
+      }
+      auto* dialog =
+          new wamp::ui::SharePreviewDialog(QFileInfo(source).fileName(),
+                                           cache_->sharePreview(rows), this);
+      dialog->setModal(false);
+      dialog->setAttribute(Qt::WA_DeleteOnClose);
+      dialog->show();
     });
   }
   if (qEnvironmentVariableIsSet("AMPLIA_OPEN_HELP")) {
@@ -3365,6 +3386,12 @@ void MainWindow::importSharedAnalyses() {
   if (rows.empty()) {
     QMessageBox::information(this, tr("Importar análises"),
                              tr("Nenhuma linha de dados neste arquivo."));
+    return;
+  }
+  // A pré-visualização é o consentimento: nada é gravado antes de o usuário ver o que o
+  // arquivo faria — quantas obras seriam herdadas, quais já estão medidas e quais não existem.
+  const wamp::SharePreview preview = cache_->sharePreview(rows);
+  if (!wamp::ui::SharePreviewDialog::confirm(QFileInfo(chosen).fileName(), preview, this)) {
     return;
   }
   const auto report = cache_->shareImport(rows, nullptr);

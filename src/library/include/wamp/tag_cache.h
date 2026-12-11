@@ -13,6 +13,40 @@ struct sqlite3;
 
 namespace wamp {
 
+/// Destino de uma obra na importação. A pré-visualização e a aplicação usam o **mesmo**
+/// cálculo (`sharePreview` e `shareImport` chamam a mesma função), para o que a tela promete
+/// ser exatamente o que o botão faz.
+enum class ShareOutcome {
+  Inherit,          ///< obra existe aqui sem medição: a herança entra
+  AlreadyMeasured,  ///< obra existe e já foi medida aqui: nada acontece
+  Unmatched,        ///< obra do arquivo não existe nesta biblioteca
+  Invalid,          ///< linha fora das faixas de valor ou com chave que não casa
+};
+
+/// Uma linha de pré-visualização: a obra vencedora e o que aconteceria com ela.
+struct SharePreviewRow {
+  ShareOutcome outcome = ShareOutcome::Invalid;
+  std::string artist;
+  std::string album;
+  std::string title;
+  int durationS = 0;
+  double bpm = 0.0;
+  int keyPc = 0;
+  int keyMajor = 0;
+  double confidence = 0.0;  ///< já com o fator da herança (0,7) quando for o caso
+  int measurements = 0;
+};
+
+struct SharePreview {
+  int works = 0;            ///< obras com pelo menos uma linha válida
+  int inherit = 0;
+  int alreadyMeasured = 0;
+  int unmatched = 0;
+  int invalidLines = 0;     ///< linhas recusadas (contadas, não exibidas)
+  std::vector<SharePreviewRow> rows;
+};
+
+
 /// Visões da Biblioteca, como no ML original: cada uma é uma consulta fixa.
 enum class LibraryView {
   All = 0,
@@ -170,6 +204,9 @@ class TagCache final {
   /// local manda sempre. Casa por chave de obra e duração com tolerância de 3 s; consenso
   /// pelo maior número de medições. Roda em uma transação e faz `flush()` no fim.
   ShareImportReport shareImport(const std::vector<ShareRow>& rows, std::string* error);
+
+  /// O que a importação faria, sem gravar nada. Mesma função de decisão da importação real.
+  SharePreview sharePreview(const std::vector<ShareRow>& rows);
 
   /// Constrói a lista de candidatas da rádio (uma consulta só, já com pulos e ouvidas).
   std::vector<RadioCandidate> radioPool(std::string* error);

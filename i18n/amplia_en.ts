@@ -3049,6 +3049,121 @@ These measurements improve the Local radio suggestions and the lists under Mood.
     </message>
 </context>
 <context>
+    <name>wamp::ui::SharePreviewDialog</name>
+    <message>
+        <source>Herdar</source>
+        <translation>Inherit</translation>
+    </message>
+    <message>
+        <source>Já medida aqui</source>
+        <translation>Measured here</translation>
+    </message>
+    <message>
+        <source>Não está nesta biblioteca</source>
+        <translation>Not in this library</translation>
+    </message>
+    <message>
+        <source>Linha inválida</source>
+        <translation>Invalid line</translation>
+    </message>
+    <message>
+        <source>Pré-visualização da importação — Amplia</source>
+        <translation>Import preview — Amplia</translation>
+    </message>
+    <message>
+        <source>Importar %1</source>
+        <translation>Import %1</translation>
+    </message>
+    <message>
+        <source>%1 no arquivo: %2, %3, %4.</source>
+        <translation>%1 in the file: %2, %3, %4.</translation>
+    </message>
+    <message>
+        <source>1 obra</source>
+        <translation>1 work</translation>
+    </message>
+    <message>
+        <source>%1 obras</source>
+        <translation>%1 works</translation>
+    </message>
+    <message>
+        <source>1 seria herdada</source>
+        <translation>1 would be inherited</translation>
+    </message>
+    <message>
+        <source>%1 seriam herdadas</source>
+        <translation>%1 would be inherited</translation>
+    </message>
+    <message>
+        <source>1 já medida aqui</source>
+        <translation>1 already measured here</translation>
+    </message>
+    <message>
+        <source>%1 já medidas aqui</source>
+        <translation>%1 already measured here</translation>
+    </message>
+    <message>
+        <source>1 não encontrada nesta biblioteca</source>
+        <translation>1 not found in this library</translation>
+    </message>
+    <message>
+        <source>%1 não encontradas nesta biblioteca</source>
+        <translation>%1 not found in this library</translation>
+    </message>
+    <message>
+        <source>Escolhemos uma leitura por obra, com a confiança reduzida a 70%: é um ponto de partida, não uma medição feita aqui. O que já foi medido nesta biblioteca não é tocado.</source>
+        <translation>One reading per work, with confidence reduced to 70%: a starting point, not a measurement made here. What was already measured in this library is left alone.</translation>
+    </message>
+    <message>
+        <source>Situação</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Artista</source>
+        <translation>Artist</translation>
+    </message>
+    <message>
+        <source>Título</source>
+        <translation>Title</translation>
+    </message>
+    <message>
+        <source>BPM</source>
+        <translation>BPM</translation>
+    </message>
+    <message>
+        <source>Tom</source>
+        <translation>Key</translation>
+    </message>
+    <message>
+        <source>Confiança</source>
+        <translation>Confidence</translation>
+    </message>
+    <message>
+        <source>Mostrando as %1 primeiras de %2 obras.</source>
+        <translation>Showing the first %1 of %2 works.</translation>
+    </message>
+    <message>
+        <source>1 linha do arquivo foi recusada e não entra.</source>
+        <translation>1 line in the file was rejected and will not be imported.</translation>
+    </message>
+    <message>
+        <source>%1 linhas do arquivo foram recusadas e não entram.</source>
+        <translation>%1 lines in the file were rejected and will not be imported.</translation>
+    </message>
+    <message>
+        <source>Cancelar</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Importar</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Nada a herdar: as obras do arquivo já estão medidas ou não existem nesta biblioteca.</source>
+        <translation>Nothing to inherit: the works in the file are already measured or do not exist in this library.</translation>
+    </message>
+</context>
+<context>
     <name>wamp::ui::TagSearchDialog</name>
     <message>
         <source>Buscar tags — Amplia</source>
