@@ -3441,3 +3441,32 @@ sem que ninguém pudesse discordar do veredito da máquina.
 Nada muda na tabela de 11 colunas: a lista é um diálogo próprio, abre no menu e fecha. A
 contagem não aparece no rótulo do menu de propósito — seria uma varredura do banco a cada
 abertura de menu; dentro do diálogo, que é aberto sob demanda, ela sai de graça.
+
+## D-160 — A estação mora na fila, e a fila se mostra
+
+O relato: "com a lista toda atualizada a rádio ficou mais agradável, porém as músicas que serão
+tocadas não vão pra fila… o painel da fila estava aberto e vazio, tocando a partir do menu de
+rádio local". A estação estava certa; o que faltava era o caminho até a fila. Três causas, três
+consertos:
+
+1. **O painel fechava sozinho.** `startHumorStation`/`startRadioStation` chamavam
+   `queuePanel_->setVisible(true)`, mas o `refreshQueuePanel()` seguinte reaplicava a
+   preferência salva (`ui/queueVisible`) e escondia a caixa no mesmo instante. Agora começar
+   uma estação marca `queuePanelUserHidden_ = false` — abrir a fila é parte de começar a
+   estação, não um efeito colateral.
+2. **Tocar no nó não alimentava a fila.** Na Rádio local, "Tocar" chamava
+   `playSelectionRequested`, que toca a linha escolhida e mais nada: a fila ficava vazia e a
+   estação morria ali. Agora, nesse nó, "Tocar" começa a estação **a partir da linha** (ou da
+   faixa tocando), igual ao que o Humor já fazia. O quarto botão, "Tocar estação dessa música",
+   fica escondido nesse nó — dois botões com o mesmo efeito só confundem.
+3. **A fila restaurada perdia a estação.** `stationRunning_`/`stationSeedPath_` viviam só na
+   memória: depois de reabrir o app, a fila voltava com origem 2 e ninguém repunha quando ela
+   esvaziava. Agora `saveSettings` grava `station/kind` (`radio`/`humor`) e `station/seed`, e
+   `loadSettings` os devolve quando a fila restaurada tem entradas de estação.
+
+O aviso pedido no divisor entrou junto: com a estação andando e a fila vazia, o cabeçalho passa
+a dizer "Na fila (0) — a estação repõe as próximas quando esta lista terminar." — a informação
+aparece onde o usuário está olhando, sem depender da Biblioteca aberta.
+
+Escolher uma faixa na Biblioteca (`playFromLibrary`) desliga `stationRunning_`: a fila continua
+valendo, mas o aviso "a estação repõe" deixaria de ser verdade.

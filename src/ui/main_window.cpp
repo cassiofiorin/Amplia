@@ -762,6 +762,11 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   }
 
   // Ajuda e Sobre também abrem sozinhos: são janelas que só o clique alcança.
+  if (qEnvironmentVariableIsSet("AMPLIA_START_STATION")) {
+    // Teste sem ponteiro (o XWayland congela o mouse em algumas sessões): abre a estação
+    // do mesmo jeito que o botão do nó abre.
+    QTimer::singleShot(1500, this, [this] { startRadioStation(QString()); });
+  }
   if (qEnvironmentVariableIsSet("AMPLIA_OPEN_HELP")) {
     QTimer::singleShot(400, this, &MainWindow::openHelp);
   }
@@ -4290,6 +4295,21 @@ void MainWindow::loadSettings() {
         }
         refreshQueuePanel();
       }
+      // Restaurar a fila sem restaurar "de onde ela vem" deixaria a estação órfã: as
+      // entradas têm origem 2, mas ninguém saberia repor. O tipo e a semente vêm da INI.
+      const QString kind = settings.value(QStringLiteral("station/kind")).toString();
+      bool hasStationRows = false;
+      for (const QueueEntry& entry : pathQueue_) {
+        if (entry.origin == 2) {
+          hasStationRows = true;
+          break;
+        }
+      }
+      if (hasStationRows || !kind.isEmpty()) {
+        stationRunning_ = true;
+        stationHumor_ = kind == QStringLiteral("humor");
+        stationSeedPath_ = settings.value(QStringLiteral("station/seed")).toString();
+      }
     }
   }
   settingsLoaded_ = true;
@@ -4429,8 +4449,20 @@ void MainWindow::saveSettings() {
       }
       settings.setValue(QStringLiteral("queue/items"),
                         QString::fromUtf8(QJsonDocument(rows).toJson(QJsonDocument::Compact)));
+      // A estação sobrevive à sessão junto da fila: sem isto, a fila restaurada esvazia e
+      // ninguém repõe — o usuário fica com a playlist tocando sem entender por quê.
+      if (stationRunning_) {
+        settings.setValue(QStringLiteral("station/kind"),
+                          stationHumor_ ? QStringLiteral("humor") : QStringLiteral("radio"));
+        settings.setValue(QStringLiteral("station/seed"), stationSeedPath_);
+      } else {
+        settings.remove(QStringLiteral("station/kind"));
+        settings.remove(QStringLiteral("station/seed"));
+      }
     } else {
       settings.remove(QStringLiteral("queue/items"));
+      settings.remove(QStringLiteral("station/kind"));
+      settings.remove(QStringLiteral("station/seed"));
     }
   }
   if (scrobbler_) {
@@ -4612,8 +4644,14 @@ void MainWindow::refreshQueuePanel() {
   const bool empty = pathQueue_.empty();
   // Vazia, o convite fica no cabeçalho — a lista continua ali, porque é ela que recebe
   // o arrasto (esconder a lista esconderia o alvo do drop).
-  queueHeader_->setText(empty ? tr("Na fila (0) — solte faixas aqui.")
-                              : tr("Na fila (%1)").arg(pathQueue_.size()));
+  if (empty && stationRunning_) {
+    // Aviso no divisor entre a playlist e a fila: a estação escolhe o que vem depois, e
+    // enquanto não escolheu o lugar certo para ver isso é aqui — não a Biblioteca.
+    queueHeader_->setText(tr("Na fila (0) — a estação repõe as próximas quando esta lista terminar."));
+  } else {
+    queueHeader_->setText(empty ? tr("Na fila (0) — solte faixas aqui.")
+                                : tr("Na fila (%1)").arg(pathQueue_.size()));
+  }
   if (queueToggle_ != nullptr) {
     const bool open = !queuePanelUserHidden_;
     queueToggle_->setText(open ? tr("Fila (%1) ⌃").arg(pathQueue_.size())
@@ -5525,10 +5563,16 @@ void MainWindow::startHumorStation(bool autoplay) {
   for (std::size_t i = first; i < picked.size(); ++i) {
     pathQueue_.push_back({picked[i], 2, std::string()});
   }
+  // A estação alimenta a fila, e a fila é onde o usuário vê o que vem — abrir o painel é
+  // parte de começar a estação. `setVisible(true)` sozinho não bastava: o refresh seguinte
+  // reaplicava a preferência salva e fechava a caixa no mesmo instante.
+  queuePanelUserHidden_ = false;
   refreshQueuePanel();
   if (autoplay) {
-    if (queuePanel_ != nullptr) queuePanel_->setVisible(true);
     openPath(QString::fromStdString(picked.front()));
+    // openPath mexe na playlist e repinta; reabrir aqui garante o painel depois disso.
+    queuePanelUserHidden_ = false;
+    refreshQueuePanel();
   }
   const QString preset = library_ != nullptr ? library_->humorPresetName() : QString();
   statusBar()->showMessage(tr("Estação de humor: %1 faixa(s) · %2")
@@ -5745,10 +5789,13 @@ void MainWindow::startRadioStation(const QString& seedPath) {
   for (std::size_t i = 1; i < picked.size(); ++i) {
     pathQueue_.push_back({picked[i], 2, mix.track.path});
   }
-  refreshQueuePanel();
-  if (queuePanel_ != nullptr) queuePanel_->setVisible(true);
+  // Mesma regra da estação de humor: começar a estação abre a fila, porque é ali que as
+  // próximas faixas aparecem sem depender da Biblioteca estar aberta.
+  queuePanelUserHidden_ = false;
   refreshQueuePanel();
   openPath(QString::fromStdString(picked.front()));
+  queuePanelUserHidden_ = false;
+  refreshQueuePanel();
   statusBar()->showMessage(tr("Estação local: %1 faixa(s) a partir de “%2”")
                                .arg(picked.size())
                                .arg(tr("Mix pessoal")), 4000);
@@ -5756,6 +5803,9 @@ void MainWindow::startRadioStation(const QString& seedPath) {
 
 void MainWindow::playFromLibrary(const QString& path) {
   if (path.isEmpty()) return;
+  // Escolher na Biblioteca é sair da estação: a fila pode continuar valendo, mas o aviso
+  // "a estação repõe" deixaria de ser verdade.
+  stationRunning_ = false;
   addPaths({path});
   playIndex(list_->count() - 1);
   setPlaylistVisible(true);

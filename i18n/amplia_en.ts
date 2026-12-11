@@ -794,6 +794,10 @@ Amplia — %2</translation>
         <translation>PLAYLIST</translation>
     </message>
     <message>
+        <source>Na fila (0) — a estação repõe as próximas quando esta lista terminar.</source>
+        <translation>Queue (0) — the station refills when this list ends.</translation>
+    </message>
+    <message>
         <source>Na fila (%1)</source>
         <translation>Queue (%1)</translation>
     </message>

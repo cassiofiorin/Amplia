@@ -745,6 +745,20 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
       emit humorApplyRequested();
       return;
     }
+    // Na Rádio local, Tocar também começa a estação — e não só a faixa escolhida. Tocar
+    // uma linha da prévia e deixar a fila vazia era o que fazia a estação "não ir para a
+    // fila": o rádio só existe se as próximas estiverem lá.
+    if (stationActive_) {
+      QString selected;
+      const int row = table_->currentRow();
+      if (row >= 0) {
+        if (QTableWidgetItem* item = table_->item(row, 0)) {
+          selected = item->data(Qt::UserRole).toString();
+        }
+      }
+      emit stationRequested(selected);
+      return;
+    }
     emit playSelectionRequested(selectedPaths());
   });
   connect(queueButton_, &QPushButton::clicked, this, [this] {
@@ -1089,9 +1103,12 @@ void LibraryWindow::updateButtons() {
   playButton_->setEnabled(humorActive_ || selected);
   queueButton_->setEnabled(humorActive_ || selected);
   if (addButton_ != nullptr) addButton_->setEnabled(selected);
-  // "Tocar estação dessa música" parte da faixa tocando; no humor trocaria o clima pelo
-  // histórico, então fica desligado.
-  if (stationButton_ != nullptr) stationButton_->setEnabled(!humorActive_);
+  // Na Rádio local o botão próprio some: Tocar já começa a estação, e dois botões com o
+  // mesmo efeito só confundem. No humor ele trocaria o clima pelo histórico, então desliga.
+  if (stationButton_ != nullptr) {
+    stationButton_->setVisible(!stationActive_);
+    stationButton_->setEnabled(!humorActive_);
+  }
   if (removeAction_ != nullptr) removeAction_->setEnabled(!humorActive_ && selected);
 }
 
