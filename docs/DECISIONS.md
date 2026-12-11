@@ -3541,3 +3541,19 @@ duas vezes**. Faixa com `analyzed = 2` (herdada) conta como “já medida aqui�
 prévia mostra zero a herdar e a importação não toca em nada. A alternativa — deixar um arquivo novo
 sobrescrever a herança antiga — foi descartada porque transformaria a importação numa atualização
 silenciosa do que o usuário já vê na biblioteca; se ele quiser o valor novo, re-mede a faixa.
+
+## D-162 — Texto de fora não vira marcação
+
+Tag de arquivo e nome de caminho são **dado**, não instrução: nenhum dos dois pode virar HTML na
+tela. O Qt interpreta texto que *parece* marcação em `QLabel` e `QMessageBox` (detecção
+automática), então um álbum chamado `<b>x</b>` saía em negrito e um `<img src="file:///…">` fazia
+o Qt abrir um arquivo local só para desenhar. Não há script nesse caminho (`javascript` não roda) e
+não há rede (`http` não é buscado), mas o desenho errado é gratuito de evitar: onde texto de fora
+entra em rótulo — caminho no Alt+3, nome do disco no autotag, mensagem com nome de arquivo e o
+aviso da revisão — o formato passou a ser `Qt::PlainText`. A regra vale para rótulo novo também:
+se o texto não é literal de tradução, ele é texto puro.
+
+Junto veio o teto de **200 mil obras** por arquivo importado: cada obra vira linha da
+pré-visualização e decisão em memória, e um arquivo hostil de 32 MB com 200 mil obras gastaria
+centenas de MB antes de o usuário ver qualquer coisa. Testado com 200.001 obras: a leitura recusa
+antes do parse ("Arquivo com obras demais para ser um dataset de análises.").
