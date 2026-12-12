@@ -93,7 +93,8 @@ Flatpak é o caminho normal; AppImage, `.deb`, `.rpm` e o port para **Windows** 
 | 1.1.1 | Correção: a fila toca no "próximo" e no avanço automático (`v1.1.1`) | superada pela 1.2.0 |
 | 1.2.0 | Avaliação rápida da biblioteca e lote de usabilidade (`v1.2.0`) | superada pela 1.3.0 |
 | 1.3.0 | Análises compartilhadas: exportar, pré-visualizar, importar e desfazer | superada pela 1.3.1 |
-| 1.3.1 | Avaliação ao alcance do rodapé, critério único com link explicativo, degradê no espectro e fila com divisor | em teste |
+| 1.3.1 | Avaliação ao alcance do rodapé, critério único com link explicativo, degradê no espectro e fila com divisor | superada pela 1.3.2 |
+| 1.3.2 | Pacotes Linux: AppImage, `.deb`, `.rpm` e portátil `.tar.gz` com tudo dentro | em teste |
 
 Cada fase concluída sai numa versão com **todos os formatos de empacotamento** disponíveis
 (hoje só Flatpak; a F7 cria AppImage, `.deb`, `.rpm`, o portátil e o Windows).
@@ -771,7 +772,8 @@ where Flatpak is the normal path; AppImage, `.deb`, `.rpm` and the **Windows** p
 | 1.1.1 | Fix: the queue plays on "next" and on automatic advance (`v1.1.1`) | superseded by 1.2.0 |
 | 1.2.0 | Quick library evaluation and usability batch (`v1.2.0`) | superseded by 1.3.0 |
 | 1.3.0 | Shared analyses: export, preview, import and undo | superseded by 1.3.1 |
-| 1.3.1 | Evaluation reachable from the footer, one criterion with an explanatory link, spectrum gradient and a resizable queue | under test |
+| 1.3.1 | Evaluation reachable from the footer, one criterion with an explanatory link, spectrum gradient and a resizable queue | superseded by 1.3.2 |
+| 1.3.2 | Linux packages: AppImage, `.deb`, `.rpm` and a portable `.tar.gz` with everything inside | under test |
 
 Every finished phase ships a version with **every packaging format** available at the time
 (Flatpak only today; F7 adds AppImage, `.deb`, `.rpm`, the portable tarball and Windows).

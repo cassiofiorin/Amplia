@@ -1,0 +1,47 @@
+# Base de empacotamento Linux (R2.1) — Debian 12 + Qt 6.8 LTS.
+#
+# Por que Debian 12 e não Ubuntu 22.04: o código usa a API de canais do FFmpeg 5
+# (`AVChannelLayout`, `ch_layout`), que não existe no FFmpeg 4.4 do Ubuntu 22.04, e a
+# glibc 2.36 do Debian fica praticamente no alvo do roadmap (2.35). O GCC 12 do Debian
+# não tem `std::chrono::clock_cast`; `src/core/src/file_info.cpp` já tem o caminho
+# alternativo para esse caso.
+#
+# As bibliotecas libxcb-* de runtime entram para o linuxdeploy poder levá-las ao
+# AppImage: o plugin xcb do Qt 6.5+ exige libxcb-cursor0, que não vem com o Qt.
+#
+# O Qt vem do aqtinstall (6.8.3) porque o Qt do Debian é antigo demais para o projeto;
+# é a única peça que não sai do apt. O pacote é construído contra estas bibliotecas
+# exatamente para que o binário rode em qualquer glibc 2.36 ou mais nova.
+FROM debian:12
+
+ARG QT_VERSION=6.8.3
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      g++ gcc cmake ninja-build pkg-config git ca-certificates \
+      python3 python3-pip \
+      libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
+      libpipewire-0.3-dev libspa-0.2-dev libsqlite3-dev libsystemd-dev libtag1-dev \
+      libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
+      libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+      libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon0 \
+      libwayland-client0 libwayland-cursor0 libwayland-egl1 libwayland-server0 \
+      file desktop-file-utils zstd xz-utils wget curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Qt 6.8 LTS: módulos base (qtbase) + tools (lrelease/lupdate/linguist).
+RUN python3 -m pip install --break-system-packages --no-cache-dir "aqtinstall==3.2.0" \
+    && aqt install-qt linux desktop "${QT_VERSION}" linux_gcc_64 --outputdir /opt/Qt \
+    && rm -rf /root/.cache
+
+# nfpm monta .deb e .rpm a partir do mesmo AppDir (R2.1b/R2.1c).
+RUN curl -fsSL -o /tmp/nfpm.tar.gz \
+      https://github.com/goreleaser/nfpm/releases/download/v2.41.0/nfpm_2.41.0_Linux_x86_64.tar.gz \
+    && tar -C /usr/local/bin -xzf /tmp/nfpm.tar.gz nfpm \
+    && rm -f /tmp/nfpm.tar.gz
+
+ENV QT_ROOT=/opt/Qt/${QT_VERSION}/gcc_64
+ENV PATH=${QT_ROOT}/bin:$PATH
+ENV CMAKE_PREFIX_PATH=${QT_ROOT}
+
+WORKDIR /src

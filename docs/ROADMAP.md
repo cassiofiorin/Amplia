@@ -607,22 +607,31 @@ Publicar deixa de ser só Flatpak: **cada fase concluída sai em todos os format
 (D-130), e a revisão R2.1 cria os formatos que faltam. A ordem abaixo é por retorno, não por
 facilidade.
 
-Base de compatibilidade: **glibc 2.35** (Ubuntu 22.04 / Debian 12), que cobre a maior parte
-das máquinas em uso. O binário do Flatpak **não serve de referência** para o AppImage — ele
-nasce contra o SDK 6.10. AppImage, `.deb` e `.rpm` são compilados dentro de um contêiner com
-essa base, não no SDK.
+Base de compatibilidade: **glibc 2.36** (Debian 12), que cobre a maior parte das máquinas em
+uso. O binário do Flatpak **não serve de referência** para o AppImage — ele nasce contra o SDK
+6.10. AppImage, `.deb` e `.rpm` são compilados dentro de um contêiner com essa base, não no SDK.
 
-- [ ] **R2.1a — AppImage**: `Dockerfile` fixo (Ubuntu 22.04) com as dependências de build;
+O Ubuntu 22.04 foi descartado como base: o FFmpeg 4.4 dele nem compila o `decoder_ffmpeg.cpp`
+(o código usa a API de canais do FFmpeg 5). O Qt 6.8.3 vem do `aqtinstall`, porque o Qt do
+Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, então
+`src/core/src/file_info.cpp` tem o caminho alternativo.
+
+- [x] **R2.1a — AppImage** (feito em 12/12, D-169): `packaging/docker/Dockerfile.package`
+      (Debian 12 + Qt 6.8.3 do aqt + nfpm); `scripts/build-packages.sh appimage`;
       `cmake --install` num `AppDir/usr`; `linuxdeploy` + `linuxdeploy-plugin-qt` fechando o
-      arquivo. Empacotados: Qt 6 (xcb **e** wayland, imageformats, estilos), FFmpeg, TagLib,
-      SQLite, `libsystemd` e **`libpipewire`/`libspa`** (o cliente tem de casar com o daemon
-      do usuário). `.desktop` e `.svg` saem de `packaging/`; falta o AppStream metainfo.
-      `scripts/build-appimage.sh` roda tudo isso num comando.
-- [ ] **R2.1b — `.deb`**: a partir do mesmo `AppDir` (`CPack` ou `nfpm`), mas **sem** embarcar
-      Qt/FFmpeg: declara as dependências e usa as do sistema, que é o que um `.deb` espera.
-- [ ] **R2.1c — `.rpm`**: idem, para Fedora/openSUSE (o `nfpm` cobre os dois formatos).
-- [ ] **R2.1d — portátil `.tar.gz`**: o `AppDir` sem o envelope do AppImage, para quem não tem
-      FUSE ou prefere rodar de uma pasta.
+      arquivo. Empacotados: Qt 6 (xcb **e** wayland — plugins de plataforma copiados à mão,
+      porque o plugin-qt só levou os `iconengines`), a família `libxcb-*` (sem ela o xcb do
+      Qt 6.5+ não abre), `libwayland-*`, FFmpeg, TagLib, SQLite, `libsystemd` e
+      **`libpipewire`/`libspa`**. Todo `libQt6*.so.6` vem do Qt empacotado: misturar com o
+      Qt do host dá erro de versão de símbolo (`Qt_6.11 not found`). `.desktop`, `.svg` e o
+      AppStream metainfo saem de `packaging/`.
+- [x] **R2.1b — `.deb`** (feito em 12/12, D-169): mesmo `AppDir` em `/opt/amplia` + wrapper
+      em `/usr/bin/amplia`, montado com **nfpm**. Ao contrário do plano original, o `.deb`
+      **embarca** Qt/FFmpeg: o pacote é autossuficiente e funciona em qualquer glibc 2.36+,
+      sem depender da versão de Qt da distro.
+- [x] **R2.1c — `.rpm`** (feito em 12/12, D-169): mesma receita, `nfpm` gerando o RPM.
+- [x] **R2.1d — portátil `.tar.gz`** (feito em 12/12, D-169): o `AppDir` com um wrapper
+      `AppRun` próprio, para quem não tem FUSE ou prefere rodar de uma pasta.
 - [ ] **R2.1e — AUR (`PKGBUILD`)**: arquivo no repositório, compilando do fonte; a comunidade
       mantém. Sem binário nosso.
 - [ ] **R2.1f — Flathub**: publicar a entrada da loja (metainfo, capturas, revisão do `NOTICE`),

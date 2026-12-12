@@ -3703,3 +3703,36 @@ herdado) também não — conferido nas três combinações com `AMPLIA_OPEN_HEL
   e consegue reproduzir o token da build que está testando.
 - Os 9 ganchos de diagnóstico (`AMPLIA_LANG`, `AMPLIA_*_LOG`, `AMPLIA_DEBUG_*`) ficam de
   fora: não tocam áudio, não alteram banco nem janela.
+
+## D-169 — Os quatro pacotes Linux saem do mesmo AppDir, construído em Debian 12 com Qt 6.8.3
+
+**Data:** 12/12/2026. **Contexto:** R2.1 pede AppImage, `.deb`, `.rpm` e portátil
+`.tar.gz`, e a promessa da série R é "o mesmo Amplia em qualquer Linux".
+
+- **A base é Debian 12, não Ubuntu 22.04.** O código usa a API de canais do FFmpeg 5
+  (`ch_layout`, `AVChannelLayout`); o FFmpeg 4.4 do Ubuntu 22.04 não compila o
+  `decoder_ffmpeg.cpp`. O Debian 12 traz FFmpeg 5.1, CMake 3.25 e glibc 2.36 (praticamente
+  o alvo 2.35 do roadmap).
+- **O Qt é o 6.8.3 do aqtinstall, não o do apt.** O Qt do Debian é antigo demais para o
+  projeto; o do aqt é a mesma série LTS que o Flatpak usa e é a única peça fora do apt.
+- **GCC 12 não tem `std::chrono::clock_cast`.** `src/core/src/file_info.cpp` ganhou um
+  caminho alternativo por `#if` que só usa `clock_cast` quando a biblioteca oferece; o
+  Debian 12 usa a conversão por `duration_cast`.
+- **Um único AppDir para os quatro formatos.** `scripts/package-linux.sh` monta o AppDir
+  com Qt, FFmpeg, TagLib, SQLite, systemd e PipeWire, e cada formato é só o envelope:
+  AppImage (`linuxdeploy --output appimage`), `.tar.gz` (o AppDir com um wrapper),
+  `.deb`/`.rpm` (o mesmo AppDir em `/opt/amplia` + wrapper em `/usr/bin/amplia`, via
+  **nfpm**). Nada de dependência de Qt ou FFmpeg do sistema — o pacote é autossuficiente.
+- **O que o linuxdeploy não pegou sozinho, e por quê:** os plugins de plataforma do Qt
+  (o plugin-qt copiou só os `iconengines`), `libxcb-cursor`/`libxcb-icccm`/`libxcb-keysyms`
+  (o linuxdeploy trata `libxcb-*` como biblioteca do sistema) e `libwayland-client`/
+  `-cursor`/`-egl`. Copiar só o plugin e deixar a família xcb vir do sistema dava erro de
+  **versão de símbolo** (`Qt_6.11 not found`) porque o `libQt6XcbQpa` do host era 6.11
+  contra o Qt 6.8 empacotado. A regra que ficou: **todo `libQt6*.so.6` e toda a família
+  xcb/wayland vêm do Qt/deb empacotado**, nunca do host.
+- **Verificação:** o AppImage abre em Wayland e em XWayland e toca. Durante o teste, uma
+  instância antiga (processo com o nome `AppRun`, que é o link do AppImage) continuou
+  escutando o socket de instância única e as execuções seguintes saíam em silêncio com
+  código 0 — o comportamento está certo, o "defeito" era a instância anterior viva.
+  Fica a lição de teste: `ss -xlp | grep Amplia.instance` antes de concluir que o
+  binário não abre.
