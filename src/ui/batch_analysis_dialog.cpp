@@ -4,6 +4,8 @@
 #include <QCheckBox>
 #include <QCoreApplication>
 #include <QTime>
+
+#include "test_hooks.h"
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -195,7 +197,9 @@ void BatchAnalysisDialog::start() {
   plan.attempts = std::clamp(settings.value("analysis/attempts", 3).toInt(), 1, 6);
 
   // Gancho de teste: limitar a passada a n faixas e forçar o modo sem clique.
-  const int limit = qEnvironmentVariableIntValue("AMPLIA_BATCH_ANALYSIS_LIMIT");
+  const int limit = AMPLIA_TEST_HOOK("AMPLIA_BATCH_ANALYSIS_LIMIT")
+                        ? qEnvironmentVariableIntValue("AMPLIA_BATCH_ANALYSIS_LIMIT")
+                        : 0;
   std::vector<std::string> first;
   if (limit > 0 && cache_ != nullptr) {
     first = cache_->tracksToAnalyze(limit, plan.includeLowConfidence, plan.floorConfidence, nullptr);

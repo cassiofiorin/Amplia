@@ -14,6 +14,7 @@
 #include "check_style.h"
 #include "main_window.h"
 #include "translator.h"
+#include "test_hooks.h"
 
 namespace {
 
@@ -111,7 +112,7 @@ int main(int argc, char** argv) {
   (*current)->show();
 
   // Escape de depuração: exercita o caminho de "Reiniciar agora" sem clicar no diálogo.
-  if (qEnvironmentVariableIsSet("AMPLIA_RESTART_TEST")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_RESTART_TEST")) {
     QTimer::singleShot(1200, &app, [&app, current] {
       QSettings settings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
       settings.setValue(QStringLiteral("general/language"),

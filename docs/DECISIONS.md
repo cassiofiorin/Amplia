@@ -3673,3 +3673,33 @@ esquerda).
 - A fila ganhou **delegate próprio** (`queueDelegate_`), alimentado com
   `pathQueue_.size()` em `refreshQueuePanel()` — a mesma regra da playlist, agora com a
   contagem certa. Conferido com a estação de 19 faixas: `10` a `19` aparecem inteiros.
+
+## D-168 — Ganchos de teste com duas chaves, e nenhum na release
+
+Os 63 ganchos de ambiente (`AMPLIA_OPEN_*`, `AMPLIA_TEST_*`, `AMPLIA_START_STATION`,
+`AMPLIA_BATCH_*`, `AMPLIA_EXPORT_SHARE`, `AMPLIA_MARK_UNMEASURED`…) existiam em toda
+build, esperando só a variável. Isso já custou caro duas vezes nesta bancada: música
+tocada em volume alto por um gancho esquecido e um `AMPLIA_TEST_XWAYLAND_OFF` herdado
+que trocou o backend sozinho.
+
+Agora são **duas chaves**, e as duas precisam valer:
+
+1. **Build com `-DAMPLIA_TEST_HOOKS=ON`** (`AMPLIA_TEST_HOOKS=1 ./scripts/build-flatpak.sh`).
+   Desligado — o padrão — a macro `AMPLIA_TEST_HOOK(nome)` vira `false` no
+   pré-processador: o corpo do gancho não é compilado e o nome da variável não entra no
+   binário. A release não tem como obedecer a nenhum deles.
+2. **`AMPLIA_TEST_TOKEN=<token>`**, com `token = primeiros 16 hex de sha256(commit completo)`.
+   O build Flatpak não tem `.git` no sandbox, então o script calcula o token e o passa
+   por `-DAMPLIA_TEST_TOKEN=…`; fora do sandbox o CMake calcula sozinho.
+
+O token sozinho não liga gancho nenhum, e o gancho sozinho (script antigo, ambiente
+herdado) também não — conferido nas três combinações com `AMPLIA_OPEN_HELP`.
+
+- **Não é segurança**: quem tem o fonte e a build calcula o token em um comando
+  (`git rev-parse HEAD | tr -d '\n' | sha256sum | cut -c1-16`). A fechadura serve para
+  acidente, script velho e build publicada — não para atacante.
+- A regra fica **comentada em `src/ui/test_hooks.h.in`**, de propósito fora do README, como
+  o autor pediu: quem for revisar ou desenvolver em cima encontra a explicação no código
+  e consegue reproduzir o token da build que está testando.
+- Os 9 ganchos de diagnóstico (`AMPLIA_LANG`, `AMPLIA_*_LOG`, `AMPLIA_DEBUG_*`) ficam de
+  fora: não tocam áudio, não alteram banco nem janela.

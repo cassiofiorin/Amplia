@@ -1,0 +1,54 @@
+// Gerado pelo CMake a partir de src/ui/test_hooks.h.in — não editar.
+//
+// Ganchos de teste (as variáveis AMPLIA_* que abrem janela, tocam áudio ou mexem no
+// banco) existem em duas condições, e as duas precisam valer:
+//
+//   1. O build foi feito com -DAMPLIA_TEST_HOOKS=ON. Na release a opção fica OFF e as
+//      chamadas viram `false` no pré-processador: o corpo do gancho não é compilado.
+//
+//   2. O processo recebe AMPLIA_TEST_TOKEN com o token desta build:
+//
+//        token = primeiros 16 hexadecimais de sha256(commit completo)
+//
+//      Conferir na mão (o mesmo cálculo que o CMake faz):
+//
+//        git rev-parse HEAD | tr -d '\n' | sha256sum | cut -c1-16
+//
+//      ou, com a build instalada, rodar `flatpak run --env=...` passando o token certo:
+//
+//        flatpak run --env=AMPLIA_TEST_TOKEN=9f3c1a04b7e25d68
+//                    --env=AMPLIA_START_STATION=1 io.github.cassiofiorin.Amplia
+//
+// Por que existe: script antigo que ainda exporta AMPLIA_OPEN_FILEINFO, ou variável
+// herdada do shell, não liga nada numa build nova — o token muda a cada commit. Isso
+// permite que outra pessoa desenvolva em cima da ferramenta (a regra está aqui, no
+// código, não no README) sem que uma build publicada obedeça a essas variáveis.
+//
+// O que isto NÃO é: segurança. Quem tem o fonte e a build calcula o token em um
+// comando. A fechadura serve para acidente e para build antiga, não para atacante.
+#pragma once
+
+#include <QByteArray>
+#include <QtGlobal>
+
+namespace wamp::ui {
+
+inline constexpr char kTestToken[] = "@AMPLIA_TEST_TOKEN@";
+
+/// Verdadeiro só quando a build foi compilada com os ganchos e o processo trouxe o
+/// token desta build. `name` serve de documentação no ponto de chamada.
+inline bool testHook(const char* name) {
+  // Duas chaves: a variável do gancho E o token desta build. O token sozinho não liga
+  // nada, e a variável sozinha (script antigo) também não.
+  return qEnvironmentVariableIsSet(name) && qgetenv("AMPLIA_TEST_TOKEN") == QByteArray(kTestToken);
+}
+
+}  // namespace wamp::ui
+
+#ifdef AMPLIA_TEST_HOOKS
+/// No build de desenvolvimento, a variável só vale com o token da build.
+#define AMPLIA_TEST_HOOK(name) ::wamp::ui::testHook(name)
+#else
+/// Na release a chamada não chega a existir: nem o nome da variável fica no binário.
+#define AMPLIA_TEST_HOOK(name) false
+#endif

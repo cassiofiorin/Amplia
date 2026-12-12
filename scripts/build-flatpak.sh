@@ -43,7 +43,34 @@ echo "flatpak-builder: ${runner[*]}"
 jobs=()
 if [[ -n "${AMPLIA_BUILD_JOBS:-}" ]]; then jobs=(--jobs="$AMPLIA_BUILD_JOBS"); fi
 
-exec "${runner[@]}" \
+# Ganchos de teste: só entram no binário com AMPLIA_TEST_HOOKS=1 e, mesmo lá, exigem
+# AMPLIA_TEST_TOKEN com o token desta build (a regra está em src/ui/test_hooks.h.in).
+build_manifest="$manifest"
+if [[ "${AMPLIA_TEST_HOOKS:-0}" == "1" ]]; then
+  token="$(git -C "$here" rev-parse HEAD | tr -d '\n' | sha256sum | cut -c1-16)"
+  build_manifest="$here/packaging/.build-test-hooks.yml"
+  # O fonte entra no sandbox sem .git, então o token vem daqui, não do CMake.
+  python3 - "$manifest" "$build_manifest" "$token" <<'PYM'
+import sys
+
+src, dst, token = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(src, encoding="utf-8").read()
+needle = "      - -DCMAKE_BUILD_TYPE=RelWithDebInfo\n"
+if needle not in text:
+    raise SystemExit("config-opts do CMAKE_BUILD_TYPE não encontrado no manifest")
+extra = "      - -DAMPLIA_TEST_HOOKS=ON\n" + f"      - -DAMPLIA_TEST_TOKEN={token}\n"
+text = text.replace(needle, needle + extra, 1)
+open(dst, "w", encoding="utf-8").write(text)
+PYM
+  printf 'ganchos de teste: ON — token %s\n' "$token"
+else
+  printf 'ganchos de teste: OFF (build de release)\n'
+fi
+
+"${runner[@]}" \
   --user --install --force-clean --disable-rofiles-fuse "${jobs[@]}" \
   --state-dir="$work/state" \
-  "$work/build" "$manifest"
+  "$work/build" "$build_manifest"
+status=$?
+if [[ "$build_manifest" != "$manifest" ]]; then rm -f "$build_manifest"; fi
+exit $status

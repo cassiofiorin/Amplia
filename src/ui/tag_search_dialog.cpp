@@ -17,6 +17,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <algorithm>
+#include "test_hooks.h"
 
 namespace wamp::ui {
 namespace {
@@ -124,7 +125,7 @@ TagSearchDialog::TagSearchDialog(const TagQuery& query, QWidget* parent)
   statusLabel_->setText(tr("Ajuste os campos e clique em Buscar."));
 
   // Gancho de teste: sem clique em diálogo modal, a busca não teria como ser fotografada.
-  if (qEnvironmentVariableIsSet("AMPLIA_TAG_SEARCH_GO")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TAG_SEARCH_GO")) {
     QTimer::singleShot(400, this, [this] { startSearch(); });
   }
 }

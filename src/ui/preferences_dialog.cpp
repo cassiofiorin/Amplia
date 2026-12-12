@@ -26,6 +26,7 @@
 #include <QVBoxLayout>
 
 #include "wamp/scrobbler.h"
+#include "test_hooks.h"
 
 PreferencesDialog::PreferencesDialog(bool shuffle, int level, bool closeToTray,
                                      bool restartOnPlay, bool visualEnabled, int visualFps,
@@ -361,7 +362,7 @@ PreferencesDialog::PreferencesDialog(bool shuffle, int level, bool closeToTray,
   });
   // Gancho de captura: a aba escolhida por variável de ambiente, porque clique sintético não
   // chega a diálogo modal no XWayland.
-  if (qEnvironmentVariableIsSet("AMPLIA_PREFERENCES_TAB")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_PREFERENCES_TAB")) {
     tabs->setCurrentIndex(qEnvironmentVariableIntValue("AMPLIA_PREFERENCES_TAB"));
   }
 
@@ -381,7 +382,9 @@ PreferencesDialog::PreferencesDialog(bool shuffle, int level, bool closeToTray,
   calibrationStatus_->setEnabled(visualEnabled);
 
   // AMPLIA_PREFS_TAB=1 abre direto no Scrobbling e =2 no Visualização (conferir o desenho).
-  const int startTab = qEnvironmentVariableIntValue("AMPLIA_PREFS_TAB");
+  const int startTab = AMPLIA_TEST_HOOK("AMPLIA_PREFS_TAB")
+                           ? qEnvironmentVariableIntValue("AMPLIA_PREFS_TAB")
+                           : 0;
   if (startTab > 0 && startTab < tabs->count()) tabs->setCurrentIndex(startTab);
 
   // A nota da regra de scrobble pertence à aba de scrobbling, não ao rodapé do diálogo.

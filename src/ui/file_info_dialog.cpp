@@ -26,6 +26,7 @@
 #include <QMessageBox>
 
 #include <algorithm>
+#include "test_hooks.h"
 
 namespace wamp::ui {
 namespace {
@@ -257,7 +258,7 @@ FileInfoDialog::FileInfoDialog(std::vector<std::string> paths, std::size_t index
   connect(searchButton_, &QPushButton::clicked, this, &FileInfoDialog::searchTags);
   // Gancho de teste: clique sintético não chega a diálogo modal, então a busca é aberta
   // por variável de ambiente quando o teste precisa fotografar a comparação campo a campo.
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_TAG_SEARCH")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_TAG_SEARCH")) {
     QTimer::singleShot(600, this, [this] { searchTags(); });
   }
   footer->addWidget(searchButton_);

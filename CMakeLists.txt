@@ -12,6 +12,28 @@ if(NOT AMPLIA_GIT_HASH)
   set(AMPLIA_GIT_HASH "sem-git")
 endif()
 
+# Token dos ganchos de teste: derivado do commit, muda a cada build publicada.
+# A regra está documentada em src/ui/test_hooks.h.in — de propósito fora do README.
+# O build Flatpak copia o fonte sem .git e não consegue calcular o token; nesse caso o
+# script passa -DAMPLIA_TEST_TOKEN=<token> e o valor daqui não é usado.
+set(AMPLIA_TEST_TOKEN "" CACHE STRING "Token dos ganchos de teste (vazio: deriva do commit)")
+if(NOT AMPLIA_TEST_TOKEN)
+  execute_process(
+    COMMAND git rev-parse HEAD
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    OUTPUT_VARIABLE AMPLIA_GIT_FULL
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET)
+  if(NOT AMPLIA_GIT_FULL)
+    set(AMPLIA_GIT_FULL "sem-git")
+  endif()
+  string(SHA256 AMPLIA_GIT_SHA "${AMPLIA_GIT_FULL}")
+  string(SUBSTRING "${AMPLIA_GIT_SHA}" 0 16 AMPLIA_TEST_TOKEN)
+endif()
+
+# Os ganchos de teste são opcionais: desligados, eles não existem no binário.
+option(AMPLIA_TEST_HOOKS "Ganchos de teste por variável de ambiente (off na release)" OFF)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

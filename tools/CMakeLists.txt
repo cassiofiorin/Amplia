@@ -35,7 +35,7 @@ add_executable(wamp-ui-preview
 
 target_include_directories(wamp-ui-preview PRIVATE ${CMAKE_SOURCE_DIR}/src/ui
                                                    ${CMAKE_SOURCE_DIR}/src/library/include)
-target_link_libraries(wamp-ui-preview PRIVATE wamp-core wamp-library wamp-scrobble wamp-tags Qt6::Widgets)
+target_link_libraries(wamp-ui-preview PRIVATE wamp-test-hooks wamp-core wamp-library wamp-scrobble wamp-tags Qt6::Widgets)
 target_compile_options(wamp-ui-preview PRIVATE -Wall -Wextra)
 
 set_target_properties(wamp-ui-preview PROPERTIES OUTPUT_NAME amplia-ui-preview)
@@ -67,7 +67,7 @@ add_executable(wamp-ui-smoke
 
 target_include_directories(wamp-ui-smoke PRIVATE ${CMAKE_SOURCE_DIR}/src/ui
                                                   ${CMAKE_SOURCE_DIR}/src/library/include)
-target_link_libraries(wamp-ui-smoke PRIVATE wamp-core wamp-library wamp-scrobble Qt6::Widgets)
+target_link_libraries(wamp-ui-smoke PRIVATE wamp-test-hooks wamp-core wamp-library wamp-scrobble Qt6::Widgets)
 target_compile_options(wamp-ui-smoke PRIVATE -Wall -Wextra)
 
 set_target_properties(wamp-ui-smoke PROPERTIES OUTPUT_NAME amplia-ui-smoke)

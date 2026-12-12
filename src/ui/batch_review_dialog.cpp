@@ -26,6 +26,7 @@
 #include "wamp/tag_cache.h"
 #include "wamp/work_key.h"
 #include "wamp/tag_editor.h"
+#include "test_hooks.h"
 
 namespace wamp::ui {
 namespace {
@@ -134,7 +135,7 @@ BatchReviewDialog::BatchReviewDialog(wamp::TagCache* cache, QWidget* parent)
 
   // Gancho de teste: marca a primeira faixa da página e grava, para exercitar o caminho de
   // escrita sem depender de clique (o ponteiro desta sessão às vezes fica preso).
-  if (qEnvironmentVariableIsSet("AMPLIA_REVIEW_MARK")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_REVIEW_MARK")) {
     QTimer::singleShot(500, this, [this] {
       if (cards_.empty()) return;
       for (auto& card : cards_) card.rowBox->setChecked(true);

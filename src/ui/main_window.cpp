@@ -78,6 +78,7 @@
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QPixmap>
+#include "test_hooks.h"
 #include <QStandardPaths>
 #include <QPushButton>
 #include <QSlider>
@@ -541,7 +542,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
                        .toBool()
                        ? 1
                        : 0));
-  if (qEnvironmentVariableIsSet("AMPLIA_BACKEND_SWITCHED")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_BACKEND_SWITCHED")) {
     const bool xcb = QGuiApplication::platformName().contains(QStringLiteral("xcb"));
     qInfo("amplia: backend trocado para %s", xcb ? "xcb" : QGuiApplication::platformName().toUtf8().constData());
     QTimer::singleShot(600, this, [this, xcb] {
@@ -573,7 +574,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
     settings.sync();
     restartWithPlatformChange();
   };
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_XWAYLAND_DIALOG")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_XWAYLAND_DIALOG")) {
     const bool value = qEnvironmentVariableIntValue("AMPLIA_TEST_XWAYLAND_DIALOG") != 0;
     // O ambiente é herdado pelo execv: sem tirar a variável (e sem comparar com o estado
     // atual) a sessão nova repetiria o pedido para sempre.
@@ -589,13 +590,13 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       });
     }
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_XWAYLAND_ON")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_XWAYLAND_ON")) {
     QTimer::singleShot(1500, this, [restartWithValue] { restartWithValue(true); });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_XWAYLAND_OFF")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_XWAYLAND_OFF")) {
     QTimer::singleShot(1500, this, [restartWithValue] { restartWithValue(false); });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_MODE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_MODE")) {
     const QString mode = qEnvironmentVariable("AMPLIA_TEST_MODE");
     QTimer::singleShot(1500, this, [this, mode] {
       setPlaylistMode(mode);
@@ -609,23 +610,23 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       });
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_RESIZE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_RESIZE")) {
     QTimer::singleShot(1200, this, [this] {
       resize(width(), compactHeight_ + qEnvironmentVariableIntValue("AMPLIA_TEST_RESIZE"));
     });
   }
 
   // Depuração: fecha pelo caminho normal (passa pelo closeEvent), para testar a bandeja.
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_HIDE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_HIDE")) {
     QTimer::singleShot(1500, this, [this] { close(); });
   }
 
   // Escape de depuração: salva a própria janela em PNG (sem capturar a tela do usuário).
-  if (qEnvironmentVariableIsSet("AMPLIA_GRAB")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_GRAB")) {
     const QString target = qEnvironmentVariable("AMPLIA_GRAB");
     // Atraso ajustável: útil para pegar a interface em estados transitórios (fila de
     // metadados, abertura da playlist). Padrão 2,5 s.
-    const int grabDelay = qEnvironmentVariableIsSet("AMPLIA_GRAB_DELAY_MS")
+    const int grabDelay = AMPLIA_TEST_HOOK("AMPLIA_GRAB_DELAY_MS")
                               ? qEnvironmentVariableIntValue("AMPLIA_GRAB_DELAY_MS")
                               : 2500;
     QTimer::singleShot(grabDelay, this, [this, target] {
@@ -660,7 +661,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
     queuePanel_->setVisible(true);
     refreshQueuePanel();
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_QUEUE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_QUEUE")) {
     QTimer::singleShot(1200, this, [this] {
       QStringList paths;
       for (int i = 0; i < std::min(3, list_->count()); ++i) {
@@ -676,7 +677,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   }
   // Gancho de teste: abre o lote do autotag com os áudios de uma pasta, sem passar pela
   // Biblioteca (que mexeria na configuração do usuário).
-  if (qEnvironmentVariableIsSet("AMPLIA_BATCH_TAGS")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_BATCH_TAGS")) {
     const QString folder = qEnvironmentVariable("AMPLIA_BATCH_TAGS");
     QTimer::singleShot(600, this, [this, folder] {
       QStringList paths;
@@ -690,13 +691,13 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
         }
       }
       wamp::ui::BatchTagDialog dialog(cache_.get(), paths, this);
-      if (qEnvironmentVariableIsSet("AMPLIA_BATCH_AUTOSTART")) {
+      if (AMPLIA_TEST_HOOK("AMPLIA_BATCH_AUTOSTART")) {
         QTimer::singleShot(200, &dialog, &wamp::ui::BatchTagDialog::start);
       }
       dialog.exec();
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_UNDO")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_UNDO")) {
     QTimer::singleShot(2500, this, [this] {
       if (cache_ == nullptr) return;
       const int restored = wamp::ui::BatchReviewDialog::undoLastBatch(cache_.get(), this, false);
@@ -706,7 +707,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       });
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_REVIEW")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_REVIEW")) {
     QTimer::singleShot(2500, this, [this] {
       if (cache_ == nullptr) return;
       qInfo("amplia: revisão com %d item(s)", cache_->reviewCount());
@@ -716,22 +717,22 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   }
   // Ganchos de teste do QoL: menu/popup não recebe clique sintético, então o estado é posto
   // por variável de ambiente para a captura.
-  if (qEnvironmentVariableIsSet("AMPLIA_SLEEP_MINUTES")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_SLEEP_MINUTES")) {
     const int minutes = qEnvironmentVariableIntValue("AMPLIA_SLEEP_MINUTES");
     QTimer::singleShot(600, this, [this, minutes] { setSleepTimer(minutes); });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_PREFERENCES")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_PREFERENCES")) {
     QTimer::singleShot(600, this, [this] { openPreferences(); });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_LIBRARY")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_LIBRARY")) {
     QTimer::singleShot(0, this, [this] { openLibrary(); });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_LIBRARY_RESCAN")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_LIBRARY_RESCAN")) {
     QTimer::singleShot(200, this, [this] { rescanLibrary(); });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_GRAB_LIBRARY")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_GRAB_LIBRARY")) {
     const QString target = qEnvironmentVariable("AMPLIA_GRAB_LIBRARY");
-    const int libraryDelay = qEnvironmentVariableIsSet("AMPLIA_GRAB_DELAY_MS")
+    const int libraryDelay = AMPLIA_TEST_HOOK("AMPLIA_GRAB_DELAY_MS")
                                  ? qEnvironmentVariableIntValue("AMPLIA_GRAB_DELAY_MS")
                                  : 4000;
     QTimer::singleShot(libraryDelay, this, [this, target] {
@@ -742,7 +743,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
     });
   }
 
-  if (qEnvironmentVariableIsSet("AMPLIA_GRAB_PLAYLIST")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_GRAB_PLAYLIST")) {
     const QString target = qEnvironmentVariable("AMPLIA_GRAB_PLAYLIST");
     QTimer::singleShot(3000, this, [this, target] {
       if (playlistIntegrated()) {
@@ -759,22 +760,22 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
     });
   }
 
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_EQUALIZER")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_EQUALIZER")) {
     QTimer::singleShot(400, this, &MainWindow::openEqualizer);
   }
 
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_FILEINFO")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_FILEINFO")) {
     QTimer::singleShot(400, this, &MainWindow::openFileInfo);
   }
 
   // Ajuda e Sobre também abrem sozinhos: são janelas que só o clique alcança.
-  if (qEnvironmentVariableIsSet("AMPLIA_START_STATION")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_START_STATION")) {
     // Teste sem ponteiro (o XWayland congela o mouse em algumas sessões): abre a estação
     // do mesmo jeito que o botão do nó abre.
     QTimer::singleShot(1500, this, [this] { startRadioStation(QString()); });
   }
   // F5 sem ponteiro: exportar/importar o arquivo do dataset pelo mesmo caminho do menu.
-  if (qEnvironmentVariableIsSet("AMPLIA_EXPORT_SHARE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_EXPORT_SHARE")) {
     const QString target = qEnvironmentVariable("AMPLIA_EXPORT_SHARE");
     QTimer::singleShot(1200, this, [this, target] {
       if (cache_ == nullptr) return;
@@ -788,7 +789,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
             qPrintable(target));
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_IMPORT_SHARE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_IMPORT_SHARE")) {
     const QString source = qEnvironmentVariable("AMPLIA_IMPORT_SHARE");
     QTimer::singleShot(1400, this, [this, source] {
       if (cache_ == nullptr) return;
@@ -807,7 +808,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       refreshLibrary();
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_UNDO_SHARE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_UNDO_SHARE")) {
     QTimer::singleShot(2600, this, [this] {
       if (cache_ == nullptr) return;
       wamp::TagCache::ShareImportRecord record;
@@ -822,7 +823,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       refreshLibrary();
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_SHARE_PREVIEW")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_SHARE_PREVIEW")) {
     // Só abre a pré-visualização, sem importar: é o gancho de captura do diálogo.
     QTimer::singleShot(1600, this, [this] {
       if (cache_ == nullptr) return;
@@ -842,14 +843,14 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       dialog->show();
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_HELP")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_HELP")) {
     QTimer::singleShot(400, this, &MainWindow::openHelp);
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_ABOUT")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_ABOUT")) {
     QTimer::singleShot(400, this, &MainWindow::openAbout);
   }
   // Aparência é não modal e também só abre por menu: o gancho confere o editor em captura.
-  if (qEnvironmentVariableIsSet("AMPLIA_MARK_UNMEASURED")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_MARK_UNMEASURED")) {
     // Gancho de teste: marca a faixa como "não medir" pelo mesmo caminho do Alt+3.
     const QString path = qEnvironmentVariable("AMPLIA_MARK_UNMEASURED");
     QTimer::singleShot(1200, this, [this, path] {
@@ -857,11 +858,11 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       qInfo("amplia: marcada como não medir %s", qPrintable(path));
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_THEME")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_THEME")) {
     QTimer::singleShot(700, this, &MainWindow::openThemeDialog);
   }
   // Avaliação rápida: abre a janela e, com AMPLIA_BATCH_ANALYSIS=1, já começa.
-  if (qEnvironmentVariableIsSet("AMPLIA_MEASUREMENT_INFO")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_MEASUREMENT_INFO")) {
     // Gancho de teste: abre a caixa "Como a medição funciona" sem mouse.
     QTimer::singleShot(2000, this, [this] {
       if (library_ != nullptr) library_->showMeasurementInfo();
@@ -870,7 +871,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   // Ganchos de teste do que não se consegue clicar por automação neste ambiente (o KWin
   // descarta os botões do dispositivo virtual do ydotool): entregam o **mesmo** evento pelo
   // filtro da janela, então exercitam o caminho real do Alt+clique e do arrasto do divisor.
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_ALTCLICK")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_ALTCLICK")) {
     const int row = qEnvironmentVariableIntValue("AMPLIA_TEST_ALTCLICK");
     QTimer::singleShot(1500, this, [this, row] {
       if (list_ == nullptr || row < 0 || row >= list_->count()) return;
@@ -886,7 +887,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       }
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_QUEUE_ALTCLICK")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_QUEUE_ALTCLICK")) {
     QTimer::singleShot(1700, this, [this] {
       if (queueList_ == nullptr || queueList_->count() == 0) {
         qInfo("amplia: fila vazia — nada a tirar");
@@ -901,7 +902,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       qInfo("amplia: alt+clique na fila — %d -> %d", before, static_cast<int>(pathQueue_.size()));
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_TEST_SPLIT")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_TEST_SPLIT")) {
     QTimer::singleShot(1900, this, [this] {
       if (split_ == nullptr || split_->count() < 2) return;
       QSplitterHandle* handle = split_->handle(1);
@@ -922,10 +923,10 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
             sizes.value(0), sizes.value(1));
     });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_ANALYSIS")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_ANALYSIS")) {
     QTimer::singleShot(900, this, &MainWindow::openBatchAnalysis);
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_BATCH_ANALYSIS")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_BATCH_ANALYSIS")) {
     QTimer::singleShot(1200, this, [this] {
       openBatchAnalysis();
       if (analysisDialog_ == nullptr) return;
@@ -936,10 +937,10 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   }
 
   // Escape de depuração: abre o Jump to File sozinho (usado para conferir o desenho).
-  if (qEnvironmentVariableIsSet("AMPLIA_CALIBRATE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_CALIBRATE")) {
     QTimer::singleShot(1500, this, [this] { calibrateVisual(nullptr); });
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_OPEN_JUMP")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_OPEN_JUMP")) {
     QTimer::singleShot(400, this, &MainWindow::openJumpToFile);
   }
   // Camada A da F5: o mapa de teclas do original, sem inventar combinações.
@@ -3091,7 +3092,7 @@ void MainWindow::setRepeatMode(int mode) {
 }
 
 void MainWindow::buildTray() {
-  if (qEnvironmentVariableIsSet("AMPLIA_NO_TRAY")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_NO_TRAY")) {
     qInfo("amplia: agente desligado por AMPLIA_NO_TRAY");
     return;
   }
@@ -3352,7 +3353,7 @@ void MainWindow::calibrateVisual(PreferencesDialog* dialog) {
   // 40% de folga: o desenho pode ocupar no máximo 60% do orçamento de um quadro.
   const int fps = std::clamp(static_cast<int>(std::floor(600.0 / std::max(0.05, p95))), 10, 60);
   const double cpu = p95 * fps / 10.0;
-  if (qEnvironmentVariableIsSet("AMPLIA_CALIBRATE_LOG")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_CALIBRATE_LOG")) {
     qInfo("calibracao: p95=%.2f ms fps=%d cpu=%.1f%% (%zu amostras)", p95, fps, cpu, costs.size());
   }
   if (dialog != nullptr) dialog->setCalibrationResult(fps, p95);
@@ -4188,7 +4189,7 @@ void MainWindow::schedulePendingPlaylistOpen() {
   // só é enviado quando a principal já foi mapeada. Com a playlist integrada não há janela
   // nenhuma para subordinar (e em X11 o pedido de parentesco não depende do mapeamento).
   const int defaultDelay = (playlistIntegrated() || windowPositionSupported()) ? 0 : 200;
-  const int delay = qEnvironmentVariableIsSet("AMPLIA_PLAYLIST_DELAY_MS")
+  const int delay = AMPLIA_TEST_HOOK("AMPLIA_PLAYLIST_DELAY_MS")
                         ? qEnvironmentVariableIntValue("AMPLIA_PLAYLIST_DELAY_MS")
                         : defaultDelay;
   if (qEnvironmentVariableIsSet("AMPLIA_DEBUG_WINDOWS")) {
@@ -4352,7 +4353,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     connect(keep, &QPushButton::clicked, &dialog, &QDialog::reject);
     connect(leave, &QPushButton::clicked, &dialog, &QDialog::accept);
 
-    if (qEnvironmentVariableIsSet("AMPLIA_GRAB_GUARD")) {
+    if (AMPLIA_TEST_HOOK("AMPLIA_GRAB_GUARD")) {
       // Depuração: fotografa o próprio diálogo e responde "continuar" (a sessão de teste
       // não tem como clicar).
       dialog.show();
@@ -5346,22 +5347,22 @@ void MainWindow::openLibrary() {
             .toByteArray();
     if (!saved.isEmpty()) library_->restoreGeometry(saved);
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_LIBRARY_VIEW")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_LIBRARY_VIEW")) {
     library_->selectView(qEnvironmentVariableIntValue("AMPLIA_LIBRARY_VIEW"));
   }
   library_->installEventFilter(this);  // para salvar a posição quando ela se mover
   refreshHumorPresets();
   refreshLibrary();
-  if (qEnvironmentVariableIsSet("AMPLIA_LIBRARY_DYNAMICS")) library_->selectDynamics();
-  if (qEnvironmentVariableIsSet("AMPLIA_LIBRARY_RADIO")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_LIBRARY_DYNAMICS")) library_->selectDynamics();
+  if (AMPLIA_TEST_HOOK("AMPLIA_LIBRARY_RADIO")) {
     library_->selectStation();
     qInfo("amplia: rádio local blend=%d", seedBlend_);
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_LIBRARY_HUMOR")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_LIBRARY_HUMOR")) {
     library_->selectHumor(qEnvironmentVariable("AMPLIA_LIBRARY_HUMOR"));
     qInfo("amplia: humor '%s' selecionado", qPrintable(qEnvironmentVariable("AMPLIA_LIBRARY_HUMOR")));
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_HUMOR_SLIDERS")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_HUMOR_SLIDERS")) {
     const QStringList parts = qEnvironmentVariable("AMPLIA_HUMOR_SLIDERS").split(',');
     if (parts.size() == 4) {
       library_->setHumorDraft(parts[0].toDouble(), parts[1].toDouble(), parts[2].toDouble(),
@@ -5369,26 +5370,26 @@ void MainWindow::openLibrary() {
       qInfo("amplia: humor sliders '%s'", qPrintable(parts.join(',')));
     }
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_HUMOR_REVERT")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_HUMOR_REVERT")) {
     library_->revertHumorDraft();
     qInfo("amplia: humor revertido");
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_HUMOR_SAVE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_HUMOR_SAVE")) {
     const QString saved = qEnvironmentVariable("AMPLIA_HUMOR_SAVE");
     qInfo("amplia: salvar humor '%s' = %d", qPrintable(saved),
           saveHumorPresetNamed(saved) ? 1 : 0);
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_HUMOR_DELETE")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_HUMOR_DELETE")) {
     const int id = library_->humorPresetId();
     qInfo("amplia: remover humor id=%d", id);
     removeHumorPresetNow(id);
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_HUMOR_APPLY")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_HUMOR_APPLY")) {
     // Pausado: o teste não pode soltar áudio no alto-falante do usuário.
     applyHumorStation(false);
     qInfo("amplia: humor aplicado na fila (sem tocar)");
   }
-  if (qEnvironmentVariableIsSet("AMPLIA_HUMOR_TEST")) {
+  if (AMPLIA_TEST_HOOK("AMPLIA_HUMOR_TEST")) {
     humorTestDump(qEnvironmentVariable("AMPLIA_HUMOR_TEST"));
   }
   library_->show();
@@ -5461,7 +5462,7 @@ void MainWindow::refreshLibrary() {
     }
     const std::vector<wamp::LibraryEntry> rows = stationRows();
     library_->setRows(rows);
-    if (qEnvironmentVariableIsSet("AMPLIA_LIBRARY_RADIO")) {
+    if (AMPLIA_TEST_HOOK("AMPLIA_LIBRARY_RADIO")) {
       qInfo("amplia: prévia da rádio %d faixa(s) blend=%d", static_cast<int>(rows.size()),
             seedBlend_);
     }
@@ -5485,7 +5486,7 @@ void MainWindow::refreshLibrary() {
     }
     const std::vector<wamp::LibraryEntry> rows = humorRows();
     library_->setRows(rows);
-    if (qEnvironmentVariableIsSet("AMPLIA_LIBRARY_HUMOR")) {
+    if (AMPLIA_TEST_HOOK("AMPLIA_LIBRARY_HUMOR")) {
       qInfo("amplia: prévia do humor %d faixa(s) '%s' ag=%.0f tom=%.0f est=%.0f mistura=%.2f",
             static_cast<int>(rows.size()), qPrintable(library_->humorPresetName()),
             humorPoint_.agitation, humorPoint_.tone, humorPoint_.stability, humorBlend_);
@@ -6103,7 +6104,7 @@ void MainWindow::humorTestDump(const QString& presetName) {
       break;
     }
   }
-  if (!qEnvironmentVariableIsSet("AMPLIA_HUMOR_WRITE")) return;
+  if (!AMPLIA_TEST_HOOK("AMPLIA_HUMOR_WRITE")) return;
 
   // Ida e volta da persistência sem UI: gravar, recusar nome repetido, renomear, listar e
   // remover. Só roda com o hook explícito e sempre apaga o que criou.

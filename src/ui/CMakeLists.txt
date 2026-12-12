@@ -62,7 +62,16 @@ configure_file(version.h.in ${CMAKE_CURRENT_BINARY_DIR}/version.h @ONLY)
 
 set_target_properties(wamp PROPERTIES OUTPUT_NAME amplia)
 
-target_link_libraries(wamp PRIVATE wamp-core wamp-platform wamp-library wamp-tags wamp-scrobble Qt6::Widgets)
+configure_file(test_hooks.h.in ${CMAKE_CURRENT_BINARY_DIR}/test_hooks.h @ONLY)
+# Quem compila arquivos de src/ui (o app e as ferramentas de teste) precisa do header
+# gerado e, no build de desenvolvimento, da definição que liga os ganchos.
+add_library(wamp-test-hooks INTERFACE)
+target_include_directories(wamp-test-hooks INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
+if(AMPLIA_TEST_HOOKS)
+  target_compile_definitions(wamp-test-hooks INTERFACE AMPLIA_TEST_HOOKS)
+endif()
+
+target_link_libraries(wamp PRIVATE wamp-test-hooks wamp-core wamp-platform wamp-library wamp-tags wamp-scrobble Qt6::Widgets)
 target_compile_options(wamp PRIVATE -Wall -Wextra)
 target_include_directories(wamp PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 

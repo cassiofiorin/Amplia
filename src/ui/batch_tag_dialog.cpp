@@ -27,6 +27,7 @@
 #include "wamp/tag_cache.h"
 #include "wamp/tag_editor.h"
 #include "wamp/work_key.h"
+#include "test_hooks.h"
 
 namespace wamp::ui {
 namespace {
@@ -103,7 +104,8 @@ BatchTagDialog::BatchTagDialog(wamp::TagCache* cache, const QStringList& paths, 
   const int total = static_cast<int>(all.size());
   // Gancho de teste: o limite pode ser reduzido por variável de ambiente para exercitar o
   // caminho do excedente sem precisar de 251 arquivos.
-  const int limit = qEnvironmentVariableIntValue("AMPLIA_BATCH_LIMIT") > 0
+  const int limit = AMPLIA_TEST_HOOK("AMPLIA_BATCH_LIMIT") &&
+                            qEnvironmentVariableIntValue("AMPLIA_BATCH_LIMIT") > 0
                         ? qEnvironmentVariableIntValue("AMPLIA_BATCH_LIMIT")
                         : kBatchLimit;
   const int sliceSize = std::min<int>(limit, total);
@@ -162,7 +164,7 @@ void BatchTagDialog::buildUi(int total, int sliceSize, int restSize) {
   albumBox_->setChecked(false);
   // Gancho de teste: a caixa nasce desligada, e clique sintético em diálogo modal não chega
   // (o XWayland entrega ao diálogo só com foco real). A variável liga a caixa para o teste.
-  if (qEnvironmentVariableIsSet("AMPLIA_BATCH_ALBUM")) albumBox_->setChecked(true);
+  if (AMPLIA_TEST_HOOK("AMPLIA_BATCH_ALBUM")) albumBox_->setChecked(true);
   albumBox_->setToolTip(tr("Lê o disco uma vez no MusicBrainz e usa as faixas dele para casar "
                           "com as da pasta. Uma consulta por pasta em vez de uma por faixa."));
   layout->addWidget(albumBox_);
