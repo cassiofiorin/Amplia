@@ -1376,7 +1376,8 @@ void MainWindow::buildUi() {
   queueList_->setDropIndicatorShown(true);
   // Mesmo desenho da lista de cima: fonte e cor do texto vêm do tema, sem cor própria.
   queueList_->setFont(list_->font());
-  queueList_->setItemDelegate(new PlaylistDelegate(queueList_));
+  queueDelegate_ = new PlaylistDelegate(queueList_);
+  queueList_->setItemDelegate(queueDelegate_);
   queueList_->setStyleSheet(QStringLiteral("QListWidget { background: %1; border: none; }")
                                 .arg(wamp::ui::activeTheme().listBg.name()));
   queueList_->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -5001,6 +5002,12 @@ void MainWindow::refreshQueuePanel() {
   } else {
     queueHeader_->setText(empty ? tr("Na fila (0) — solte faixas aqui.")
                                 : tr("Na fila (%1)").arg(pathQueue_.size()));
+  }
+  // Os dígitos do gutter vêm do tamanho da fila: sem isso o delegate ficava com o
+  // contador da playlist e "10" era pintado como "0" (o número é cortado à esquerda).
+  if (queueDelegate_ != nullptr) {
+    queueDelegate_->setTrackCount(static_cast<int>(pathQueue_.size()));
+    queueList_->viewport()->update();
   }
   if (queueToggle_ != nullptr) {
     const bool open = !queuePanelUserHidden_;

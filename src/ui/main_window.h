@@ -451,6 +451,9 @@ class MainWindow final : public QMainWindow {
   wamp::ui::ClickSlider* volumeSlider_ = nullptr;
   QListWidget* list_ = nullptr;
   PlaylistDelegate* delegate_ = nullptr;
+  /// A fila tem delegate próprio: o gutter do número precisa dos dígitos da fila, não
+  /// dos da playlist — com o contador zerado, "10" saía como "0".
+  PlaylistDelegate* queueDelegate_ = nullptr;
   QWidget* playlistWindow_ = nullptr;
   QWidget* playlistPanel_ = nullptr;
   class QVBoxLayout* mainLayout_ = nullptr;

@@ -3661,3 +3661,15 @@ para o mesmo gesto. O menu da linha volta a dizer "Enfileirar (Alt+clique esquer
 
 O divisor da fila (D-165) fica como está: altura arrastável, cinco linhas de piso e rolagem
 para o resto.
+
+## D-167 — O gutter da fila conta os itens da fila
+
+O painel "Na fila" usa o mesmo `PlaylistDelegate` da playlist, mas o delegate guarda a
+contagem de faixas para decidir quantos dígitos cabem no gutter do número — e a fila
+passava a contagem da **playlist**. Com 9 itens o gutter ficava do tamanho de um dígito,
+e o décimo era pintado como `0` (o número é desenhado alinhado à direita e cortado à
+esquerda).
+
+- A fila ganhou **delegate próprio** (`queueDelegate_`), alimentado com
+  `pathQueue_.size()` em `refreshQueuePanel()` — a mesma regra da playlist, agora com a
+  contagem certa. Conferido com a estação de 19 faixas: `10` a `19` aparecem inteiros.
