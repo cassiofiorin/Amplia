@@ -27,7 +27,7 @@ painel da fila estiver aberto, a fila vem logo abaixo.
   embaralha a ordem; `Repetir` faz a lista girar.
 - **Enfileirar** (ou `Alt+clique` numa linha; de novo, tira da fila) põe a faixa na frente
   da ordem, sem perder o resto. A fila tem origens: playlist, biblioteca ou rádio.
-- **Remover**: `Delete` remove a seleção, `Ctrl+Delete` mantém só ela, `Alt+Delete` tira as
+- **Remover**: `Delete` ou `Alt+clique` numa linha da fila tira a faixa; `Delete` remove a seleção, `Ctrl+Delete` mantém só ela, `Alt+Delete` tira as
   faixas que sumiram do disco.
 - **Manipulação**: arraste linhas para reordenar, `Ctrl+setas` movem a seleção de lugar.
 - **Fonte**: `Ctrl+=` e `Ctrl+-` aumentam e diminuem o texto; `Ctrl+Shift+0` volta ao padrão.

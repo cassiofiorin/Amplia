@@ -28,7 +28,7 @@ open, the queue sits right under it.
   the order; `Repeat` makes the list loop.
 - **Enqueue** (or `Alt+click` a row; again to take it out of the queue) puts the track ahead
   of the order without losing the rest. Queue entries carry an origin: playlist, library or radio.
-- **Remove**: `Delete` removes the selection, `Ctrl+Delete` keeps only it, `Alt+Delete`
+- **Remove**: `Delete` or `Alt+click` on a queue row drops the track; `Delete` removes the selection, `Ctrl+Delete` keeps only it, `Alt+Delete`
   drops files that vanished from disk.
 - **Editing**: drag rows to reorder, `Ctrl+arrows` move the selection around.
 - **Font**: `Ctrl+=` and `Ctrl+-` grow and shrink the text; `Ctrl+Shift+0` resets it.

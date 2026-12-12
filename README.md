@@ -227,7 +227,8 @@ lido.
 A fila (botão **Enfileirar**) toca antes de seguir a ordem da playlist — é a "JTF" do
 Winamp. O contador aparece na barra de status. A altura dela é sua: arraste a divisória
 entre a playlist e a fila; as duas ficam com pelo menos cinco faixas visíveis, e a fila
-rola quando tem mais do que cabe. Ela sobrevive ao fechamento: na abertura
+rola quando tem mais do que cabe. `Alt+clique` numa linha da fila a tira de lá; a playlist
+não é tocada. Ela sobrevive ao fechamento: na abertura
 seguinte a playlist volta em pausa e o bloco **Na fila** continua de onde parou, inclusive
 quando veio de uma estação.
 
@@ -899,7 +900,8 @@ bar). Nothing blocks the window — you can play while the rest is read.
 The queue (**Queue** button) plays before following the playlist order — it is Winamp's
 "JTF". The counter appears in the status bar. Its height is yours: drag the divider between
 the playlist and the queue; both keep at least five visible rows, and the queue scrolls when
-it has more than fits. It survives closing: on the next start the
+it has more than fits. `Alt+click` on a queue row drops it from the queue; the playlist is
+not touched. It survives closing: on the next start the
 playlist comes back paused and the **Queue** panel continues where it stopped, including
 when it came from a station.
 

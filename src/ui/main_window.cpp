@@ -886,6 +886,21 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
       }
     });
   }
+  if (qEnvironmentVariableIsSet("AMPLIA_TEST_QUEUE_ALTCLICK")) {
+    QTimer::singleShot(1700, this, [this] {
+      if (queueList_ == nullptr || queueList_->count() == 0) {
+        qInfo("amplia: fila vazia — nada a tirar");
+        return;
+      }
+      const int before = static_cast<int>(pathQueue_.size());
+      QListWidgetItem* item = queueList_->item(0);
+      const QPoint pos = queueList_->visualItemRect(item).center();
+      QMouseEvent press(QEvent::MouseButtonPress, pos, queueList_->viewport()->mapToGlobal(pos),
+                        Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+      QApplication::sendEvent(queueList_->viewport(), &press);
+      qInfo("amplia: alt+clique na fila — %d -> %d", before, static_cast<int>(pathQueue_.size()));
+    });
+  }
   if (qEnvironmentVariableIsSet("AMPLIA_TEST_SPLIT")) {
     QTimer::singleShot(1900, this, [this] {
       if (split_ == nullptr || split_->count() < 2) return;
@@ -3971,6 +3986,19 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
   }
 
   // Arrastar arquivos sobre a **fila**: enfileira (origem 1 = biblioteca), sem tocar.
+  if (queueList_ != nullptr && watched == queueList_->viewport() &&
+      event->type() == QEvent::MouseButtonPress) {
+    auto* mouse = static_cast<QMouseEvent*>(event);
+    // Alt+clique numa linha da fila tira a faixa da fila (o gesto simétrico do Alt+clique
+    // na playlist, que enfileira). Sem modificador, o clique só seleciona.
+    if (mouse->button() == Qt::LeftButton && (mouse->modifiers() & Qt::AltModifier)) {
+      QListWidgetItem* item = queueList_->itemAt(mouse->position().toPoint());
+      if (item != nullptr) {
+        rejectQueuedItem(static_cast<std::size_t>(queueList_->row(item)));
+        return true;
+      }
+    }
+  }
   if (queueList_ != nullptr && watched == queueList_->viewport()) {
     if (event->type() == QEvent::DragEnter || event->type() == QEvent::DragMove) {
       auto* drag = static_cast<QDragMoveEvent*>(event);
