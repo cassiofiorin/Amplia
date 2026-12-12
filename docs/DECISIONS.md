@@ -3638,3 +3638,18 @@ pediu três coisas de uma vez: rolar até todas, deixar de ter altura fixa e pod
 3. Documentação acertada nos dois idiomas: `README.md` (§ "A playlist"/"The playlist" e
    "Ir para a faixa"), `help/ajuda-pt.md`, `help/ajuda-en.md` e a linha do `docs/ROADMAP.md`
    que anunciava o atalho.
+
+## D-166 — `Alt+clique` mexe na fila, não na playlist (11/12)
+
+No dia seguinte à D-165 o autor viu o resultado e voltou atrás: **"o alt+clique esta removendo
+itens da playlist (acredito que foi o que eu pedi, mas foi erro meu) o correto deveria ser
+remover da fila"**.
+
+Regra final: `Alt+clique esquerdo` numa linha **enfileira** a faixa e, se ela **já está na
+fila**, tira (`toggleQueue`). A playlist só perde linha por `Delete` ou pelo menu — um
+modificador que apaga linhas sem confirmação, ao lado de outro que enfileira, era alto demais
+para o mesmo gesto. O menu da linha volta a dizer "Enfileirar (Alt+clique esquerdo)" e
+"Remover da playlist" sem atalho; `docs/ROADMAP.md` e as duas ajudas acompanham.
+
+O divisor da fila (D-165) fica como está: altura arrastável, cinco linhas de piso e rolagem
+para o resto.

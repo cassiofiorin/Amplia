@@ -858,14 +858,6 @@ The tracks that have been measured here since the import are left alone.</transl
         <translation>%1 duplicate row(s) removed</translation>
     </message>
     <message>
-        <source>Remover da playlist (Alt+clique esquerdo)</source>
-        <translation>Remove from playlist (Alt+left click)</translation>
-    </message>
-    <message>
-        <source>Faixa removida da playlist</source>
-        <translation>Track removed from the playlist</translation>
-    </message>
-    <message>
         <source>RÁDIO</source>
         <translation>RADIO</translation>
     </message>
@@ -1013,6 +1005,14 @@ The files stay on disk.</numerusform>
     <message>
         <source>Remover</source>
         <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Enfileirar (Alt+clique esquerdo)</source>
+        <translation>Enqueue (Alt+left click)</translation>
+    </message>
+    <message>
+        <source>Remover da playlist</source>
+        <translation>Remove from playlist</translation>
     </message>
     <message>
         <source>Nada foi removido (%1)</source>

@@ -25,8 +25,8 @@ painel da fila estiver aberto, a fila vem logo abaixo.
 
 - **Ordenar**: título, artista, álbum, caminho, duração ou data de modificação. `Embaralhar`
   embaralha a ordem; `Repetir` faz a lista girar.
-- **Enfileirar** (menu da linha ou arrastar até a fila) põe a faixa na frente da ordem, sem
-  perder o resto. A fila tem origens: playlist, biblioteca ou rádio.
+- **Enfileirar** (ou `Alt+clique` numa linha; de novo, tira da fila) põe a faixa na frente
+  da ordem, sem perder o resto. A fila tem origens: playlist, biblioteca ou rádio.
 - **Remover**: `Delete` remove a seleção, `Ctrl+Delete` mantém só ela, `Alt+Delete` tira as
   faixas que sumiram do disco.
 - **Manipulação**: arraste linhas para reordenar, `Ctrl+setas` movem a seleção de lugar.
@@ -56,7 +56,8 @@ tocada** — nenhuma faixa da estação entra nela.
 - **Colunas**: clique no cabeçalho para ordenar; `Nota` aceita clique para dar de 0 a 5
   estrelas, e clique na mesma nota limpa.
 - **Rodapé**: Tocar, Enfileirar, Adicionar à playlist e (no modo rádio) Tocar estação dessa
-  música. `Alt+clique` numa linha remove a faixa; duplo clique toca. Tocar
+  música. `Alt+clique` numa linha enfileira — e, se ela já está na fila, tira; duplo clique
+  toca. Tocar
   estação enche a fila a partir da faixa escolhida (ou da que está tocando) sem tocar nada.
 
 - **Avaliar BPM e tom**: `Opções ▸ Avaliar BPM e tom da biblioteca…` mede o que ainda não

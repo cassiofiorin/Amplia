@@ -202,8 +202,9 @@ do Winamp: 0% segue a ordem da lista, 100% sorteia por toda a playlist e os valo
 meio sorteiam dentro de um trecho à frente, sem repetir a faixa atual nem as últimas que
 tocaram. Botão `⇄` na barra de transporte liga e desliga.
 
-Na lista, `Enter` toca a faixa selecionada e `Delete` remove; **`Alt+clique esquerdo`
-remove a faixa** e clique direito abre o menu com reproduzir, enfileirar e remover. *Limpar playlist* pede confirmação, porque um clique acidental ali custa a
+Na lista, `Enter` toca a faixa selecionada e `Delete` remove; `Alt+clique esquerdo`
+enfileira (de novo, tira da fila) e clique direito abre o menu com reproduzir, enfileirar
+e remover. *Limpar playlist* pede confirmação, porque um clique acidental ali custa a
 lista inteira.
 
 Os sliders de posição e de volume pulam para onde você clica (não só arrastando o
@@ -875,8 +876,8 @@ rate: 0% follows the list order, 100% shuffles across the whole playlist, and va
 between shuffle within a window ahead, without repeating the current track or the last ones
 played. The `⇄` button on the transport row turns it on and off.
 
-In the list, `Enter` plays the selected track and `Delete` removes it; **`Alt+left click`
-removes the track** and right click opens the menu with play, queue and remove. *Clear
+In the list, `Enter` plays the selected track and `Delete` removes it; `Alt+left click`
+queues (again to unqueue) and right click opens the menu with play, queue and remove. *Clear
 playlist* asks for confirmation, because one accidental click there costs the whole list.
 
 The position and volume sliders jump to where you click (not only by dragging the handle):

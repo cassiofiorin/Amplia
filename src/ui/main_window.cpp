@@ -1275,8 +1275,7 @@ void MainWindow::buildUi() {
   list_->setDragDropMode(QAbstractItemView::DragDrop);
   list_->setDefaultDropAction(Qt::MoveAction);
   list_->setDropIndicatorShown(true);
-  // Alt+clique esquerdo remove a faixa (D-165); enfileirar é pelo menu, pelo arrasto até a
-  // fila ou pelo "Enfileirar" do rodapé. Clique direito abre o menu.
+  // Alt+clique esquerdo enfileira (como o JTFE do Winamp); clique direito abre o menu.
   list_->viewport()->installEventFilter(this);
   // Enter toca a selecionada, Delete remove — atalhos da lista do Winamp.
   list_->installEventFilter(this);
@@ -3838,11 +3837,12 @@ void MainWindow::showListMenu(const QPoint& globalPos) {
   const std::string rowPath = playlist_->at(static_cast<std::size_t>(row));
   const bool queued = std::any_of(pathQueue_.begin(), pathQueue_.end(),
                                   [&rowPath](const QueueEntry& entry) { return entry.path == rowPath; });
-  QAction* queue = menu.addAction(queued ? tr("Tirar da fila") : tr("Enfileirar"));
+  QAction* queue = menu.addAction(queued ? tr("Tirar da fila")
+                                         : tr("Enfileirar (Alt+clique esquerdo)"));
   menu.addSeparator();
   // Mesmo texto do menu da fila e da Biblioteca, para cair na mesma tradução.
   QAction* tagInfo = menu.addAction(tr("Ver tag (Alt+3)"));
-  QAction* remove = menu.addAction(tr("Remover da playlist (Alt+clique esquerdo)"));
+  QAction* remove = menu.addAction(tr("Remover da playlist"));
   QAction* dedupe = menu.addAction(tr("Remover faixas repetidas"));
 
   QAction* chosen = menu.exec(globalPos);
@@ -3904,16 +3904,10 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (mouse->button() == Qt::LeftButton && alt) {
       QListWidgetItem* item = list_->itemAt(mouse->position().toPoint());
       if (item != nullptr) {
-        // Alt+clique esquerdo tira a faixa da lista, sem passar pelo menu (pedido do autor,
-        // 11/12). Enfileirar ficou no menu, no arrasto até a fila e no rodapé.
-        const std::size_t row = static_cast<std::size_t>(list_->row(item));
-        const bool wasPlaying = playlist_->currentIndex() == row;
-        playlist_->removeAt(row);
-        playlistDirty_ = true;
-        rebuildPlaylist();
-        updateNextUp();
-        if (wasPlaying) refresh();
-        statusBar()->showMessage(tr("Faixa removida da playlist"), 3000);
+        // Alt+clique esquerdo enfileira (de novo, tira da fila), como no JTFE do Winamp.
+        // Chegou a remover a faixa por um dia, e remover sem aviso ao lado de enfileirar é
+        // um risco alto demais para um modificador: quem remove é `Delete` ou o menu (D-166).
+        toggleQueue(list_->row(item));
         return true;
       }
     }
