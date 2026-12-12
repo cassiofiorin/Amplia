@@ -82,6 +82,7 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QSplitter>
+#include <QSplitterHandle>
 #include <QStatusBar>
 #include <QSystemTrayIcon>
 #include <QStringList>
@@ -864,6 +865,46 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
     // Gancho de teste: abre a caixa "Como a medição funciona" sem mouse.
     QTimer::singleShot(2000, this, [this] {
       if (library_ != nullptr) library_->showMeasurementInfo();
+    });
+  }
+  // Ganchos de teste do que não se consegue clicar por automação neste ambiente (o KWin
+  // descarta os botões do dispositivo virtual do ydotool): entregam o **mesmo** evento pelo
+  // filtro da janela, então exercitam o caminho real do Alt+clique e do arrasto do divisor.
+  if (qEnvironmentVariableIsSet("AMPLIA_TEST_ALTCLICK")) {
+    const int row = qEnvironmentVariableIntValue("AMPLIA_TEST_ALTCLICK");
+    QTimer::singleShot(1500, this, [this, row] {
+      if (list_ == nullptr || row < 0 || row >= list_->count()) return;
+      QListWidgetItem* item = list_->item(row);
+      list_->scrollToItem(item);
+      for (int pass = 0; pass < 2; ++pass) {
+        const QPoint pos = list_->visualItemRect(item).center();
+        QMouseEvent press(QEvent::MouseButtonPress, pos, list_->viewport()->mapToGlobal(pos),
+                          Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+        QApplication::sendEvent(list_->viewport(), &press);
+        qInfo("amplia: alt+clique de teste %d/2 na linha %d — fila agora com %d",
+              pass + 1, row, static_cast<int>(pathQueue_.size()));
+      }
+    });
+  }
+  if (qEnvironmentVariableIsSet("AMPLIA_TEST_SPLIT")) {
+    QTimer::singleShot(1900, this, [this] {
+      if (split_ == nullptr || split_->count() < 2) return;
+      QSplitterHandle* handle = split_->handle(1);
+      if (handle == nullptr) return;
+      const QPoint start = handle->rect().center();
+      const QPoint moved = start - QPoint(0, 120);  // puxa para cima: a fila cresce
+      QMouseEvent press(QEvent::MouseButtonPress, start, handle->mapToGlobal(start),
+                        Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(handle, &press);
+      QMouseEvent move(QEvent::MouseMove, moved, handle->mapToGlobal(moved),
+                       Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(handle, &move);
+      QMouseEvent release(QEvent::MouseButtonRelease, moved, handle->mapToGlobal(moved),
+                          Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+      QApplication::sendEvent(handle, &release);
+      const QList<int> sizes = split_->sizes();
+      qInfo("amplia: divisor movido 120 px — playlist %d, fila %d",
+            sizes.value(0), sizes.value(1));
     });
   }
   if (qEnvironmentVariableIsSet("AMPLIA_OPEN_ANALYSIS")) {
@@ -2857,10 +2898,18 @@ void MainWindow::applyGaplessTrackChange(const QString& path) {
       break;
     }
   }
-  if (index == wamp::Playlist::kNone) index = playlist_->add(native);
-  playlist_->setCurrent(index);
-  rebuildPlaylist();
-  list_->scrollToItem(list_->item(static_cast<int>(index)));
+  if (index == wamp::Playlist::kNone) {
+    // Faixa que não é da playlist (fila, rádio, arquivo avulso) emendada pelo gapless: não
+    // entra na lista. Era o último furo do D-160 — a estação engordava a playlist sem que
+    // ninguém a ouvisse pela lista (visto em 11/12: "AURORA - All Is Soft Inside" no fim).
+    playlist_->setCurrent(wamp::Playlist::kNone);
+    rebuildPlaylist();
+    list_->clearSelection();
+  } else {
+    playlist_->setCurrent(index);
+    rebuildPlaylist();
+    list_->scrollToItem(list_->item(static_cast<int>(index)));
+  }
 
   const wamp::TrackInfo track = engine_->track();
   if (!track.path.empty()) {

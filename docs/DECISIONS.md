@@ -3490,6 +3490,14 @@ E o par de botões ficou com papéis distintos, que era a dúvida: no nó da Rá
 começa a estação e toca; **Enfileirar** enche a fila com ela **sem tocar**. Fora do nó, os dois
 seguem como sempre foram (tocar a seleção / pôr na fila).
 
+**Adendo (11/12) — o último furo do guard era o gapless.** `MainWindow::applyGaplessTrackChange`
+(`src/ui/main_window.cpp:2845`) procurava a faixa na playlist e, quando não achava, fazia
+`playlist_->add(native)`: uma emenda gapless vinda da estação **acrescentava a faixa ao fim da
+playlist**. Encontrado ao conferir a INI depois de um teste: duas entradas a mais (baseline
+1391 → 1393), a última delas a faixa que estava tocando. Agora, quando o índice é `kNone`, o
+current vai para `wamp::Playlist::kNone`, a lista é reconstruída sem seleção e nada é
+acrescentado. As duas entradas de teste saíram da INI (1391).
+
 ## D-161 — O dataset sai por arquivo, e a herança entra com 70% da confiança
 
 A F5 começou pelo lado que não depende de rede: **exportar** o que foi medido aqui e
