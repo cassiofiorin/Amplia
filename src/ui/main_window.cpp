@@ -81,6 +81,7 @@
 #include <QStandardPaths>
 #include <QPushButton>
 #include <QSlider>
+#include <QSplitter>
 #include <QStatusBar>
 #include <QSystemTrayIcon>
 #include <QStringList>
@@ -1274,14 +1275,24 @@ void MainWindow::buildUi() {
   list_->setDragDropMode(QAbstractItemView::DragDrop);
   list_->setDefaultDropAction(Qt::MoveAction);
   list_->setDropIndicatorShown(true);
-  // Alt+clique esquerdo enfileira (como o JTFE do Winamp); clique direito abre o menu.
+  // Alt+clique esquerdo remove a faixa (D-165); enfileirar é pelo menu, pelo arrasto até a
+  // fila ou pelo "Enfileirar" do rodapé. Clique direito abre o menu.
   list_->viewport()->installEventFilter(this);
   // Enter toca a selecionada, Delete remove — atalhos da lista do Winamp.
   list_->installEventFilter(this);
   connect(list_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
     playIndex(static_cast<std::size_t>(list_->row(item)));
   });
-  panelLayout->addWidget(list_, 1);
+  // A altura da lista e a da fila são do usuário: um divisor vertical entre as duas, com
+  // cinco faixas visíveis de cada lado como piso. Antes a fila tinha altura fixa (96 px) e
+  // só nove das dezenove linhas apareciam.
+  split_ = new QSplitter(Qt::Vertical, playlistPanel_);
+  split_->setChildrenCollapsible(false);
+  split_->setHandleWidth(6);
+  split_->addWidget(list_);
+  split_->setStretchFactor(0, 1);
+  split_->setStretchFactor(1, 0);
+  panelLayout->addWidget(split_, 1);
 
   // Fila própria: fica abaixo da lista, escondida quando vazia. É a única lista de "o que
   // toca depois" — as marcas numéricas antigas na playlist foram aposentadas (D-117).
@@ -1297,7 +1308,11 @@ void MainWindow::buildUi() {
   queueList_ = new QueueWidget(queuePanel_);
   queueList_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   queueList_->setSelectionMode(QAbstractItemView::SingleSelection);
-  queueList_->setMaximumHeight(96);
+  // Sem teto: a altura quem decide é o divisor. O piso de cinco linhas garante que dá para
+  // ler e rolar a fila sem arrastar nada primeiro.
+  const int rowHeight = std::max(18, list_->fontMetrics().height() + 8);
+  queueList_->setMinimumHeight(rowHeight * 5);
+  list_->setMinimumHeight(rowHeight * 5);
   queueList_->setDragEnabled(true);
   queueList_->setAcceptDrops(true);
   queueList_->viewport()->setAcceptDrops(true);
@@ -1341,7 +1356,9 @@ void MainWindow::buildUi() {
   queueLayout->addWidget(queueList_);
   queuePanel_->hide();
   queuePanelUserHidden_ = true;
-  panelLayout->addWidget(queuePanel_);
+  split_->addWidget(queuePanel_);
+  queuePanel_->setMinimumHeight(rowHeight * 5 + queueHeader_->sizeHint().height() + 8);
+  connect(split_, &QSplitter::splitterMoved, this, [this] { scheduleSettingsSave(); });
 
   // Ações com atalho vivem num lugar só: dois QAction com o mesmo atalho fariam o Qt
   // reclamar de atalho ambíguo. Topo e rodapé apontam para as mesmas instâncias.
@@ -3821,12 +3838,11 @@ void MainWindow::showListMenu(const QPoint& globalPos) {
   const std::string rowPath = playlist_->at(static_cast<std::size_t>(row));
   const bool queued = std::any_of(pathQueue_.begin(), pathQueue_.end(),
                                   [&rowPath](const QueueEntry& entry) { return entry.path == rowPath; });
-  QAction* queue = menu.addAction(queued ? tr("Tirar da fila")
-                                         : tr("Enfileirar (Alt+clique esquerdo)"));
+  QAction* queue = menu.addAction(queued ? tr("Tirar da fila") : tr("Enfileirar"));
   menu.addSeparator();
   // Mesmo texto do menu da fila e da Biblioteca, para cair na mesma tradução.
   QAction* tagInfo = menu.addAction(tr("Ver tag (Alt+3)"));
-  QAction* remove = menu.addAction(tr("Remover da playlist"));
+  QAction* remove = menu.addAction(tr("Remover da playlist (Alt+clique esquerdo)"));
   QAction* dedupe = menu.addAction(tr("Remover faixas repetidas"));
 
   QAction* chosen = menu.exec(globalPos);
@@ -3888,7 +3904,16 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (mouse->button() == Qt::LeftButton && alt) {
       QListWidgetItem* item = list_->itemAt(mouse->position().toPoint());
       if (item != nullptr) {
-        toggleQueue(list_->row(item));  // Alt+clique esquerdo enfileira
+        // Alt+clique esquerdo tira a faixa da lista, sem passar pelo menu (pedido do autor,
+        // 11/12). Enfileirar ficou no menu, no arrasto até a fila e no rodapé.
+        const std::size_t row = static_cast<std::size_t>(list_->row(item));
+        const bool wasPlaying = playlist_->currentIndex() == row;
+        playlist_->removeAt(row);
+        playlistDirty_ = true;
+        rebuildPlaylist();
+        updateNextUp();
+        if (wasPlaying) refresh();
+        statusBar()->showMessage(tr("Faixa removida da playlist"), 3000);
         return true;
       }
     }
@@ -4336,6 +4361,14 @@ void MainWindow::loadSettings() {
   remaining_ = settings.value(QStringLiteral("play/remaining"), false).toBool();
   libraryReopen_ = settings.value(QStringLiteral("library/reopen"), false).toBool();
   setPlaylistFontSize(settings.value(QStringLiteral("playlist/fontPx"), 11).toInt());
+  if (split_ != nullptr) {
+    const QStringList parts = settings.value(QStringLiteral("playlist/queueSplit")).toStringList();
+    if (parts.size() == 2) {
+      QList<int> sizes;
+      sizes << parts.at(0).toInt() << parts.at(1).toInt();
+      split_->setSizes(sizes);
+    }
+  }
   // Mistura da semente da Rádio local: 0 = só a faixa tocando, 100 = só o histórico.
   seedBlend_ = std::clamp(settings.value(QStringLiteral("radio/seedBlend"), 0).toInt(), 0, 100);
 
@@ -4571,6 +4604,13 @@ void MainWindow::saveSettings() {
   settings.setValue(QStringLiteral("radio/seedBlend"), seedBlend_);
   settings.setValue(QStringLiteral("ui/queueVisible"),
                     queuePanel_ != nullptr && queuePanel_->isVisible());
+  if (split_ != nullptr) {
+    const QList<int> sizes = split_->sizes();
+    QStringList parts;
+    parts.reserve(sizes.size());
+    for (int size : sizes) parts << QString::number(size);
+    settings.setValue(QStringLiteral("playlist/queueSplit"), parts);
+  }
   settings.setValue(QStringLiteral("window/easyMove"), easyMove_);
   if (playlistWindow_ != nullptr && playlistWindow_->isVisible()) {
     settings.setValue(QStringLiteral("window/playlistWidth"), playlistWindow_->width());

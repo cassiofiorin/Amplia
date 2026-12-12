@@ -202,9 +202,8 @@ do Winamp: 0% segue a ordem da lista, 100% sorteia por toda a playlist e os valo
 meio sorteiam dentro de um trecho à frente, sem repetir a faixa atual nem as últimas que
 tocaram. Botão `⇄` na barra de transporte liga e desliga.
 
-Na lista, `Enter` toca a faixa selecionada e `Delete` remove; `Alt+clique esquerdo`
-enfileira (de novo, tira da fila) e clique direito abre o menu com reproduzir, enfileirar
-e remover. *Limpar playlist* pede confirmação, porque um clique acidental ali custa a
+Na lista, `Enter` toca a faixa selecionada e `Delete` remove; **`Alt+clique esquerdo`
+remove a faixa** e clique direito abre o menu com reproduzir, enfileirar e remover. *Limpar playlist* pede confirmação, porque um clique acidental ali custa a
 lista inteira.
 
 Os sliders de posição e de volume pulam para onde você clica (não só arrastando o
@@ -225,7 +224,9 @@ por vez, na barra de status). Nada bloqueia a janela — dá para tocar enquanto
 lido.
 
 A fila (botão **Enfileirar**) toca antes de seguir a ordem da playlist — é a "JTF" do
-Winamp. O contador aparece na barra de status. Ela sobrevive ao fechamento: na abertura
+Winamp. O contador aparece na barra de status. A altura dela é sua: arraste a divisória
+entre a playlist e a fila; as duas ficam com pelo menos cinco faixas visíveis, e a fila
+rola quando tem mais do que cabe. Ela sobrevive ao fechamento: na abertura
 seguinte a playlist volta em pausa e o bloco **Na fila** continua de onde parou, inclusive
 quando veio de uma estação.
 
@@ -489,8 +490,8 @@ Abre a busca sobre a playlist já carregada: digite pedaços do título, do arti
 As **setas** `↑`/`↓` andam pela lista sem tirar o foco do campo, então dá para digitar e
 escolher na mesma mão. `Enter` toca a faixa e fecha a janela; `Ctrl+Enter` enfileira e
 deixa aberta, para enfileirar várias; `Esc` fecha sem tocar. O contador mostra quantas
-casaram. **Alt+clique esquerdo** numa linha enfileira sem fechar a janela, igual à lista
-principal — dá para montar a fila inteira ali dentro.
+casaram. **Alt+clique esquerdo** numa linha enfileira sem fechar a janela — dá para montar
+a fila inteira ali dentro.
 
 ### Barra de status
 
@@ -874,8 +875,8 @@ rate: 0% follows the list order, 100% shuffles across the whole playlist, and va
 between shuffle within a window ahead, without repeating the current track or the last ones
 played. The `⇄` button on the transport row turns it on and off.
 
-In the list, `Enter` plays the selected track and `Delete` removes it; `Alt+left click`
-queues (again to unqueue) and right click opens the menu with play, queue and remove. *Clear
+In the list, `Enter` plays the selected track and `Delete` removes it; **`Alt+left click`
+removes the track** and right click opens the menu with play, queue and remove. *Clear
 playlist* asks for confirmation, because one accidental click there costs the whole list.
 
 The position and volume sliders jump to where you click (not only by dragging the handle):
@@ -895,7 +896,9 @@ for "Artist - Title (m:ss)" as the reading queue advances (one track at a time, 
 bar). Nothing blocks the window — you can play while the rest is read.
 
 The queue (**Queue** button) plays before following the playlist order — it is Winamp's
-"JTF". The counter appears in the status bar. It survives closing: on the next start the
+"JTF". The counter appears in the status bar. Its height is yours: drag the divider between
+the playlist and the queue; both keep at least five visible rows, and the queue scrolls when
+it has more than fits. It survives closing: on the next start the
 playlist comes back paused and the **Queue** panel continues where it stopped, including
 when it came from a station.
 
@@ -1161,8 +1164,8 @@ Opens the search over the loaded playlist: type pieces of the title, artist, alb
 list without taking focus from the field, so you can type and choose with the same hand.
 `Enter` plays the track and closes the window; `Ctrl+Enter` queues and keeps it open, to
 enqueue several; `Esc` closes without playing. The counter shows how many matched.
-**Alt+left click** on a row queues without closing the window, just like the main list — you
-can build the whole queue in there.
+**Alt+left click** on a row queues without closing the window — you can build the whole
+queue in there.
 
 ### Status bar
 

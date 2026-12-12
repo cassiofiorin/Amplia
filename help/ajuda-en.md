@@ -26,8 +26,8 @@ open, the queue sits right under it.
 
 - **Sort**: title, artist, album, path, duration or modification date. `Shuffle` shuffles
   the order; `Repeat` makes the list loop.
-- **Enqueue** (or `Alt+click` a row) puts the track ahead of the order without losing the
-  rest. Queue entries carry an origin: playlist, library or radio.
+- **Enqueue** (the row menu, or dragging onto the queue) puts the track ahead of the order
+  without losing the rest. Queue entries carry an origin: playlist, library or radio.
 - **Remove**: `Delete` removes the selection, `Ctrl+Delete` keeps only it, `Alt+Delete`
   drops files that vanished from disk.
 - **Editing**: drag rows to reorder, `Ctrl+arrows` move the selection around.
@@ -58,7 +58,7 @@ playing.
 - **Columns**: click a header to sort; `Nota` takes a click to rate 0 to 5 stars, and
   clicking the same rating clears it.
 - **Footer**: Play, Enqueue, Add to playlist and (in radio mode) Play station from this
-  track. `Alt+click` a row enqueues instead of playing; double click plays. Play station
+  track. `Alt+click` a row removes the track; double click plays. Play station
   fills the queue from the chosen track (or the one playing) without playing anything.
 
 - **Evaluate BPM and key**: `Options ▸ Evaluate BPM and key of the library…` measures what

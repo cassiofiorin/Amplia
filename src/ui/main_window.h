@@ -38,6 +38,7 @@ class RoundButton;
 }
 class QMenu;
 class QSlider;
+class QSplitter;
 class QSystemTrayIcon;
 class ThemeDialog;
 class QTimer;
@@ -337,6 +338,7 @@ class MainWindow final : public QMainWindow {
   };
   std::vector<QueueEntry> pathQueue_;
   QWidget* queuePanel_ = nullptr;
+  QSplitter* split_ = nullptr;  ///< divide a lista e a fila; a altura fica com o usuário
   QLabel* queueHeader_ = nullptr;
   QListWidget* queueList_ = nullptr;
   QPushButton* queueToggle_ = nullptr;

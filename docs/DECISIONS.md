@@ -3617,3 +3617,24 @@ sublinhado **"Como a medição funciona"** — na prática o glifo pequeno passo
 ("pessimamente destacado", nas palavras do autor), e o link abre uma caixa com o que é medido,
 para que serve, como medir a biblioteca inteira sem som (~25 min para 7.600 faixas) e o critério
 completo, com o botão "Abrir a avaliação…".
+
+## D-165 — A fila divide a altura com a playlist, e Alt+clique tira a faixa (11/12)
+
+Com a estação enchendo a fila, o autor viu **"Na fila (19)"** com **nove** linhas na tela e
+pediu três coisas de uma vez: rolar até todas, deixar de ter altura fixa e poder remover com
+`Alt+clique` em vez de só pelo menu.
+
+1. **Divisor vertical** entre a lista e a fila (`QSplitter`, `split_` em
+   `src/ui/main_window.cpp`): as duas ficam com **cinco linhas visíveis como piso**
+   (`rowHeight * 5`, com `rowHeight = max(18, fontMetrics().height() + 8)`) e a altura é
+   escolhida arrastando. O teto de 96 px da fila (`queueList_->setMaximumHeight(96)`) saiu;
+   a lista rola quando tem mais do que cabe. A escolha é persistida em
+   `playlist/queueSplit` (dois inteiros, em `saveSettings`/`loadSettings`), e `splitterMoved`
+   agenda o salvamento — sem isso a divisória voltava ao meio a cada abertura.
+2. **`Alt+clique esquerdo` na playlist remove a faixa** (era enfileirar, herdado do JTFE do
+   Winamp). Enfileirar passou a ser só pelo menu da linha, pelo `Alt+clique` na janela de
+   busca e pelo arrasto até a fila. O menu diz o atalho: "Remover da playlist (Alt+clique
+   esquerdo)"; o rótulo antigo "Enfileirar (Alt+clique esquerdo)" virou "Enfileirar".
+3. Documentação acertada nos dois idiomas: `README.md` (§ "A playlist"/"The playlist" e
+   "Ir para a faixa"), `help/ajuda-pt.md`, `help/ajuda-en.md` e a linha do `docs/ROADMAP.md`
+   que anunciava o atalho.
