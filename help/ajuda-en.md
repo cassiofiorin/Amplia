@@ -67,9 +67,12 @@ playing.
   stores the result and stops. It runs **one track at a time** in a separate thread, so you
   can keep using the player while it works. The window shows progress, an **estimate of the
   finish time** and, at the end, how many were measured and how many were **not** — with the
-  reason for each one (too short, no music, no beat, no key or low confidence). Tracks below
-  the confidence floor are not marked and come back on the next run; check *Re-measure the
-  tracks with low confidence too* to include those that already had a measurement. The
+  reason for each one (too short, no music, no beat, no key or low confidence). **A track gets
+  two tries**: below the 40% confidence floor it is noted with the reason and is not tried
+  again — the *How measurement works* link next to the counter in Local radio and Mood, and
+  the evaluation window, explain the rule. In `Alt+3`, **Do not measure this track** keeps it
+  out of every run. Check *Re-measure the tracks with low confidence too* to include those
+  that already had a measurement. The
   result feeds Local radio and Mood, and never touches the tags.
 - **Unmeasured tracks**: `Options ▸ Unmeasured tracks…` lists the ones that were already
   tried and did not pass the floor, grouped by reason, with the **Re-measure these** button

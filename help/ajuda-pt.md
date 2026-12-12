@@ -65,9 +65,12 @@ tocada** — nenhuma faixa da estação entra nela.
   Vai **uma faixa por vez**, numa thread separada: dá para continuar usando o player
   enquanto roda. A janela mostra o andamento, a **previsão de término** e, no fim, quantas
   foram medidas e quantas **não** foram — com o motivo de cada uma (curta demais, sem
-  música, sem batida, sem tom ou confiança baixa). Faixa que fica abaixo do piso de
-  confiança não é marcada e volta na próxima passada; marque *Re-medir também as faixas com
-  confiança baixa* para incluir as que já tinham alguma medição. O resultado alimenta a
+  música, sem batida, sem tom ou confiança baixa). **Uma faixa tem duas tentativas**: abaixo
+  do piso de 40% de confiança ela é anotada com o motivo e não é tentada de novo — o link
+  *Como a medição funciona*, ao lado da contagem na Rádio local e no Humor, e a janela de
+  avaliação explicam o critério. No `Alt+3`, o botão **Não medir esta faixa** tira a faixa das
+  passadas para sempre. Marque *Re-medir também as faixas com confiança baixa* para incluir as
+  que já tinham alguma medição. O resultado alimenta a
   Rádio local e o Humor, e não altera as tags.
 - **Faixas não medidas**: `Opções ▸ Faixas não medidas…` lista as que já tentaram e não
   passaram do piso, agrupadas pelo motivo, com o botão **Re-medir estas** — que devolve a
