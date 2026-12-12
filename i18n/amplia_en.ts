@@ -1501,25 +1501,6 @@ The files stay on disk.</numerusform>
     </message>
 </context>
 <context>
-    <name>Scrobbler</name>
-    <message>
-        <source>Falta a API key do Last.fm.</source>
-        <translation>Missing the Last.fm API key.</translation>
-    </message>
-    <message>
-        <source>O Last.fm não respondeu a tempo.</source>
-        <translation>Last.fm did not answer in time.</translation>
-    </message>
-    <message>
-        <source>Falta o token do ListenBrainz.</source>
-        <translation>Missing the ListenBrainz token.</translation>
-    </message>
-    <message>
-        <source>O ListenBrainz não respondeu a tempo.</source>
-        <translation>ListenBrainz did not answer in time.</translation>
-    </message>
-</context>
-<context>
     <name>Theme</name>
     <message>
         <source>Verde LCD</source>
@@ -1750,6 +1731,25 @@ The files stay on disk.</numerusform>
     <message>
         <source>Sistema</source>
         <translation>System</translation>
+    </message>
+</context>
+<context>
+    <name>wamp::Scrobbler</name>
+    <message>
+        <source>Falta a API key do Last.fm.</source>
+        <translation>Missing the Last.fm API key.</translation>
+    </message>
+    <message>
+        <source>O Last.fm não respondeu a tempo.</source>
+        <translation>Last.fm did not answer in time.</translation>
+    </message>
+    <message>
+        <source>Falta o token do ListenBrainz.</source>
+        <translation>Missing the ListenBrainz token.</translation>
+    </message>
+    <message>
+        <source>O ListenBrainz não respondeu a tempo.</source>
+        <translation>ListenBrainz did not answer in time.</translation>
     </message>
 </context>
 <context>
