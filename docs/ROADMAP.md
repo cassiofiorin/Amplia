@@ -4,10 +4,33 @@ Cada fase tem um critério de pronto verificável. Uma fase só começa quando a
 toca de ponta a ponta — nada de três frentes abertas ao mesmo tempo.
 
 Cada fase concluída publica uma versão com **todos os formatos de empacotamento** disponíveis
-naquele momento (D-130). Hoje só existe Flatpak; a F8 cria os outros.
+naquele momento (D-130). Hoje só existe Flatpak; o R2.1 cria os outros.
 
-**Fila:** F6c (fechado) → **F8 (empacotamento)** → F3.1 (capa de álbum) → F4 (plugins) →
-F7 (skins). A busca de tags (seção "F6 — Busca de tags") segue em pausa.
+## De F para R — a ordem publicada em 12/12
+
+A construção fechou na 1.3.1 (F0–F5 concluídas). Daqui em diante a numeração separa as duas
+coisas que costumavam andar juntas:
+
+- **R — revisão.** Não acrescenta função: deixa o que existe instalável, estável e alcançável.
+  A revisão atual é **R2**, e ela fecha quando o último formato publica — na prática, quando o
+  Windows entra na mesma tag dos outros.
+- **F — expansão.** Acrescenta função nova. As expansões retomam em **F10**, sem reutilizar
+  número.
+
+Os rótulos antigos continuam valendo no que já foi escrito (`DECISIONS.md`, `ANDAMENTO.md`,
+mensagens de commit) e **não são renomeados**; quando uma menção nova precisar do rótulo antigo,
+ele vem entre parênteses.
+
+**Ordem publicada (vale a partir de 12/12):**
+
+1. **R2.1 — empacotamento e alcance** (era F7): R2.1a AppImage, R2.1b `.deb`, R2.1c `.rpm`,
+   R2.1d `.tar.gz`, R2.1e AUR, R2.1f Flathub, R2.1g importar dados do Flatpak, R2.1h release
+   única, **R2.1i Windows**.
+2. **F10 — conversão de formatos** (era F4B).
+3. **F11 — plugins `.so`** (era F9).
+4. **F12 — skins clássicas `.wsz`** (era F8).
+5. **F13 — perfis compartilhados** (era F6), condicional à adesão.
+6. Em pausa, fora da série: busca de tags (a antiga "F6B").
 
 ## F0 — Primeiro som nativo
 
@@ -495,9 +518,141 @@ Alt+3 sem abrir o arquivo duas vezes.
 - Fora de escopo por enquanto: gatilho automático por ociosidade do sistema (o modo segundo
   plano já convive com o uso, e o focado é explícito).
 
-## F4B — Conversão de formatos
+## F5 — Análises compartilhadas
 
-**Reordenada em 11/12 (autor):** sai de depois do QoL e vai para **depois da F7, inclusive o
+O BPM e o tom medidos aqui servem a quem ainda não tocou a faixa. A chave é a **obra**, nunca o
+caminho; o formato e as regras de confiança estão em
+[`COMPARTILHAMENTO.md`](COMPARTILHAMENTO.md) §3 e §4.
+
+- [x] **Exportar** por biblioteca ou por artista, em TSV `norm/v1` (só `analyzed = 1`) — Opções ▸ Exportar análises…
+- [x] **Importar** com prior herdado (`analyzed = 2`, confiança × 0,7), transação única e resumo — Opções ▸ Importar análises… (D-161)
+- [ ] **Leitura do banco** separando medida e herdada (o rodapé já conta medidas; ganha as herdadas)
+- [ ] **Mesmo validador** no app e no CI do repositório de dados
+
+**Pronto quando:** exportar no desktop e importar no notebook deixa as faixas com BPM e tom sem
+tocar nenhuma delas — e a primeira que tocar substitui o herdado pela medição local.
+
+---
+
+## F6 — Publicação: tradução e documentos (concluída)
+
+### F6a — Infraestrutura invisível (concluída)
+
+- `tr()` em toda string de interface; `QStringLiteral` só nos termos universais do display
+  (D-073) e em identificadores.
+- `i18n/amplia_pt_BR.ts` como fonte; `lupdate`/`lrelease` no CMake; `QTranslator` carregando
+  por `QLocale::system()` com fallback no português.
+- **Preferências ▸ Geral ▸ Idioma**: `Sistema`, `Português (Brasil)`, `English` (+ qualquer
+  `.qm` avulso em `~/.local/share/amplia/i18n/`).
+- Testes fixam o locale (senão as asserções em português quebram).
+- Critério de pronto: o app abre em português e em inglês **sem nenhuma string traduzida
+  ainda** além do que está no `.ts` de exemplo.
+
+### F6a.1 — Reinício da interface (concluída)
+
+- `MainWindow::setRestartHandler()` + `restartForLanguage()`; `main()` guarda a janela num
+  `shared_ptr` e recria no mesmo processo; `QMessageBox` com "Reiniciar agora" / "Na próxima".
+- Escape `AMPLIA_RESTART_TEST` para testar sem clique.
+
+### F6b — Tradução de verdade (concluída)
+
+- `amplia_en.ts` preenchido; espanhol opcional (é o próximo idioma com mais retorno).
+- Revisão visual idioma a idioma: rótulos de largura fixa, menus, diálogos, barra de status.
+- `CONTRIBUTING-TRANSLATIONS.md`: como traduzir, como testar com `.qm` avulso, o que não
+  traduzir (display), como abrir PR.
+- Critério de pronto: app inteiro em inglês sem sobra em português.
+
+### F6c — Documentação pública (concluída)
+
+Decidido em D-079: **um arquivo só**, português no topo, separador e inglês abaixo — com
+`[English](#english)` no cabeçalho e `[↑ Português](#amplia)` na metade inglesa.
+
+- [x] `COPYING` (GPL-3.0 verbatim) e `NOTICE` (dependências, licença comercial sob consulta,
+      não afiliação, código de terceiros).
+- [x] `ESTADO.md` movido para `docs/NOTAS-DE-SESSAO.md` e ignorado no git; README cita as notas
+      como registro de desenvolvimento.
+- [x] README em português: motivação e histórico, captura, tabela de fases corrigida, decisões
+      com link para os ADRs, limites conhecidos, traduções, licença e créditos.
+- [x] Metade em inglês (não é tradução literal: mesmas seções, frases mais curtas).
+- [x] `NOTICE` revisado na hora de publicar binário (versões de dependência do runtime).
+- [x] `## Instalar o pacote pronto` nas duas línguas, com o bundle da release e a remoção.
+- [x] Galeria de capturas (biblioteca, humor, ajuda) e a imagem da fila junto do parágrafo dela.
+- [x] Crédito a quem traduz: `help/idiomas.txt` alimenta o Sobre, e o crédito é do autor do PR.
+
+## Reordenação de 11/12 — alcance antes de gosto
+
+Decisão do autor depois da 1.3.0 (análises compartilhadas prontas): **o que traz gente nova vem
+antes do que dá conforto a quem já está aqui**. A F7 (empacotamento e alcance) sobe para a frente
+da fila; a F4B (conversão) desce para depois do Windows; a F6 (perfis) fica condicional à adesão.
+
+| Ordem | Fase | Por quê |
+|---|---|---|
+| 1 | **QoL curto** (itens 40, 41, 37.1) + **F5 resto** (rodapé com herdadas) | barato, fecha o que o uso apontou e o que a 1.3.0 deixou pela metade |
+| 2 | **F7a–d** (AppImage, `.deb`, `.rpm`, portátil) **+ F7g** (importar dados do Flatpak) | é o que permite instalar fora do Flatpak sem perder a biblioteca |
+| 3 | **F7h** (uma release só) + **F7f** (Flathub) | transforma os formatos em canal de distribuição |
+| 4 | **F7i** (Windows) | o custo grande, e o maior mercado: 4–6 semanas |
+| 5 | **F4B** (conversão) | depois do Windows, como pedido: ferramentas externas já resolvem, e centralizar é conveniência, não porta de entrada |
+| 6 | **F6** (perfis) | só com adesão que justifique — custo sem retorno até lá |
+| — | **F8/F9** (skins, plugins) | seguem no fim, como estavam |
+
+O que **não** muda: o Flatpak continua sendo o pacote oficial de referência (D-130) e cada fase
+concluída sai nele; a dívida dos controladores do `MainWindow` continua valendo como preparação
+antes de uma fase grande (ver "Dívida técnica" no fim deste arquivo).
+
+---
+
+## R2.1 — Empacotamento e alcance (era F7; inclui Windows desde 26/11)
+
+Publicar deixa de ser só Flatpak: **cada fase concluída sai em todos os formatos disponíveis**
+(D-130), e a revisão R2.1 cria os formatos que faltam. A ordem abaixo é por retorno, não por
+facilidade.
+
+Base de compatibilidade: **glibc 2.35** (Ubuntu 22.04 / Debian 12), que cobre a maior parte
+das máquinas em uso. O binário do Flatpak **não serve de referência** para o AppImage — ele
+nasce contra o SDK 6.10. AppImage, `.deb` e `.rpm` são compilados dentro de um contêiner com
+essa base, não no SDK.
+
+- [ ] **R2.1a — AppImage**: `Dockerfile` fixo (Ubuntu 22.04) com as dependências de build;
+      `cmake --install` num `AppDir/usr`; `linuxdeploy` + `linuxdeploy-plugin-qt` fechando o
+      arquivo. Empacotados: Qt 6 (xcb **e** wayland, imageformats, estilos), FFmpeg, TagLib,
+      SQLite, `libsystemd` e **`libpipewire`/`libspa`** (o cliente tem de casar com o daemon
+      do usuário). `.desktop` e `.svg` saem de `packaging/`; falta o AppStream metainfo.
+      `scripts/build-appimage.sh` roda tudo isso num comando.
+- [ ] **R2.1b — `.deb`**: a partir do mesmo `AppDir` (`CPack` ou `nfpm`), mas **sem** embarcar
+      Qt/FFmpeg: declara as dependências e usa as do sistema, que é o que um `.deb` espera.
+- [ ] **R2.1c — `.rpm`**: idem, para Fedora/openSUSE (o `nfpm` cobre os dois formatos).
+- [ ] **R2.1d — portátil `.tar.gz`**: o `AppDir` sem o envelope do AppImage, para quem não tem
+      FUSE ou prefere rodar de uma pasta.
+- [ ] **R2.1e — AUR (`PKGBUILD`)**: arquivo no repositório, compilando do fonte; a comunidade
+      mantém. Sem binário nosso.
+- [ ] **R2.1f — Flathub**: publicar a entrada da loja (metainfo, capturas, revisão do `NOTICE`),
+      não só o Flatpak instalado localmente.
+- [ ] **R2.1g — importar dados do Flatpak**: Preferências ▸ "Importar dados do Flatpak" copia
+      INI, `library.db` e presets de `~/.var/app/io.github.cassiofiorin.Amplia/` para
+      `~/.config/cassiofiorin/` e `~/.local/share/cassiofiorin/Amplia/`. Sem isso a biblioteca
+      indexada "some" na primeira abertura fora do Flatpak.
+- [ ] **R2.1h — uma release só**: a tag `vX.Y.Z` gera Flatpak + AppImage + `.deb` + `.rpm` +
+      `.tar.gz` no mesmo workflow, com checksums e notas de versão.
+
+- [ ] **R2.1i — Windows**: o port completo. Saída de áudio **WASAPI** por trás do
+      `IAudioOutput` (`src/core/include/wamp/audio_output.h`; hoje só existe
+      `makePipeWireOutput()`), build MSVC + CMake + vcpkg (Qt 6, FFmpeg, TagLib, SQLite), sem
+      sd-bus (o MPRIS vira **SMTC**, o controle de mídia do sistema), bandeja pelo
+      `QSystemTrayIcon`, instalador **Inno Setup** e assinatura de código (decisão de custo a
+      parte: o certificado EV é o que evita o aviso do SmartScreen), DPI e fontes conferidos.
+      Estimativa honesta: **4 a 6 semanas** em tempo parcial; o caminho sem SMTC e sem
+      assinatura sai em ~2 semanas, mas entrega um aviso do Windows na primeira execução.
+
+**Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS
+fica fora do roadmap: exigiria CoreAudio e outro ciclo de vida de janela, sem público estimado.
+
+**Pronto quando:** uma tag publica todos os formatos de uma vez; o AppImage abre numa máquina
+com glibc 2.35 sem instalar nada; o `.deb`/`.rpm` abrem com a biblioteca que veio do Flatpak já
+importada; e o `.exe` toca a mesma biblioteca no Windows, com o mesmo banco e os mesmos presets.
+
+## F10 — Conversão de formatos (era F4B)
+
+**Reordenada em 11/12 (autor):** sai de depois do QoL e vai para **depois do R2.1, inclusive o
 Windows**. O motivo é o retorno: conversão já tem boas ferramentas externas e não traz gente nova
 para o app, enquanto instalar em qualquer sistema é o que permite a expansão — e centralizar tudo
 numa ferramenta só deixa de ser urgente quando o resto do caminho já está fechado. A ideia
@@ -526,23 +681,70 @@ completo, 3–4 horas para o caminho curto (só MP3, VBR, sem fila).
 
 ---
 
-## F5 — Análises compartilhadas
+## F11 — Plugins `.so` (era F9; foi F4 em 26/11)
 
-O BPM e o tom medidos aqui servem a quem ainda não tocou a faixa. A chave é a **obra**, nunca o
-caminho; o formato e as regras de confiança estão em
-[`COMPARTILHAMENTO.md`](COMPARTILHAMENTO.md) §3 e §4.
+- [ ] ABI C versionada (`wamp_plugin_v1`)
+- [ ] Pontos de extensão: DSP e visualização
+- [ ] Carregamento por diretório de plugins + isolamento de falha (plugin não derruba o app)
+- [ ] Plugin de exemplo no repositório
 
-- [x] **Exportar** por biblioteca ou por artista, em TSV `norm/v1` (só `analyzed = 1`) — Opções ▸ Exportar análises…
-- [x] **Importar** com prior herdado (`analyzed = 2`, confiança × 0,7), transação única e resumo — Opções ▸ Importar análises… (D-161)
-- [ ] **Leitura do banco** separando medida e herdada (o rodapé já conta medidas; ganha as herdadas)
-- [ ] **Mesmo validador** no app e no CI do repositório de dados
-
-**Pronto quando:** exportar no desktop e importar no notebook deixa as faixas com BPM e tom sem
-tocar nenhuma delas — e a primeira que tocar substitui o herdado pela medição local.
+**Pronto quando:** um plugin de DSP externo altera o som sem recompilar o app.
 
 ---
 
-## F6 — Perfis compartilhados (condicional à adesão)
+## F12 — Skins clássicas (`.wsz`) (era F8; foi F7 em 26/11)
+
+Foi a **F7** entre 20/11 e 12/12 (na época a F5 ficou reservada para os atalhos e a F6 para a
+busca de tags, que está em pausa); virou **F12** em 12/12, quando a numeração passou a separar
+revisão (R) de expansão (F).
+
+Alinhado em 20/11: **só skins clássicas**, que é o que o acervo público guarda — o
+[Winamp Skin Museum](https://skins.webamp.org/) expõe mais de 100 mil `.wsz` vindos da
+coleção do Internet Archive. Skins "modern" (`.wal`, Wasabi XML + Maki) ficam de fora: são
+um motor de interface inteiro, e o próprio autor do Webamp desistiu delas.
+
+O que uma skin clássica **é**, na prática: um conjunto de bitmaps com coordenadas fixas
+(`main.bmp`, `cbuttons.bmp`, `numbers.bmp`, `text.bmp`, `posbar.bmp`, `volume.bmp`,
+`shufrep.bmp`, `monoster.bmp`) mais um `viscolor.txt` com os 24 tons do espectro. O visual
+é a imagem; o comportamento continua sendo o nosso.
+
+**Consequência do Wayland (medida em 20/11, D-081):** o protocolo não permite posicionar
+janela nem esconder uma janela da barra de tarefas — só diálogos **modais** recebem
+`xdg_toplevel.set_parent`. Logo, o modelo original de **três janelas acopladas** (main, PL, EQ
+se movendo juntas) não é reproduzível no Wayland. O caminho é a skin em **janela única**: a
+imagem compõe main + playlist + EQ como painéis internos, arrastáveis *dentro* da janela
+(é o que o Webamp faz no navegador). Multi-janela fica como recurso **só de X11**.
+
+**Consequência de arquitetura:** skin é um **modo de UI alternativo**. Não dá para "vestir"
+widgets Qt com esses sprites — em modo skin a janela inteira passa a ser composta com
+`QPainter` a partir dos recortes, com regiões de clique mapeadas. O layout moderno fica
+desativado enquanto uma skin está ativa, como no original.
+
+- **F5a — janela principal**: leitor do `.wsz` (zip, com fallback para BMP/PNG soltos),
+  `main.bmp`, transporte com estados, números, posbar, volume, `viscolor.txt` no espectro.
+  *2–3 sessões.*
+- **F5b — janelas auxiliares**: playlist editor e equalizador em janelas próprias, fontes
+  bitmap, `pledit.txt`. *2 sessões.*
+- **F5c — fidelidade**: windowshade, regiões/máscaras, animações de sprite, double-size e
+  escala. *2–3 sessões.*
+
+**Riscos conhecidos**
+
+- **Wayland**: a skin clássica pressupõe três janelas posicionáveis e "coladas". O compositor
+  não deixa o cliente posicionar janela, então o encaixe do original se perde; a mitigação é
+  desenhar as três numa janela só (menos fiel) ou aceitar janelas soltas.
+- **Licença**: o formato não é protegido, cada skin tem a licença do autor. Carregar arquivos
+  locais e nunca redistribuir nos deixa na mesma posição de VLC/Audacious/Qmmp, que já tocam
+  `.wsz` no Linux.
+
+**Pré-requisitos baratos (feitos antes de começar):** cores centralizadas num `Theme` (F2D),
+desenho separado do layout (o `DisplayPanel` já se pinta sozinho) e nenhuma geometria sagrada
+no motor de áudio.
+
+**Pronto quando:** um `.wsz` clássico carrega e a janela principal fica visualmente
+equivalente à do Winamp 2.x, com transporte, números, posição e volume respondendo.
+
+## F13 — Perfis compartilhados (era F6; condicional à adesão)
 
 **Reordenada em 11/12 (autor):** fica **parada até haver uso que justifique**. Perfil é
 empréstimo de gosto: sem gente suficiente usando o app e trocando análises, é custo sem retorno.
@@ -560,28 +762,6 @@ O gosto cabe num arquivo: agitação, tom, estabilidade, mistura e léxico, com 
 
 ---
 
-## Reordenação de 11/12 — alcance antes de gosto
-
-Decisão do autor depois da 1.3.0 (análises compartilhadas prontas): **o que traz gente nova vem
-antes do que dá conforto a quem já está aqui**. A F7 (empacotamento e alcance) sobe para a frente
-da fila; a F4B (conversão) desce para depois do Windows; a F6 (perfis) fica condicional à adesão.
-
-| Ordem | Fase | Por quê |
-|---|---|---|
-| 1 | **QoL curto** (itens 40, 41, 37.1) + **F5 resto** (rodapé com herdadas) | barato, fecha o que o uso apontou e o que a 1.3.0 deixou pela metade |
-| 2 | **F7a–d** (AppImage, `.deb`, `.rpm`, portátil) **+ F7g** (importar dados do Flatpak) | é o que permite instalar fora do Flatpak sem perder a biblioteca |
-| 3 | **F7h** (uma release só) + **F7f** (Flathub) | transforma os formatos em canal de distribuição |
-| 4 | **F7i** (Windows) | o custo grande, e o maior mercado: 4–6 semanas |
-| 5 | **F4B** (conversão) | depois do Windows, como pedido: ferramentas externas já resolvem, e centralizar é conveniência, não porta de entrada |
-| 6 | **F6** (perfis) | só com adesão que justifique — custo sem retorno até lá |
-| — | **F8/F9** (skins, plugins) | seguem no fim, como estavam |
-
-O que **não** muda: o Flatpak continua sendo o pacote oficial de referência (D-130) e cada fase
-concluída sai nele; a dívida dos controladores do `MainWindow` continua valendo como preparação
-antes de uma fase grande (ver "Dívida técnica" no fim deste arquivo).
-
----
-
 ## F3.1 — Capa de álbum (absorvida pela F4 em 26/11)
 
 Saiu da F3 a pedido do autor: é semi-cosmético e não muda achar música.
@@ -591,17 +771,6 @@ Saiu da F3 a pedido do autor: é semi-cosmético e não muda achar música.
 - [ ] Mostrar no painel do player, no Alt+3 e na lista da Biblioteca
 
 **Pronto quando:** a capa aparece no Alt+3 sem abrir o arquivo duas vezes.
-
----
-
-## F9 — Plugins `.so` (era F4; adiado em 26/11)
-
-- [ ] ABI C versionada (`wamp_plugin_v1`)
-- [ ] Pontos de extensão: DSP e visualização
-- [ ] Carregamento por diretório de plugins + isolamento de falha (plugin não derruba o app)
-- [ ] Plugin de exemplo no repositório
-
-**Pronto quando:** um plugin de DSP externo altera o som sem recompilar o app.
 
 ---
 
@@ -653,57 +822,6 @@ campo a campo no diálogo) e o resto — capa do Cover Art Archive como opção 
 aqui, sem data. A rota com fingerprint (AcoustID) está em **"Funções desejadas, mas ainda fora de
 planejamento"**, no fim deste arquivo.
 
-## F8 — Skins clássicas (`.wsz`) (era F7; fim da fila desde 26/11)
-
-Renumerada para **F7** em 20/11 (a F5 ficou reservada para os atalhos e a F6 para a busca
-de tags, que está em pausa).
-
-Alinhado em 20/11: **só skins clássicas**, que é o que o acervo público guarda — o
-[Winamp Skin Museum](https://skins.webamp.org/) expõe mais de 100 mil `.wsz` vindos da
-coleção do Internet Archive. Skins "modern" (`.wal`, Wasabi XML + Maki) ficam de fora: são
-um motor de interface inteiro, e o próprio autor do Webamp desistiu delas.
-
-O que uma skin clássica **é**, na prática: um conjunto de bitmaps com coordenadas fixas
-(`main.bmp`, `cbuttons.bmp`, `numbers.bmp`, `text.bmp`, `posbar.bmp`, `volume.bmp`,
-`shufrep.bmp`, `monoster.bmp`) mais um `viscolor.txt` com os 24 tons do espectro. O visual
-é a imagem; o comportamento continua sendo o nosso.
-
-**Consequência do Wayland (medida em 20/11, D-081):** o protocolo não permite posicionar
-janela nem esconder uma janela da barra de tarefas — só diálogos **modais** recebem
-`xdg_toplevel.set_parent`. Logo, o modelo original de **três janelas acopladas** (main, PL, EQ
-se movendo juntas) não é reproduzível no Wayland. O caminho é a skin em **janela única**: a
-imagem compõe main + playlist + EQ como painéis internos, arrastáveis *dentro* da janela
-(é o que o Webamp faz no navegador). Multi-janela fica como recurso **só de X11**.
-
-**Consequência de arquitetura:** skin é um **modo de UI alternativo**. Não dá para "vestir"
-widgets Qt com esses sprites — em modo skin a janela inteira passa a ser composta com
-`QPainter` a partir dos recortes, com regiões de clique mapeadas. O layout moderno fica
-desativado enquanto uma skin está ativa, como no original.
-
-- **F5a — janela principal**: leitor do `.wsz` (zip, com fallback para BMP/PNG soltos),
-  `main.bmp`, transporte com estados, números, posbar, volume, `viscolor.txt` no espectro.
-  *2–3 sessões.*
-- **F5b — janelas auxiliares**: playlist editor e equalizador em janelas próprias, fontes
-  bitmap, `pledit.txt`. *2 sessões.*
-- **F5c — fidelidade**: windowshade, regiões/máscaras, animações de sprite, double-size e
-  escala. *2–3 sessões.*
-
-**Riscos conhecidos**
-
-- **Wayland**: a skin clássica pressupõe três janelas posicionáveis e "coladas". O compositor
-  não deixa o cliente posicionar janela, então o encaixe do original se perde; a mitigação é
-  desenhar as três numa janela só (menos fiel) ou aceitar janelas soltas.
-- **Licença**: o formato não é protegido, cada skin tem a licença do autor. Carregar arquivos
-  locais e nunca redistribuir nos deixa na mesma posição de VLC/Audacious/Qmmp, que já tocam
-  `.wsz` no Linux.
-
-**Pré-requisitos baratos (feitos antes de começar):** cores centralizadas num `Theme` (F2D),
-desenho separado do layout (o `DisplayPanel` já se pinta sozinho) e nenhuma geometria sagrada
-no motor de áudio.
-
-**Pronto quando:** um `.wsz` clássico carrega e a janela principal fica visualmente
-equivalente à do Winamp 2.x, com transporte, números, posição e volume respondendo.
-
 ## Avaliado e descartado
 
 **Vídeo (F6, recusada).** O Winamp original abria MPG/AVI/WMV via DirectShow. Reproduzir
@@ -736,51 +854,6 @@ O que o porte exige (nada disso está no escopo atual):
 O que o porte **não** exige: reescrever interface, temas, playlist, biblioteca, equalizador,
 scrobble ou analisador — todos são C++20 + Qt/FFmpeg/TagLib/SQLite.
 
-## Idioma (a F6 antiga — dividida em três etapas)
-
-### F6a — Infraestrutura invisível (concluída)
-
-- `tr()` em toda string de interface; `QStringLiteral` só nos termos universais do display
-  (D-073) e em identificadores.
-- `i18n/amplia_pt_BR.ts` como fonte; `lupdate`/`lrelease` no CMake; `QTranslator` carregando
-  por `QLocale::system()` com fallback no português.
-- **Preferências ▸ Geral ▸ Idioma**: `Sistema`, `Português (Brasil)`, `English` (+ qualquer
-  `.qm` avulso em `~/.local/share/amplia/i18n/`).
-- Testes fixam o locale (senão as asserções em português quebram).
-- Critério de pronto: o app abre em português e em inglês **sem nenhuma string traduzida
-  ainda** além do que está no `.ts` de exemplo.
-
-### F6a.1 — Reinício da interface (concluída)
-
-- `MainWindow::setRestartHandler()` + `restartForLanguage()`; `main()` guarda a janela num
-  `shared_ptr` e recria no mesmo processo; `QMessageBox` com "Reiniciar agora" / "Na próxima".
-- Escape `AMPLIA_RESTART_TEST` para testar sem clique.
-
-### F6b — Tradução de verdade (concluída)
-
-- `amplia_en.ts` preenchido; espanhol opcional (é o próximo idioma com mais retorno).
-- Revisão visual idioma a idioma: rótulos de largura fixa, menus, diálogos, barra de status.
-- `CONTRIBUTING-TRANSLATIONS.md`: como traduzir, como testar com `.qm` avulso, o que não
-  traduzir (display), como abrir PR.
-- Critério de pronto: app inteiro em inglês sem sobra em português.
-
-### F6c — Documentação pública (concluída)
-
-Decidido em D-079: **um arquivo só**, português no topo, separador e inglês abaixo — com
-`[English](#english)` no cabeçalho e `[↑ Português](#amplia)` na metade inglesa.
-
-- [x] `COPYING` (GPL-3.0 verbatim) e `NOTICE` (dependências, licença comercial sob consulta,
-      não afiliação, código de terceiros).
-- [x] `ESTADO.md` movido para `docs/NOTAS-DE-SESSAO.md` e ignorado no git; README cita as notas
-      como registro de desenvolvimento.
-- [x] README em português: motivação e histórico, captura, tabela de fases corrigida, decisões
-      com link para os ADRs, limites conhecidos, traduções, licença e créditos.
-- [x] Metade em inglês (não é tradução literal: mesmas seções, frases mais curtas).
-- [x] `NOTICE` revisado na hora de publicar binário (versões de dependência do runtime).
-- [x] `## Instalar o pacote pronto` nas duas línguas, com o bundle da release e a remoção.
-- [x] Galeria de capturas (biblioteca, humor, ajuda) e a imagem da fila junto do parágrafo dela.
-- [x] Crédito a quem traduz: `help/idiomas.txt` alimenta o Sobre, e o crédito é do autor do PR.
-
 ## Dívida técnica — o `MainWindow` precisa de controladores
 
 A auditoria externa apontou o tamanho do `src/ui/main_window.cpp`: **5.587 linhas e 163 métodos**
@@ -794,54 +867,6 @@ biblioteca. Não é urgente, mas cada entrega nova fica mais cara.
 
 **Pronto quando:** nenhum controlador passar de ~1.200 linhas e o `main_window.cpp` ficar abaixo
 de 2.000.
-
-## F7 — Empacotamento e alcance (era F8; inclui Windows desde 26/11)
-
-Publicar deixa de ser só Flatpak: **cada fase concluída sai em todos os formatos disponíveis**
-(D-130), e esta fase cria os formatos. A ordem abaixo é por retorno, não por facilidade.
-
-Base de compatibilidade: **glibc 2.35** (Ubuntu 22.04 / Debian 12), que cobre a maior parte
-das máquinas em uso. O binário do Flatpak **não serve de referência** para o AppImage — ele
-nasce contra o SDK 6.10. AppImage, `.deb` e `.rpm` são compilados dentro de um contêiner com
-essa base, não no SDK.
-
-- [ ] **F7a — AppImage**: `Dockerfile` fixo (Ubuntu 22.04) com as dependências de build;
-      `cmake --install` num `AppDir/usr`; `linuxdeploy` + `linuxdeploy-plugin-qt` fechando o
-      arquivo. Empacotados: Qt 6 (xcb **e** wayland, imageformats, estilos), FFmpeg, TagLib,
-      SQLite, `libsystemd` e **`libpipewire`/`libspa`** (o cliente tem de casar com o daemon
-      do usuário). `.desktop` e `.svg` saem de `packaging/`; falta o AppStream metainfo.
-      `scripts/build-appimage.sh` roda tudo isso num comando.
-- [ ] **F7b — `.deb`**: a partir do mesmo `AppDir` (`CPack` ou `nfpm`), mas **sem** embarcar
-      Qt/FFmpeg: declara as dependências e usa as do sistema, que é o que um `.deb` espera.
-- [ ] **F7c — `.rpm`**: idem, para Fedora/openSUSE (o `nfpm` cobre os dois formatos).
-- [ ] **F7d — portátil `.tar.gz`**: o `AppDir` sem o envelope do AppImage, para quem não tem
-      FUSE ou prefere rodar de uma pasta.
-- [ ] **F7e — AUR (`PKGBUILD`)**: arquivo no repositório, compilando do fonte; a comunidade
-      mantém. Sem binário nosso.
-- [ ] **F7f — Flathub**: publicar a entrada da loja (metainfo, capturas, revisão do `NOTICE`),
-      não só o Flatpak instalado localmente.
-- [ ] **F7g — importar dados do Flatpak**: Preferências ▸ "Importar dados do Flatpak" copia
-      INI, `library.db` e presets de `~/.var/app/io.github.cassiofiorin.Amplia/` para
-      `~/.config/cassiofiorin/` e `~/.local/share/cassiofiorin/Amplia/`. Sem isso a biblioteca
-      indexada "some" na primeira abertura fora do Flatpak.
-- [ ] **F7h — uma release só**: a tag `vX.Y.Z` gera Flatpak + AppImage + `.deb` + `.rpm` +
-      `.tar.gz` no mesmo workflow, com checksums e notas de versão.
-
-- [ ] **F7i — Windows**: o port completo. Saída de áudio **WASAPI** por trás do
-      `IAudioOutput` (`src/core/include/wamp/audio_output.h`; hoje só existe
-      `makePipeWireOutput()`), build MSVC + CMake + vcpkg (Qt 6, FFmpeg, TagLib, SQLite), sem
-      sd-bus (o MPRIS vira **SMTC**, o controle de mídia do sistema), bandeja pelo
-      `QSystemTrayIcon`, instalador **Inno Setup** e assinatura de código (decisão de custo a
-      parte: o certificado EV é o que evita o aviso do SmartScreen), DPI e fontes conferidos.
-      Estimativa honesta: **4 a 6 semanas** em tempo parcial; o caminho sem SMTC e sem
-      assinatura sai em ~2 semanas, mas entrega um aviso do Windows na primeira execução.
-
-**Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS
-fica fora do roadmap: exigiria CoreAudio e outro ciclo de vida de janela, sem público estimado.
-
-**Pronto quando:** uma tag publica todos os formatos de uma vez; o AppImage abre numa máquina
-com glibc 2.35 sem instalar nada; o `.deb`/`.rpm` abrem com a biblioteca que veio do Flatpak já
-importada; e o `.exe` toca a mesma biblioteca no Windows, com o mesmo banco e os mesmos presets.
 
 ## Funções desejadas, mas ainda fora de planejamento
 
