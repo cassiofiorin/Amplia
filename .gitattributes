@@ -1,0 +1,33 @@
+# Fim de linha e binários.
+#
+# O repositório é fonte única e guarda LF. O clone no Windows não deve
+# reescrever isso por conta própria (core.autocrlf varia de máquina para
+# máquina; atributo vale para todo mundo).
+* text=auto eol=lf
+
+# Scripts que o Windows executa direto preferem CRLF no disco.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Instalador do Inno Setup (o compilador do Windows).
+*.iss text eol=crlf
+
+# Binários: nunca normalizar, nem tentar diff.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.wsz binary
+*.zip binary
+*.7z binary
+*.gz binary
+*.xz binary
+*.AppImage binary
