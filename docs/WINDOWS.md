@@ -59,25 +59,41 @@ teclas multimídia, tela de bloqueio e agora o painel de reprodução do Windows
 
 ## 2. Ambiente (fazer uma vez na máquina Windows)
 
+O jeito curto é um script só, idempotente (pula o que já está instalado):
+
 ```powershell
-# 1. Visual Studio 2022 com "Desktop development with C++" e Windows SDK 10.
-# 2. CMake >= 3.25 e Ninja (ou use o gerador do VS).
-winget install Kitware.CMake
-# 3. Qt 6.8 MSVC 2022 64 bits (instalador oficial ou aqtinstall).
-pip install aqtinstall
-aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt
-# 4. vcpkg (DLLs de FFmpeg, TagLib, SQLite, cppwinrt).
-git clone https://github.com/microsoft/vcpkg C:\vcpkg
-C:\vcpkg\bootstrap-vcpkg.bat
-$env:VCPKG_ROOT = "C:\vcpkg"
-# 5. Inno Setup 6 (instalador).
-winget install JRSoftware.InnoSetup
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-windows.ps1
 ```
+
+Ele instala via `winget`: **Visual Studio 2022 Build Tools** com o workload de C++
+(não o IDE inteiro), **CMake**, **Git**, **Inno Setup 6** e **Python 3.12**; clona e
+prepara o **vcpkg** em `C:\vcpkg` (gravando `VCPKG_ROOT` no usuário); instala o
+**aqtinstall** e baixa o **Qt 6.8.3 msvc2022_64** em `C:\Qt`. No fim imprime o que
+faltou, se faltou.
+
+O equivalente manual, para quem preferir ver cada passo:
+
+```powershell
+winget install --id Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install Kitware.CMake
+winget install Git.Git
+winget install JRSoftware.InnoSetup
+winget install Python.Python.3.12
+git clone --depth 1 https://github.com/microsoft/vcpkg C:\vcpkg
+C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+$env:VCPKG_ROOT = "C:\vcpkg"
+py -m pip install --upgrade aqtinstall
+py -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt
+```
+
+Tempo aproximado: **20–40 min** (o Qt é o maior download, ~1,5 GB; o vcpkg baixa o
+resto durante o primeiro build). Espaço: ~6 GB. Precisa de rede; nada pede conta.
 
 Depois, na pasta do repositório:
 
 ```powershell
 $env:CMAKE_PREFIX_PATH = "C:\Qt\6.8.3\msvc2022_64"
+$env:VCPKG_ROOT = "C:\vcpkg"
 .\scripts\build-windows.ps1
 ```
 
