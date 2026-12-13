@@ -4,7 +4,8 @@ Cada fase tem um critério de pronto verificável. Uma fase só começa quando a
 toca de ponta a ponta — nada de três frentes abertas ao mesmo tempo.
 
 Cada fase concluída publica uma versão com **todos os formatos de empacotamento** disponíveis
-naquele momento (D-130). Hoje só existe Flatpak; o R2.1 cria os outros.
+naquele momento (D-130). Desde a 1.3.2 são cinco — Flatpak, AppImage, `.deb`, `.rpm` e portátil
+`.tar.gz`; o que resta do R2.1 é o AUR, o Flathub, a importação de dados do Flatpak e o Windows.
 
 ## De F para R — a ordem publicada em 12/12
 

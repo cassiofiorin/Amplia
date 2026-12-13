@@ -30,7 +30,12 @@ O código foi escrito em parceria com um agente de IA (DeepSeek, através do Dee
 
 ## Estado
 
-**Versão 1.1.1 (`v1.1.1`)** — correção: a fila voltou a tocar no "próximo"
+**Versão 1.3.2 (`v1.3.2`)** — os quatro pacotes Linux (AppImage, `.deb`, `.rpm` e portátil
+`.tar.gz`) e a varredura que completa a biblioteca.
+
+**1.3.1** — avaliação ao alcance do rodapé, critério único com link explicativo, degradê no
+espectro e fila com divisor; **1.3.0** — análises compartilhadas (exportar, pré-visualizar,
+importar e desfazer); **1.2.0** — avaliação rápida da biblioteca e o lote de 22 ajustes de uso.
 
 **1.1.0** — metadados: busca de tags no MusicBrainz (Alt+3 e lote de 250, com revisão
 página por página e desfazer), capa de álbum na lista e no painel, e uma rodada de qualidade de uso
@@ -52,9 +57,11 @@ estrelas e playcount. A capa de álbum saiu para a **F3.1**, depois deste README
 cosmética e não muda achar música — em 26/11 ela foi absorvida pela **F4**, porque ler a capa é
 leitura de tag e o autotag é escrita de tag.
 
-**Instalar fora do Flatpak não é requisito do 1.0.** O alvo é o Fedora Atomic/Bazzite, onde
-Flatpak é o caminho normal; AppImage, `.deb`, `.rpm` e o port para **Windows** continuam na
-**F7**, como evolução da solução, não como porta de entrada.
+**Instalar fora do Flatpak deixou de ser promessa.** Desde a 1.3.2 cada release traz, além do
+bundle Flatpak, o AppImage, o `.deb`, o `.rpm` e o portátil `.tar.gz` com tudo dentro — Qt,
+FFmpeg e TagLib —, então eles abrem em qualquer distribuição com glibc 2.36 ou mais nova. O
+alvo original continua sendo o Fedora Atomic/Bazzite, onde Flatpak é o caminho normal; o que
+resta da **F7** é a publicação no Flathub e o port para **Windows**.
 
 | Fase | Entrega | Situação |
 |---|---|---|
@@ -76,7 +83,7 @@ Flatpak é o caminho normal; AppImage, `.deb`, `.rpm` e o port para **Windows** 
 | F5 | Análises compartilhadas: BPM e tom por obra, exportar, pré-visualizar, importar e desfazer | **concluída** |
 | F6 | Perfis compartilhados: humor, mistura e léxico com nome e autor (condicional à adesão) | aguardando uso |
 | F6c | Documentação pública (este README bilíngue, `NOTICE`) | **concluída** |
-| F7 | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | planejada |
+| F7 | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | **em andamento** — os quatro Linux saem desde a 1.3.2; faltam Flathub e Windows |
 | F8 | Skins clássicas `.wsz` (a comunidade pode assumir) | fim da fila |
 | F9 | Plugins `.so` (DSP/visualização) | adiada |
 | F2D.1 | Acoplamento de janelas (só X11) | avaliado, não planejado |
@@ -94,10 +101,11 @@ Flatpak é o caminho normal; AppImage, `.deb`, `.rpm` e o port para **Windows** 
 | 1.2.0 | Avaliação rápida da biblioteca e lote de usabilidade (`v1.2.0`) | superada pela 1.3.0 |
 | 1.3.0 | Análises compartilhadas: exportar, pré-visualizar, importar e desfazer | superada pela 1.3.1 |
 | 1.3.1 | Avaliação ao alcance do rodapé, critério único com link explicativo, degradê no espectro e fila com divisor | superada pela 1.3.2 |
-| 1.3.2 | Pacotes Linux: AppImage, `.deb`, `.rpm` e portátil `.tar.gz` com tudo dentro | em teste |
+| 1.3.2 | Pacotes Linux: AppImage, `.deb`, `.rpm` e portátil `.tar.gz` com tudo dentro | **atual** |
 
-Cada fase concluída sai numa versão com **todos os formatos de empacotamento** disponíveis
-(hoje só Flatpak; a F7 cria AppImage, `.deb`, `.rpm`, o portátil e o Windows).
+Cada fase concluída sai numa versão com **todos os formatos de empacotamento** disponíveis.
+Desde a 1.3.2 são cinco: Flatpak (o de suporte), AppImage, `.deb`, `.rpm` e o portátil
+`.tar.gz`. O Flathub e o port para Windows são o que resta da F7.
 
 O que já funciona está descrito em [**O que funciona hoje**](#o-que-funciona-hoje), mais
 abaixo. O detalhe de cada decisão está em [`docs/DECISIONS.md`](docs/DECISIONS.md) e o
@@ -105,19 +113,19 @@ plano em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Instalar o pacote pronto
 
-A release traz um bundle Flatpak (`Amplia-<versão>-x86_64.flatpak`). Ele roda no runtime do
-KDE, que o próprio `flatpak` baixa do Flathub na primeira instalação. É o formato de suporte
-do projeto: Bazzite e Fedora Atomic (o alvo original), e qualquer distro com Flatpak. Quem
-prefere compilar tem o [Como compilar](#como-compilar); os outros formatos vêm na F7.
+Cada release traz cinco arquivos. O Flatpak (`Amplia-<versão>-x86_64.flatpak`) é o formato de
+suporte do projeto: roda no runtime do KDE, que o próprio `flatpak` baixa do Flathub na
+primeira instalação, e é o caminho normal no Bazzite e no Fedora Atomic. Os outros quatro são
+autossuficientes — levam Qt, FFmpeg e TagLib dentro — e servem para qualquer distribuição com
+glibc 2.36 ou mais nova, sem Flatpak instalado.
+
+Nos exemplos abaixo, troque `1.3.2` pela versão que você quer baixar.
+
+**Flatpak** (o formato de suporte):
 
 ```bash
-# 1. baixe o bundle da release (ou use a página de Releases)
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.1.1/Amplia-1.1.1-x86_64.flatpak
-
-# 2. instale só para o seu usuário
-flatpak install --user ./Amplia-1.1.1-x86_64.flatpak
-
-# 3. rode
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.flatpak
+flatpak install --user ./Amplia-1.3.2-x86_64.flatpak
 flatpak run io.github.cassiofiorin.Amplia
 ```
 
@@ -125,6 +133,40 @@ Para atualizar, instale o bundle novo por cima; para remover,
 `flatpak uninstall --user io.github.cassiofiorin.Amplia`. Os dados do app (banco da
 biblioteca, preferências) ficam em `~/.var/app/io.github.cassiofiorin.Amplia/` e
 sobrevivem à atualização.
+
+**Debian, Ubuntu e derivados** (`.deb`, instala em `/opt/amplia` com lançador em
+`/usr/bin/amplia`):
+
+```bash
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.deb
+sudo apt install ./Amplia-1.3.2-x86_64.deb
+```
+
+**Fedora, Bazzite e derivados do RPM** (`.rpm`, mesmo layout do `.deb`):
+
+```bash
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.rpm
+sudo dnf install ./Amplia-1.3.2-x86_64.rpm
+```
+
+**AppImage** (um arquivo só, roda de qualquer pasta):
+
+```bash
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.AppImage
+chmod +x Amplia-1.3.2-x86_64.AppImage
+./Amplia-1.3.2-x86_64.AppImage
+```
+
+**Portátil** (`.tar.gz`, para descompactar onde quiser — inclusive pendrive):
+
+```bash
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.tar.gz
+tar xf Amplia-1.3.2-x86_64.tar.gz -C ~/Apps
+~/Apps/Amplia/AppRun
+```
+
+Quem prefere compilar tem o [Como compilar](#como-compilar); como os pacotes são gerados está
+em [`docs/EMPACOTAMENTO.md`](docs/EMPACOTAMENTO.md).
 
 ## Como compilar
 
@@ -710,7 +752,13 @@ and this README are mine. The record of how the project was built is in
 
 ## Status
 
-**Version 1.1.1 (`v1.1.1`)** — fix: the queue plays again on "next"
+**Version 1.3.2 (`v1.3.2`)** — the four Linux packages (AppImage, `.deb`, `.rpm` and a
+portable `.tar.gz`) and the sweep that completes the library.
+
+**1.3.1** — evaluation within reach of the footer, a single criterion with an explanatory
+link, a spectrum gradient and a resizable queue; **1.3.0** — shared analyses (export,
+preview, import and undo); **1.2.0** — quick library evaluation and the 22-item usability
+batch.
 
 **1.1.0** — metadata: tag lookup on MusicBrainz (Alt+3 and a 250-track batch,
 with page-by-page review and undo), album covers in the list and the panel, and a round of
@@ -731,9 +779,11 @@ artist/album/genre filters that combine with the search, the view tree, stars an
 count. Album art moved into **F4** (tags, artwork and identity), because reading the cover is
 tag work and autotag is writing tags — the same code, done once.
 
-**Installing outside Flatpak is not a 1.0 requirement.** The target is Fedora Atomic/Bazzite,
-where Flatpak is the normal path; AppImage, `.deb`, `.rpm` and the **Windows** port stay in
-**F7**, as an evolution of the solution, not as a front door.
+**Installing outside Flatpak is no longer a promise.** Since 1.3.2 every release ships, along
+with the Flatpak bundle, an AppImage, a `.deb`, an `.rpm` and a portable `.tar.gz` with
+everything inside — Qt, FFmpeg and TagLib — so they open on any distribution with glibc 2.36
+or newer. The original target is still Fedora Atomic/Bazzite, where Flatpak is the normal
+path; what is left of **F7** is the Flathub listing and the **Windows** port.
 
 | Phase | Delivery | Status |
 |---|---|---|
@@ -755,7 +805,7 @@ where Flatpak is the normal path; AppImage, `.deb`, `.rpm` and the **Windows** p
 | F5 | Shared analysis: BPM and key per work, export, preview, import and undo | **done** |
 | F6 | Shared profiles: mood, blend and lexicon with a name and an author (conditional on adoption) | waiting for use |
 | F6c | Public documentation (this bilingual README, `NOTICE`) | **done** |
-| F7 | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | planned |
+| F7 | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | **in progress** — the four Linux formats ship since 1.3.2; Flathub and Windows remain |
 | F8 | Classic `.wsz` skins (the community may take it) | end of the line |
 | F9 | `.so` plugins (DSP/visualization) | deferred |
 | F2D.1 | Window snapping (X11 only) | evaluated, not planned |
@@ -773,10 +823,11 @@ where Flatpak is the normal path; AppImage, `.deb`, `.rpm` and the **Windows** p
 | 1.2.0 | Quick library evaluation and usability batch (`v1.2.0`) | superseded by 1.3.0 |
 | 1.3.0 | Shared analyses: export, preview, import and undo | superseded by 1.3.1 |
 | 1.3.1 | Evaluation reachable from the footer, one criterion with an explanatory link, spectrum gradient and a resizable queue | superseded by 1.3.2 |
-| 1.3.2 | Linux packages: AppImage, `.deb`, `.rpm` and a portable `.tar.gz` with everything inside | under test |
+| 1.3.2 | Linux packages: AppImage, `.deb`, `.rpm` and a portable `.tar.gz` with everything inside | **current** |
 
-Every finished phase ships a version with **every packaging format** available at the time
-(Flatpak only today; F7 adds AppImage, `.deb`, `.rpm`, the portable tarball and Windows).
+Every finished phase ships a version with **every packaging format** available at the time.
+Since 1.3.2 that is five: Flatpak (the supported one), AppImage, `.deb`, `.rpm` and the
+portable `.tar.gz`. Flathub and the Windows port are what is left of F7.
 
 What already works is described in [**What works today**](#what-works-today). Each decision
 is detailed in [`docs/DECISIONS.md`](docs/DECISIONS.md) and the plan in
@@ -784,26 +835,59 @@ is detailed in [`docs/DECISIONS.md`](docs/DECISIONS.md) and the plan in
 
 ## Installing the ready-made package
 
-Each release carries a Flatpak bundle (`Amplia-<version>-x86_64.flatpak`). It runs on the
-KDE runtime, which `flatpak` itself downloads from Flathub on the first install. Flatpak is
-the supported format: Bazzite and Fedora Atomic (the original target), plus any distro that
-has Flatpak. If you prefer to compile, see [How to build](#how-to-build); the other formats
-come with F7.
+Every release carries five files. The Flatpak (`Amplia-<version>-x86_64.flatpak`) is the
+supported format: it runs on the KDE runtime, which `flatpak` itself downloads from Flathub
+on the first install, and it is the normal path on Bazzite and Fedora Atomic. The other four
+are self-contained — they bring Qt, FFmpeg and TagLib inside — and serve any distribution
+with glibc 2.36 or newer, no Flatpak needed.
+
+In the examples below, replace `1.3.2` with the version you want to download.
+
+**Flatpak** (the supported format):
 
 ```bash
-# 1. download the bundle from the release (or use the Releases page)
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.1.1/Amplia-1.1.1-x86_64.flatpak
-
-# 2. install it for your user only
-flatpak install --user ./Amplia-1.1.1-x86_64.flatpak
-
-# 3. run it
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.flatpak
+flatpak install --user ./Amplia-1.3.2-x86_64.flatpak
 flatpak run io.github.cassiofiorin.Amplia
 ```
 
 To update, install the newer bundle over the old one; to remove it,
 `flatpak uninstall --user io.github.cassiofiorin.Amplia`. App data (library database,
 preferences) lives in `~/.var/app/io.github.cassiofiorin.Amplia/` and survives updates.
+
+**Debian, Ubuntu and derivatives** (`.deb`, installs into `/opt/amplia` with a launcher at
+`/usr/bin/amplia`):
+
+```bash
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.deb
+sudo apt install ./Amplia-1.3.2-x86_64.deb
+```
+
+**Fedora, Bazzite and RPM derivatives** (`.rpm`, same layout as the `.deb`):
+
+```bash
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.rpm
+sudo dnf install ./Amplia-1.3.2-x86_64.rpm
+```
+
+**AppImage** (a single file, runs from any folder):
+
+```bash
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.AppImage
+chmod +x Amplia-1.3.2-x86_64.AppImage
+./Amplia-1.3.2-x86_64.AppImage
+```
+
+**Portable** (`.tar.gz`, unpack anywhere — a USB stick included):
+
+```bash
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64.tar.gz
+tar xf Amplia-1.3.2-x86_64.tar.gz -C ~/Apps
+~/Apps/Amplia/AppRun
+```
+
+If you prefer to compile, see [How to build](#how-to-build); how the packages are produced is
+in [`docs/EMPACOTAMENTO.md`](docs/EMPACOTAMENTO.md).
 
 ## How to build
 
