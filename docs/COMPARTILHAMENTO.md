@@ -123,12 +123,32 @@ mistura e o léxico de gênero — mais um nome. JSON, um objeto:
   cassiofiorin"), nunca como preset de fábrica.
 - Escopo duro: **sem histórico**. Nada do que você pulou ou ouviu sai do banco para o perfil.
 
+Ao lado do perfil (os "pesos"), existe o **resumo de gosto**: um retrato agregado do que a
+biblioteca e o uso dizem, sem nada que identifique a pessoa nem as faixas. O formato está na
+seção 11; decisão de canal em **D-171**.
+
 ## 7. O repositório
 
 - **Repo irmão**, `amplia-dados`, não uma pasta dentro do `Amplia`: o código é GPL-3.0-or-later
   e os dados querem licença própria (CC0-1.0), e PR de dados não deve puxar o CI do app.
 - Estrutura: `analises/<A-Z>/<artista-slug>.tsv` (um arquivo por artista evita PR conflitante),
-  `perfis/<slug>.json`, `CONTRIBUTING.md` (como exportar e abrir PR), `scripts/valida.py`.
+  `perfis/<slug>.json` (os pesos), `gostos/<id>.tsv` (o resumo, seção 11), `index.json` gerado
+  pela CI (id, `sha256`, tamanho e estatísticas de cada arquivo), `CONTRIBUTING.md` (como
+  exportar e abrir PR) e `scripts/valida.py`.
+- **O app lê o `index.json`**, não lista o repositório: uma consulta em vez de dezenas, e sem
+  esbarrar no limite de 60 consultas/hora anônimas da API. Depois baixa só o arquivo escolhido,
+  confere o `sha256` do índice e importa com as regras da seção 4.
+- **Envio por PR, por enquanto (D-171):** o diálogo mostra o texto exato do arquivo, copia para
+  a área de transferência e abre
+  `https://github.com/cassiofiorin/amplia-dados/new/main/gostos?filename=<id>.tsv` — o usuário
+  cola, abre o PR, a CI valida e o merge é manual. Dois cliques, sem conta nova, sem servidor.
+- **Serviço de hospedagem, previsto para quando a base crescer:** Worker (plano gratuito) +
+  R2/D1 recebendo `POST` do mesmo arquivo, com validação no próprio Worker e uma Action noturna
+  exportando para o repositório — o dado continua público e PR-ável, mas o envio deixa de passar
+  por PR. O app aponta para uma **URL de diretório configurável**, então trocar de backend não
+  exige release. Gatilho para ligar o serviço: quando a revisão manual de PR virar gargalo (na
+  prática, mais de um punhado de envios por semana) ou quando o compartilhamento em um clique
+  for o que destrava a adesão.
 - CI do repo: valida esquema, faixas de valor, chave recomputada, versão `norm/v1`, duplicata
   exata e — quando houver fingerprint na linha — gravação repetida.
 - `README` do repo diz o que está sendo compartilhado e o que **não** está, com uma frase sobre
@@ -138,7 +158,7 @@ mistura e o léxico de gênero — mais um nome. JSON, um objeto:
 
 1. Importação **manual** (escolher arquivo) no v1, com download direto do repositório depois?
    A manual combina com "nada de rede obrigatória" e é o que valida o formato.
-2. Nome do repositório: `amplia-dados`, `amplia-dataset`, outro?
+2. ~~Nome do repositório~~: **`amplia-dados`** (decidido em 13/12).
 3. O perfil vai **antes** ou **depois** das análises? (A ordem atual do roadmap diz depois: as
    análises são o alicerce, o perfil é o empréstimo de gosto.)
 
@@ -215,3 +235,42 @@ ficaram. Desfazer não desfaz trabalho local.
 
 O recibo é apagado depois de usado: o botão não promete duas vezes a mesma volta, e o banco não
 cresce com histórico de importações que ninguém vai desfazer.
+
+## 11. `gosto/v1` — o resumo de gosto
+
+O resumo é o que o app já sabe agregar, sem nada que identifique a pessoa nem a faixa. Uma
+linha por medida, com contagem — o mesmo espírito do `norm/v1`, em TSV:
+
+```tsv
+# amplia gosto/v1
+# id 9f2c1a7b4e6d0c83	mes 2026-12	app 1.4.0
+genero	rock	18
+genero	pop	12
+genero	eletronico	7
+bpm_faixa	90-99	11
+bpm_faixa	120-129	22
+tom	E maior	9
+tom	G menor	6
+pulo	<10%	1
+horas	50-99	1
+```
+
+**O que nunca entra:** caminho, nome de artista, título, álbum, data de audição, IP, nome de
+máquina, `id` de biblioteca. **Como anonimizar de verdade:** o `id` é **aleatório** (16 hex),
+gerado no momento do envio, não derivado de nada do sistema; o mês é o único dado temporal; as
+categorias são grosseiras de propósito (faixas de BPM de 10, taxa de pulo em quatro degraus,
+horas em cinco degraus). Sobreposições únicas continuam possíveis — por isso o diálogo avisa que
+o arquivo é **público e permanente** e mostra o texto completo antes de qualquer envio.
+
+**Consentimento:** nada sai da máquina sem o clique explícito; o padrão é não compartilhar. Para
+retirar, existe o caminho inverso: um PR removendo o arquivo (o histórico do git mantém o
+registro do que foi enviado — o aviso diz isso com todas as letras).
+
+**O que o app faz com isso:** comparar o resumo local com os disponíveis (proximidade de gênero,
+faixa de BPM, taxa de pulo) e sugerir humores que combinam — sugestão, nunca aplicação
+automática. O resumo é entrada de recomendação; os **pesos** (`perfis/`) continuam sendo o que
+alguém instala de fato.
+
+**Validação no CI:** esquema e chaves conhecidas, faixas de valor, contagens monotonamente
+plausíveis (soma de gênero > 0), tamanho máximo de 8 KB, nenhuma URL ou caminho no corpo,
+`sha256` recalculado no `index.json` e duplicata exata recusada.

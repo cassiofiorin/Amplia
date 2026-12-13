@@ -3774,3 +3774,32 @@ o que havia era o bundle Flatpak a ser baixado à mão em cada versão.
 **Não entra nesta rodada:** assinatura minisign, canal beta, e download automático em segundo
 plano. **Ordem (autor, m26097):** não é a próxima tarefa; vai junto de outra atualização
 relevante. Especificação operacional no item 43 do `BACKLOG.md`, plano em **R2.1j**.
+
+## D-171 — Compartilhar gosto e pesos por PR agora, serviço de hospedagem depois
+
+O autor perguntou onde guardar os dois tipos de contribuição da F6 — os **pesos** (preset de
+humor com nome e autor, já desenhado na seção 6 do `COMPARTILHAMENTO.md`) e o **gosto** (resumo
+agregado do que a biblioteca e o uso dizem) — e se o fórum do repositório ajudaria. Decidiu
+(13/12): **PR por enquanto**, com a previsão de um serviço de hospedagem conforme a base crescer
+e a ação se fizer necessária.
+
+**Decisões:**
+
+1. **PR de arquivo é o transporte**, num repo irmão `amplia-dados` (CC0-1.0, CI próprio). Diff
+   revisável, validação antes do merge, URL estável e o PR como registro de consentimento.
+2. **Issue/attachment não serve como transporte**: o upload de anexo só existe pela interface
+   web, sem API documentada para comentário, e não há índice para o app ler. As **Discussions**
+   ficam para conversa e vitrine — quando houver público (junto do anúncio da 1.4.0, não antes).
+3. **O app lê `index.json` gerado pela CI** (id, `sha256`, estatísticas) e baixa só o arquivo
+   escolhido: uma consulta, sem esbarrar no limite de 60/hora da API anônima.
+4. **Serviço previsto, não construído**: Worker + R2/D1 recebendo o mesmo arquivo, com validação
+   e exportação noturna para o repositório, mantendo o dado público. O app aponta para uma **URL
+   de diretório configurável**, para a troca não exigir release. Gatilho: revisão manual de PR
+   virando gargalo, ou o envio em um clique sendo o que destrava a adesão.
+5. **Anonimato por construção** no gosto: `id` aleatório, mês como único dado temporal, faixas
+   grosseiras de BPM/pulo/horas, nada de artista, título, caminho ou máquina; texto completo
+   mostrado antes do envio e aviso de que é público e permanente. Especificação em `gosto/v1`
+   (seção 11 do `COMPARTILHAMENTO.md`).
+6. **A F6 é a porta da 2.0** (autor, 13/12): pesos e gosto são o primeiro recurso que só vale a
+   pena com gente suficiente usando — e que depende da distribuição (Windows, Flathub,
+   atualizador) já estar pronta.

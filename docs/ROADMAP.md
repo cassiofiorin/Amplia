@@ -288,7 +288,7 @@ e o que sobra para o fim é o que custa muito e serve a pouca gente.
 | **F4** | F4 (plugins) + F3.1 (capa) | Tags, capa e identidade: autotag por texto no MusicBrainz, gravação de tags, capa embutida e `folder.jpg` |
 | **F4B** | — | Conversão de formatos: MP3 (LAME), FLAC, Opus e Vorbis, com fila, tags levadas junto e "adicionar à biblioteca" — **depois da rodada de QoL (item 23 do backlog)** e antes das fases colaborativas |
 | **F5** | — | Análises compartilhadas (BPM, tom e confiança por obra) — [`COMPARTILHAMENTO.md`](COMPARTILHAMENTO.md) |
-| **F6** | — | Perfis compartilhados (humor, mistura e léxico com nome e autor) |
+| **F6** | — | Perfis compartilhados (humor, mistura e léxico com nome e autor) — **porta da 2.0**; compartilhamento por PR no repo `amplia-dados` (D-171), serviço de hospedagem previsto para quando a base crescer |
 | **F7** | F8 | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub **e Windows** |
 | **F8** | F7 | Skins clássicas `.wsz` — vai ao fim da fila; projeto aberto pode ser assumido por outra pessoa |
 | **F9** | F4 | Plugins `.so` — adiado |
