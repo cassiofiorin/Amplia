@@ -3803,3 +3803,11 @@ e a ação se fizer necessária.
 6. **A F6 é a porta da 2.0** (autor, 13/12): pesos e gosto são o primeiro recurso que só vale a
    pena com gente suficiente usando — e que depende da distribuição (Windows, Flathub,
    atualizador) já estar pronta.
+
+**Adendo (13/12) — nível 1 e nível 2 juntos, contagens em vez de datas.** O autor corrigiu o
+desenho: o arquivo carrega **os dois níveis** (agregado e artistas), com artistas **ligados por
+padrão** e o texto à vista; e, no lugar de datas de reprodução/pulo, apenas os **números**
+(`total reproducoes`, `total pulos`, `total horas`). Título de faixa fica fora do v1. Contagens
+exatas tornam cada arquivo mais único que baldes — risco aceito e registrado no aviso do
+diálogo. O resumo vira `HumorPreset` derivado (seção 12 do `COMPARTILHAMENTO.md`), com o nível 2
+como bônus de pontuação e sementes da Rádio local.

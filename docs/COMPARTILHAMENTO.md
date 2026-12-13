@@ -238,39 +238,72 @@ cresce com histórico de importações que ninguém vai desfazer.
 
 ## 11. `gosto/v1` — o resumo de gosto
 
-O resumo é o que o app já sabe agregar, sem nada que identifique a pessoa nem a faixa. Uma
-linha por medida, com contagem — o mesmo espírito do `norm/v1`, em TSV:
+O arquivo carrega **os dois níveis** (decisão do autor, 13/12): o agregado que descreve o clima
+e a lista de artistas que dá a semelhança real. Nada de data de reprodução ou de pulo — só o
+**número** de cada coisa; a única data é o mês do retrato. Uma linha por medida, com contagem:
 
 ```tsv
 # amplia gosto/v1
 # id 9f2c1a7b4e6d0c83	mes 2026-12	app 1.4.0
+total	reproducoes	4521
+total	pulos	137
+total	horas	320
 genero	rock	18
 genero	pop	12
 genero	eletronico	7
-bpm_faixa	90-99	11
-bpm_faixa	120-129	22
+bpm	90-99	11
+bpm	120-129	22
 tom	E maior	9
 tom	G menor	6
-pulo	<10%	1
-horas	50-99	1
+artista	r.e.m.	14
+artista	green day	11
+artista	foo fighters	8
 ```
 
-**O que nunca entra:** caminho, nome de artista, título, álbum, data de audição, IP, nome de
-máquina, `id` de biblioteca. **Como anonimizar de verdade:** o `id` é **aleatório** (16 hex),
-gerado no momento do envio, não derivado de nada do sistema; o mês é o único dado temporal; as
-categorias são grosseiras de propósito (faixas de BPM de 10, taxa de pulo em quatro degraus,
-horas em cinco degraus). Sobreposições únicas continuam possíveis — por isso o diálogo avisa que
-o arquivo é **público e permanente** e mostra o texto completo antes de qualquer envio.
+- **`total`** são números crus: quantas reproduções, quantos pulos, quantas horas. Sem lista de
+  eventos, sem carimbo de tempo — quem lê sabe "137 pulos", não "pulou isto em tal dia".
+- **`genero` / `bpm` / `tom`** são contagens dentro de baldes grosseiros (gênero do léxico, faixa
+  de 10 BPM, tonalidade com modo), para o perfil não virar um retrato da biblioteca.
+- **`artista`** traz os 20 mais ouvidos com a fatia de reproduções. É a parte que faz
+  "seu gosto combina com o meu" dizer algo; o autor decidiu que entra **por padrão**, com o
+  texto completo à vista antes do envio (o consentimento vale porque a pessoa vê o que sai).
+  A caixa "não incluir artistas" existe para quem preferir só o agregado.
+- **Título de faixa fica fora do v1**: não acrescenta à semelhança (o artista já carrega o
+  gênero) e revela *quando* algo foi ouvido. Reavaliar com uso.
+- **Nunca entram:** caminho, IP, nome de máquina, `id` de biblioteca, data de audição.
+- **Anonimato:** o `id` é **aleatório** (16 hex), gerado no envio, não derivado de nada do
+  sistema. Contagens exatas tornam cada arquivo mais único que baldes — é o preço de ter número
+  em vez de data, e está assumido: o diálogo avisa que o arquivo é **público e permanente** e
+  mostra o texto inteiro antes de qualquer envio.
+- **Retirar:** PR removendo o arquivo; o histórico do git guarda o registro do que foi enviado, e
+  o aviso diz isso.
 
-**Consentimento:** nada sai da máquina sem o clique explícito; o padrão é não compartilhar. Para
-retirar, existe o caminho inverso: um PR removendo o arquivo (o histórico do git mantém o
-registro do que foi enviado — o aviso diz isso com todas as letras).
+**Validação no CI:** esquema e chaves conhecidas, faixas de valor, `total` numérico e não
+negativo, contagens de gênero/BPM/tom com soma > 0, no máximo 20 linhas `artista`, nenhuma URL
+ou caminho no corpo, tamanho máximo de 8 KB, `sha256` recalculado no `index.json` e duplicata
+exata recusada.
 
-**O que o app faz com isso:** comparar o resumo local com os disponíveis (proximidade de gênero,
-faixa de BPM, taxa de pulo) e sugerir humores que combinam — sugestão, nunca aplicação
-automática. O resumo é entrada de recomendação; os **pesos** (`perfis/`) continuam sendo o que
-alguém instala de fato.
+## 12. Derivar humor do resumo
 
-**Validação no CI:** esquema e chaves conhecidas, faixas de valor, contagens monotonamente
-plausíveis (soma de gênero > 0), tamanho máximo de 8 KB, nenhuma URL ou caminho no corpo,
-`sha256` recalculado no `index.json` e duplicata exata recusada.
+Importado, o `gosto/v1` vira um **`HumorPreset` derivado** — mesma estrutura dos oito de fábrica
+(`agitation`, `tone`, `stability`, `blend`, léxico de gênero), montada assim:
+
+| medida do perfil | campo | regra |
+|---|---|---|
+| BPM ponderado | `agitation` | média ponderada mapeada de 60–180 para 0–100 |
+| dispersão dos BPM (IQR) | `stability` | 100 − espalhamento normalizado |
+| fatia maior/menor e brilho da tonalidade | `tone` | 60 % da fatia maior + 40 % do brilho |
+| gêneros ≥ 5 % da fatia | léxico | entram na ordem da fatia |
+| taxa de pulo | `blend` | pula muito → 0,25 (colado ao perfil); pouco → 0,5 |
+| horas | confiança | abaixo de 20 h o preset nasce como "resumo fraco", com aviso |
+
+- **Nível 2 como bônus, não filtro:** o candidato é pontuado por gênero/BPM/tom e ganha
+  adicional quando o artista está nos 20 compartilhados. Sem artistas, a estação é "alguém que
+  ouve rock alternativo em 120 BPM"; com artistas, começa a parecer "esta pessoa".
+- **O que não se promete:** baixar a música de ninguém. O que se baixa é o **preset**; as faixas
+  vêm da biblioteca de quem importa. A "estação do perfil" usa os artistas em comum como
+  sementes da Rádio local.
+- **Como calibrar antes de prometer:** calcular o resumo de uma biblioteca real, gerar a estação
+  e comparar as distribuições de BPM e gênero do resultado com as do perfil (divergência KL);
+  onde houver artistas, medir a sobreposição. Se errar o alvo, recalibra-se o mapeamento — o
+  mesmo método que separou os oito humores.
