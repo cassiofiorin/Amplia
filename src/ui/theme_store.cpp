@@ -2,6 +2,8 @@
 
 #include "theme_store.h"
 
+#include "paths.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -15,8 +17,7 @@ namespace {
 }  // namespace
 
 QString themesDir() {
-  return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
-         QStringLiteral("/presets/themes");
+  return wamp::paths::dataDir() + QStringLiteral("/presets/themes");
 }
 
 QString themeCsvHeader() {

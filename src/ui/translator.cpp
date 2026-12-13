@@ -1,5 +1,7 @@
 #include "translator.h"
 
+#include "paths.h"
+
 #include <QCoreApplication>
 #include <QFile>
 #include <QMap>
@@ -14,11 +16,7 @@ namespace {
 
 /// Mesmo arquivo que a janela usa. Fica aqui porque o idioma precisa ser conhecido antes
 /// de a janela existir — e não dá para pedir a INI emprestada a ela.
-QString settingsFile() {
-  const QString dir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) +
-                      QStringLiteral("/amplia");
-  return dir + QStringLiteral("/amplia.ini");
-}
+QString settingsFile() { return wamp::paths::configFile(); }
 
 /// Tradutor instalado. Precisa sobreviver ao main: se sair de escopo, o Qt volta ao
 /// idioma-fonte.
@@ -79,7 +77,7 @@ void installTranslators(const QString& requested) {
 
   auto* translator = new QTranslator;
   const QString embedded = QStringLiteral(":/i18n/amplia_%1.qm").arg(code);
-  const QString dropIn = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
+  const QString dropIn = wamp::paths::dataDir() +
                          QStringLiteral("/i18n/amplia_%1.qm").arg(code);
   // O arquivo avulso vem primeiro: é o caminho de quem traduziu sem recompilar.
   for (const QString& path : {dropIn, embedded}) {

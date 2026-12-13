@@ -70,30 +70,47 @@ endif()
 # Dependências nativas: no Linux vêm do pkg-config; no Windows, do vcpkg (D-172).
 # Os aliases `PkgConfig::*` existem para o resto do build não saber a diferença.
 if(WIN32)
-  find_package(FFMPEG CONFIG REQUIRED)
+  # O port do FFmpeg no vcpkg não publica config package: publica `FindFFMPEG.cmake`
+  # avulso em share\ffmpeg, e o wrapper da vcpkg.cmake só funciona em modo módulo.
+  list(APPEND CMAKE_MODULE_PATH "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/ffmpeg")
+  find_package(FFMPEG REQUIRED)
   find_package(TagLib CONFIG REQUIRED)
   find_package(SQLite3 REQUIRED)
   find_package(cppwinrt CONFIG REQUIRED)
 
-  # O vcpkg exporta o FFmpeg de dois jeitos conforme a versão do port: um alvo só
-  # (FFMPEG::FFMPEG) ou um por biblioteca. O build aceita os dois e falha com
-  # mensagem clara quando não acha nenhum — o spike no Windows diz qual apareceu.
+  # O vcpkg exporta o FFmpeg de três jeitos conforme a versão do port: alvo único
+  # (FFMPEG::FFMPEG ou FFmpeg::FFmpeg), alvos por biblioteca (FFMPEG::avcodec ou
+  # FFmpeg::avcodec) ou só as variáveis do FindFFMPEG (FFMPEG_LIBRARIES/INCLUDE_DIRS).
+  # O build aceita os três; o spike no Windows diz qual apareceu.
   set(AMPLIA_FFMPEG_TARGETS "")
-  if(TARGET FFMPEG::FFMPEG)
-    list(APPEND AMPLIA_FFMPEG_TARGETS FFMPEG::FFMPEG)
-  else()
-    foreach(part avcodec avformat avutil swresample)
-      if(TARGET FFMPEG::${part})
-        list(APPEND AMPLIA_FFMPEG_TARGETS FFMPEG::${part})
-      endif()
-    endforeach()
-  endif()
+  foreach(name FFMPEG::FFMPEG FFmpeg::FFmpeg)
+    if(TARGET ${name})
+      list(APPEND AMPLIA_FFMPEG_TARGETS ${name})
+    endif()
+  endforeach()
   if(NOT AMPLIA_FFMPEG_TARGETS)
-    message(FATAL_ERROR "FFmpeg do vcpkg sem alvos CMake conhecidos; veja docs/WINDOWS.md")
+    foreach(part avcodec avformat avutil swresample)
+      foreach(prefix FFMPEG FFmpeg)
+        if(TARGET ${prefix}::${part})
+          list(APPEND AMPLIA_FFMPEG_TARGETS ${prefix}::${part})
+        endif()
+      endforeach()
+    endforeach()
   endif()
 
   add_library(PkgConfig::FFMPEG INTERFACE IMPORTED)
-  target_link_libraries(PkgConfig::FFMPEG INTERFACE ${AMPLIA_FFMPEG_TARGETS})
+  if(AMPLIA_FFMPEG_TARGETS)
+    target_link_libraries(PkgConfig::FFMPEG INTERFACE ${AMPLIA_FFMPEG_TARGETS})
+  elseif(FFMPEG_LIBRARIES)
+    message(STATUS "FFmpeg: usando as variáveis do FindFFMPEG do vcpkg (sem alvos CMake)")
+    target_include_directories(PkgConfig::FFMPEG INTERFACE ${FFMPEG_INCLUDE_DIRS})
+    target_link_libraries(PkgConfig::FFMPEG INTERFACE ${FFMPEG_LIBRARIES})
+    if(FFMPEG_DEFINITIONS)
+      target_compile_definitions(PkgConfig::FFMPEG INTERFACE ${FFMPEG_DEFINITIONS})
+    endif()
+  else()
+    message(FATAL_ERROR "FFmpeg do vcpkg sem alvos nem variáveis conhecidas; veja docs/WINDOWS.md")
+  endif()
 
   add_library(PkgConfig::TAGLIB INTERFACE IMPORTED)
   if(TARGET TagLib::tag)

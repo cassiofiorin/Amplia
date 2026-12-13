@@ -1,4 +1,4 @@
-﻿﻿# Integração com o sistema: MPRIS2 no Linux (sd-bus), SMTC no Windows (D-172).
+# Integração com o sistema: MPRIS2 no Linux (sd-bus), SMTC no Windows (D-172).
 add_library(wamp-platform STATIC
   src/media_server.cpp
   include/wamp/media_server.h

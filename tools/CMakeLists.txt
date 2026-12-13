@@ -24,6 +24,8 @@ add_executable(wamp-ui-preview
   ${CMAKE_SOURCE_DIR}/src/ui/eq_curve_view.cpp
   ${CMAKE_SOURCE_DIR}/src/ui/preferences_dialog.cpp
   ${CMAKE_SOURCE_DIR}/src/ui/translator.cpp
+  ${CMAKE_SOURCE_DIR}/src/ui/paths.cpp
+  ${CMAKE_SOURCE_DIR}/src/ui/paths.h
   ${CMAKE_SOURCE_DIR}/src/ui/theme_editor.cpp
   ${CMAKE_SOURCE_DIR}/src/ui/icons.cpp
   ${CMAKE_SOURCE_DIR}/src/ui/playlist_delegate.cpp
@@ -53,6 +55,8 @@ add_executable(wamp-ui-smoke
   ${CMAKE_SOURCE_DIR}/src/ui/display_panel.h
   ${CMAKE_SOURCE_DIR}/src/ui/preferences_dialog.cpp
   ${CMAKE_SOURCE_DIR}/src/ui/translator.cpp
+  ${CMAKE_SOURCE_DIR}/src/ui/paths.cpp
+  ${CMAKE_SOURCE_DIR}/src/ui/paths.h
   ${CMAKE_SOURCE_DIR}/src/ui/theme.cpp
   ${CMAKE_SOURCE_DIR}/src/ui/theme.h
   ${CMAKE_SOURCE_DIR}/src/ui/theme_store.cpp

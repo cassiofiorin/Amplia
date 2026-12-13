@@ -2,6 +2,8 @@
 
 #include "wamp/eq_preset.h"
 
+#include "paths.h"
+
 #include <cmath>
 
 #include <QCheckBox>
@@ -315,8 +317,7 @@ EqualizerDialog::EqualizerDialog(bool enabled, const std::array<double, 10>& ban
 }
 
 QString EqualizerDialog::userPresetDir() {
-  return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
-         QStringLiteral("/presets");
+  return wamp::paths::dataDir() + QStringLiteral("/presets");
 }
 
 void EqualizerDialog::reloadPresets() {

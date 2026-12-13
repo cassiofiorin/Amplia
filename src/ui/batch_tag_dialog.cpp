@@ -22,6 +22,7 @@
 #include <algorithm>
 
 #include "autotag_json.h"
+#include "paths.h"
 #include "batch_review_dialog.h"
 #include "musicbrainz.h"
 #include "wamp/tag_cache.h"
@@ -221,8 +222,7 @@ void BatchTagDialog::buildUi(int total, int sliceSize, int restSize) {
 }
 
 QString BatchTagDialog::cacheDirectory() const {
-  const QString base = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-  return QDir(base).filePath(QStringLiteral("autotag"));
+  return QDir(wamp::paths::cacheDir()).filePath(QStringLiteral("autotag"));
 }
 
 void BatchTagDialog::start() {

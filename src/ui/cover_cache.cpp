@@ -15,6 +15,8 @@
 #include "wamp/tag_editor.h"
 #include "wamp/work_key.h"
 
+#include "paths.h"
+
 namespace wamp::ui {
 namespace {
 
@@ -55,8 +57,7 @@ QImage loadCoverImage(const QString& path, QString* diskSuffix) {
 }  // namespace
 
 CoverCache::CoverCache(QObject* parent) : QObject(parent) {
-  directory_ = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
-               QStringLiteral("/covers");
+  directory_ = wamp::paths::cacheDir() + QStringLiteral("/covers");
   QDir().mkpath(directory_);
 }
 

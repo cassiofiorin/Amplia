@@ -5,6 +5,7 @@
 // Verifica a máquina de estados do PlayerEngine: play, pause (a posição precisa
 // congelar) e retomada (a posição precisa voltar a subir). Sai com código 0 quando
 // tudo passa e 1 quando algo falha.
+#define _USE_MATH_DEFINES  // M_PI no MSVC
 #include "wamp/track_analysis.h"
 
 #include <algorithm>

@@ -20,6 +20,8 @@ add_executable(wamp
   confirm_dialog.cpp
   library_window.h
   icons.cpp
+  paths.cpp
+  paths.h
   round_button.cpp
   eq_curve_view.h
   file_info_dialog.cpp
@@ -73,6 +75,11 @@ if(WIN32)
     @ONLY)
   target_sources(wamp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/amplia.rc")
   set_target_properties(wamp PROPERTIES WIN32_EXECUTABLE TRUE)
+# O .rc já embute o manifesto (DPI/visão); o linker do MSVC geraria outro e o
+# CVTRES recusa o duplicado (CVT1100) na hora de montar o exe.
+if(MSVC)
+  target_link_options(wamp PRIVATE /MANIFEST:NO)
+endif()
 endif()
 
 configure_file(test_hooks.h.in ${CMAKE_CURRENT_BINARY_DIR}/test_hooks.h @ONLY)

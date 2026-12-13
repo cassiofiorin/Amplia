@@ -35,6 +35,7 @@ namespace {
 using Microsoft::WRL::ComPtr;
 
 constexpr REFERENCE_TIME kBufferHundredNs = 300000;  // 30 ms
+constexpr int kPullChannels = 2;  // o motor entrega sempre 2 canais intercalados
 
 bool isFloatFormat(const WAVEFORMATEX* format) {
   if (format->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) return true;
@@ -137,6 +138,13 @@ class WasapiOutput final : public IAudioOutput {
       return false;
     }
 
+    hr = client_->GetService(IID_PPV_ARGS(render_.GetAddressOf()));
+    if (FAILED(hr)) {
+      fail(error, "GetService(IAudioRenderClient)", hr);
+      releaseCom();
+      return false;
+    }
+
     hr = client_->Start();
     if (FAILED(hr)) {
       fail(error, "IAudioClient::Start", hr);
@@ -163,7 +171,7 @@ class WasapiOutput final : public IAudioOutput {
 
  private:
   void renderLoop() {
-    const DWORD taskIndex = 0;
+    DWORD taskIndex = 0;
     HANDLE mmcss = AvSetMmThreadCharacteristicsW(L"Pro Audio", &taskIndex);
 
     while (!quit_.load()) {
@@ -177,7 +185,7 @@ class WasapiOutput final : public IAudioOutput {
       if (available == 0) continue;
 
       BYTE* data = nullptr;
-      if (FAILED(client_->GetBuffer(available, &data))) break;
+      if (FAILED(render_->GetBuffer(available, &data))) break;
       auto* samples = reinterpret_cast<float*>(data);
 
       if (paused_.load()) {
@@ -187,14 +195,14 @@ class WasapiOutput final : public IAudioOutput {
       } else if (channels_ == 1) {
         // O motor entrega sempre 2 canais intercalados: a saída mono pega o esquerdo.
         static thread_local std::vector<float> scratch;
-        scratch.resize(static_cast<std::size_t>(available) * kChannels);
+        scratch.resize(static_cast<std::size_t>(available) * kPullChannels);
         if (pull_) pull_(scratch.data(), static_cast<int>(available));
-        for (UINT32 i = 0; i < available; ++i) samples[i] = scratch[i * kChannels];
+        for (UINT32 i = 0; i < available; ++i) samples[i] = scratch[i * kPullChannels];
       } else {
         std::memset(samples, 0, sizeof(float) * available * channels_);
       }
 
-      if (FAILED(client_->ReleaseBuffer(available))) break;
+      if (FAILED(render_->ReleaseBuffer(available, 0))) break;
     }
 
     if (mmcss != nullptr) AvRevertMmThreadCharacteristics(mmcss);
@@ -209,6 +217,7 @@ class WasapiOutput final : public IAudioOutput {
       CloseHandle(event_);
       event_ = nullptr;
     }
+    render_.Reset();
     client_.Reset();
     if (comReady_) {
       CoUninitialize();
@@ -226,6 +235,7 @@ class WasapiOutput final : public IAudioOutput {
 
   PullFn pull_;
   ComPtr<IAudioClient> client_;
+  ComPtr<IAudioRenderClient> render_;
   WAVEFORMATEX* mixFormat_ = nullptr;
   HANDLE event_ = nullptr;
   std::thread thread_;

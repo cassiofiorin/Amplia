@@ -25,8 +25,12 @@
 #include <system_error>
 #include <filesystem>
 
+#if !defined(_WIN32)
 #include <sys/statvfs.h>
 #include <unistd.h>
+#else
+#include <windows.h>
+#endif
 
 namespace wamp {
 namespace {
@@ -57,6 +61,16 @@ int toInt(const std::string& text) {
 }
 
 std::string toString(int value) { return value > 0 ? std::to_string(value) : std::string(); }
+
+bool canWrite(const fs::path& target) {
+#if defined(_WIN32)
+  const DWORD attrs = ::GetFileAttributesW(target.c_str());
+  if (attrs == INVALID_FILE_ATTRIBUTES) return false;
+  return (attrs & FILE_ATTRIBUTE_READONLY) == 0;
+#else
+  return ::access(target.c_str(), W_OK) == 0;
+#endif
+}
 
 /// Rótulo de tipo da imagem (TagLib usa o mesmo vocabulário do ID3v2 APIC).
 std::string pictureTypeToText(TagLib::ID3v2::AttachedPictureFrame::Type type) {
@@ -305,15 +319,18 @@ bool TagEditor::canSave(const std::string& path, bool safeSave, std::string* rea
 
   // Mesmo com modo de permissão permissivo, um ponto de montagem somente leitura
   // (CIFS/NFS ro, por exemplo) recusa a gravação. O statvfs responde isso sem tentar
-  // escrever nada no disco do usuário.
+  // escrever nada no disco do usuário — só no Linux; no Windows a checagem usa o
+  // atributo READONLY do arquivo/pasta.
+#if !defined(_WIN32)
   struct statvfs info {};
   if (::statvfs(folder.c_str(), &info) == 0 && (info.f_flag & ST_RDONLY) != 0) {
     return fail("a pasta está em um sistema de arquivos somente leitura");
   }
+#endif
 
   if (safeSave) {
-    if (::access(folder.c_str(), W_OK) != 0) return fail("a pasta do arquivo não permite escrita");
-  } else if (::access(file.c_str(), W_OK) != 0) {
+    if (!canWrite(folder)) return fail("a pasta do arquivo não permite escrita");
+  } else if (!canWrite(file)) {
     return fail("o arquivo não tem permissão de escrita");
   }
   return true;

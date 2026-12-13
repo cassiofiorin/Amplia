@@ -72,9 +72,13 @@ Write-Host "compilando ($Config)..." -ForegroundColor Cyan
 cmake --build $BuildDir --config $Config --parallel
 if ($LASTEXITCODE -ne 0) { throw "build falhou" }
 
-$binPath = Join-Path $BuildDir "$Config"
-$exe = Join-Path $binPath "amplia.exe"
-if (-not (Test-Path $exe)) { throw "não achei $exe" }
+# O exe do app sai em build\windows\src\ui\<Config>\amplia.exe (multi-config do VS
+# coloca cada alvo na pasta dele), não em build\windows\<Config>. Procura e pega o
+# mais recente.
+$exe = Get-ChildItem $BuildDir -Recurse -Filter "amplia.exe" -ErrorAction SilentlyContinue |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $exe) { throw "não achei amplia.exe em $BuildDir" }
+$exe = $exe.FullName
 
 Write-Host "montando $DistDir..." -ForegroundColor Cyan
 if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
@@ -122,13 +126,28 @@ if (-not $SkipInstaller) {
     }
   }
   Write-Host "gerando instalador..." -ForegroundColor Cyan
-  & $iscc.Source "/DMyAppVersion=$version" "/DSourceDir=$root\$DistDir" "packaging\windows\amplia.iss"
+  # Get-Command devolve CommandInfo (tem .Source); Get-Item devolve FileInfo (.FullName).
+  $isccPath = if ($iscc -is [System.Management.Automation.CommandInfo]) { $iscc.Source } else { $iscc.FullName }
+  & $isccPath "/DMyAppVersion=$version" "/DSourceDir=$root\$DistDir" "packaging\windows\amplia.iss"
   if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
   Write-Host "pronto: dist\Amplia-$version-x86_64-setup.exe" -ForegroundColor Green
 }
 
+# Portatil: o mesmo staging, com marcador portable.txt, compactado em zip. Sem instalador
+# e sem ProgID no registro; dados, INI e cache ficam em "data" ao lado do exe.
+$portableZip = "dist\Amplia-$version-x86_64-portable.zip"
+if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
+$portableStage = Join-Path ([IO.Path]::GetTempPath()) ("amplia-portable-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $portableStage -Force | Out-Null
+$portableSrc = Join-Path $root $DistDir
+Copy-Item (Join-Path $portableSrc "*") $portableStage -Recurse
+Set-Content -Path (Join-Path $portableStage "portable.txt") -Value "portable" -Encoding ASCII
+Compress-Archive -Path (Join-Path $portableStage "*") -DestinationPath $portableZip
+Remove-Item -Recurse -Force $portableStage
+Write-Host "portatil: $portableZip" -ForegroundColor Green
 # Hash para o SHA256SUMS do release (mesmo formato do build Linux).
 $artifacts = Get-ChildItem "dist" -Filter "Amplia-$version-x86_64*" -File
+Remove-Item "dist\SHA256SUMS" -ErrorAction SilentlyContinue
 foreach ($a in $artifacts) {
   $hash = (Get-FileHash $a.FullName -Algorithm SHA256).Hash.ToLower()
   "{0}  {1}" -f $hash, $a.Name | Add-Content "dist\SHA256SUMS"

@@ -99,8 +99,10 @@ $env:VCPKG_ROOT = "C:\vcpkg"
 
 O script faz tudo: `vcpkg install` (ffmpeg/taglib/sqlite3/cppwinrt), configure, build,
 `windeployqt` (copia plugins `platforms\`, `imageformats\`, `styles\` e as DLLs do Qt),
-cópia das DLLs do vcpkg, `iscc` (gera `dist\Amplia-<versão>-x86_64-setup.exe`) e o
-`SHA256SUMS` no mesmo formato do build Linux.
+cópia das DLLs do vcpkg, `iscc` (gera `dist\Amplia-<versão>-x86_64-setup.exe`), o zip
+portátil `dist\Amplia-<versão>-x86_64-portable.zip` (o `portable.txt` dentro do zip manda
+INI, biblioteca e cache para uma pasta `data\` ao lado do exe) e o `SHA256SUMS` no mesmo
+formato do build Linux.
 
 ## 3. Decisões já tomadas (para não decidir de novo)
 
@@ -123,6 +125,10 @@ cópia das DLLs do vcpkg, `iscc` (gera `dist\Amplia-<versão>-x86_64-setup.exe`)
   O gancho está em `scripts/build-windows.ps1` (`AMPLIA_SIGN_CERT`).
 * **Atualizador: junto com o Windows**, não depois (D-170). No `.exe` do Inno o
   caminho é baixar o instalador novo, rodar com `/SILENT` e esperar o app sair.
+* **Portátil sem instalador**: o mesmo staging do instalador vira zip com um marcador
+  `portable.txt`; `wamp::paths` (src/ui/paths.cpp) desvia INI, banco, capas e cache para
+  `data\` ao lado do exe. Sem ProgID no registro e sem UAC — dá para rodar de pendrive.
+  O instalador continua sendo o caminho com associação de arquivos.
 * **Letras de unidade / caminhos**: usar `std::filesystem` sempre (já é o padrão do
   código); nada de caminho com `/` montado à mão.
 
@@ -161,6 +167,9 @@ Ordem sugerida; cada item é um commit pequeno e testável.
     work_key) não têm nada de Linux e devem passar.
 12. [ ] **CI do GitHub** (`.github/workflows/windows.yml`) verde; depois marcar o job
     de testes como obrigatório.
+13. [ ] **Portátil**: descompactar `Amplia-<versão>-x86_64-portable.zip` numa pasta
+    qualquer, rodar `amplia.exe` e conferir que `data\amplia.ini` e `data\library.db`
+    nascem ao lado (nada em `%APPDATA%`); mover a pasta e conferir que continua funcionando.
 
 ## 5. Armadilhas já conhecidas
 
@@ -206,26 +215,45 @@ O primeiro erro de compilação é o dado mais valioso: **cole o bloco completo 
 próximo passo não recomeçar do zero.
 ## 8. Achados do spike Windows (2026-12-13)
 
-* **Espaço no caminho quebra o vcpkg.** Compilar um clone em
-  ``...\Winamp Flatpack\wamp`` faz o link do ``ffmpeg`` falhar com
-  ``LNK1181: não foi possível abrir o arquivo de entrada
-  'Flatpack\Response: ' + '' — o port monta ``-libpath:`` sem aspas e o espaço corta
-  o argumento. Contorno: ``git clone --local`` para um caminho sem espaços
-  (``J:\Amplia\amplia-win``) e compilar lá. Um clone em ``C:\Amplia`` resolve igual.
-* **Modo manifesto**: ``vcpkg install --x-manifest-root=.`` instala em
-  ``vcpkg_installed/`` do projeto. Sem apontar o CMake para essa pasta, o toolchain
-  instala de novo em ``build/windows/vcpkg_installed`` e o ffmpeg compila duas
-  vezes; ``scripts/build-windows.ps1`` agora passa
-  ``-DVCPKG_INSTALLED_DIR=<raiz>/vcpkg_installed``.
-* **C++/WinRT**: o port exporta o alvo ``Microsoft::CppWinRT`` (não ``cppwinrt``) e
-  o SMTC precisa de ``windowsapp.lib`` (``RoGetActivationFactory``); os dois estão
-  ligados em ``src/platform/CMakeLists.txt``.
-* **winget elevado** recusa pacotes de escopo de usuário (``-1978335107``): o CMake
-  entrou pelo MSI oficial (``msiexec /qn ALLUSERS=1 ADD_CMAKE_TO_PATH=System``).
-  ``Git.Git`` e ``Python.Python.3.12`` deram ``-1978335189`` por já estarem
-  instalados.
+* **Espaço no caminho quebra o link do vcpkg.** Compilar um clone em
+  `...\Winamp Flatpack\wamp` faz o link do `ffmpeg` falhar com
+  `LNK1181: não foi possível abrir o arquivo de entrada 'Flatpack\...\lib.obj'`:
+  o port monta `-libpath:` sem aspas e o espaço corta o argumento. Contorno:
+  `git clone --local` para um caminho sem espaços (`J:\Amplia\amplia-win`) e
+  compilar lá. Um clone em `C:\Amplia` resolve igual.
+* **Modo manifesto:** `vcpkg install --x-manifest-root=.` instala em
+  `vcpkg_installed/` do projeto. Sem apontar o CMake para essa pasta, o toolchain
+  instala de novo em `build/windows/vcpkg_installed` e o ffmpeg compila duas
+  vezes; `scripts/build-windows.ps1` agora passa
+  `-DVCPKG_INSTALLED_DIR=<raiz>/vcpkg_installed`.
+* **C++/WinRT:** o port exporta o alvo `Microsoft::CppWinRT` (não `cppwinrt`) e o
+  SMTC precisa de `windowsapp.lib` (`RoGetActivationFactory`); os dois estão
+  ligados em `src/platform/CMakeLists.txt`.
+* **winget elevado** recusa pacotes de escopo de usuário (`-1978335107`): o CMake
+  entrou pelo MSI oficial (`msiexec /qn ALLUSERS=1 ADD_CMAKE_TO_PATH=System`).
+  `Git.Git` e `Python.Python.3.12` deram `-1978335189` por já estarem instalados.
 * **Inno Setup por usuário** fica em
-  ``%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe``; o setup e o build já procuram
-  lá antes de Program Files.
-* **PowerShell 5.1**: ``.ps1`` com acento precisa de BOM UTF-8; sem ele o parser lê
-  como CP1252 e quebra em cima de travessão/aspas tipográficas.
+  `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`; o setup e o build procuram lá
+  antes de Program Files.
+* **PowerShell 5.1:** `.ps1` com acento precisa de BOM UTF-8; sem ele o parser lê
+  como CP1252 e quebra em cima de travessão/aspas tipográficas. O BOM vale para
+  `.ps1`, `.iss` e qualquer arquivo com não-ASCII lido por essas ferramentas.
+* **Artefatos conferidos em 13/12/2026:** `scripts/build-windows.ps1` gera
+  `dist\Amplia-1.3.2-x86_64-setup.exe` (25 MB) e
+  `dist\Amplia-1.3.2-x86_64-portable.zip` (33 MB), mais `dist\SHA256SUMS`. O
+  instalador instala e desinstala em silêncio (`/VERYSILENT`) sem deixar pasta, e
+  o portátil abre com o `data\` criado ao lado do exe.
+
+## 9. Versão portátil (sem instalação)
+
+O zip `Amplia-<versão>-x86_64-portable.zip` é o mesmo staging do instalador com um
+`portable.txt` na raiz. Nada vai para `Program Files` nem para o registro: os dados
+ficam ao lado do executável.
+
+* `data\amplia.ini`: preferências.
+* `data\library.db`: biblioteca, tags, filas.
+* `data\cache\`: capas e miniaturas.
+* Sem `portable.txt`, o app usa `%APPDATA%\cassiofiorin\Amplia` como sempre.
+* `AMPLIA_PORTABLE=1` força o modo sem o arquivo (útil para testar).
+* Se a pasta do exe não permitir gravar, o app cai no `%APPDATA%` em vez de ficar
+  sem onde salvar.

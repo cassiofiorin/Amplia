@@ -15,6 +15,7 @@
 #include "main_window.h"
 #include "translator.h"
 #include "test_hooks.h"
+#include "paths.h"
 
 namespace {
 
@@ -53,6 +54,10 @@ int main(int argc, char** argv) {
   QApplication::setApplicationDisplayName(QStringLiteral("Amplia"));
   QApplication::setOrganizationName(QStringLiteral("cassiofiorin"));
   QApplication::setDesktopFileName(QStringLiteral("io.github.cassiofiorin.Amplia"));
+
+  // Modo portátil (portable.txt ao lado do exe): cria "data" já no primeiro start,
+  // para o usuário ver onde vão parar preferências, biblioteca e cache.
+  if (wamp::paths::portable()) wamp::paths::dataDir();
 
   // Idioma: precisa entrar antes de qualquer widget nascer — as strings em `tr()` são
   // resolvidas na construção do objeto, não no show.

@@ -11,6 +11,7 @@
 
 #include <windows.h>
 
+#include <windows.media.h>  // tipos ABI (ABI::Windows::Media::...) que o interop pede
 #include <systemmediatransportcontrolsinterop.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Media.h>
@@ -94,7 +95,15 @@ class SmtcServer final : public IMediaServer {
 
     buttonToken_ = controls_.ButtonPressed(
         [this](const SystemMediaTransportControls&, const auto& args) {
-          switch (args.Button()) {
+          const auto button = args.Button();
+          // PlayPause (10) só existe do Win10 1809 em diante e o metadata do cppwinrt
+          // instalado pelo vcpkg é anterior: compara o valor cru em vez do enum.
+          if (static_cast<int>(button) == 10) {
+            if (hooks_.playPause) hooks_.playPause();
+            refreshStatus();
+            return;
+          }
+          switch (button) {
             case SystemMediaTransportControlsButton::Play:
               if (hooks_.play) hooks_.play();
               break;
@@ -109,9 +118,6 @@ class SmtcServer final : public IMediaServer {
               break;
             case SystemMediaTransportControlsButton::Previous:
               if (hooks_.previous) hooks_.previous();
-              break;
-            case SystemMediaTransportControlsButton::PlayPause:
-              if (hooks_.playPause) hooks_.playPause();
               break;
             default:
               break;

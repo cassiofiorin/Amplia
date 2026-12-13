@@ -21,6 +21,7 @@
 #include <algorithm>
 
 #include "autotag_json.h"
+#include "paths.h"
 #include "tag_journal.h"
 #include "translator.h"
 #include "wamp/tag_cache.h"
@@ -342,8 +343,7 @@ void BatchReviewDialog::applyPage(bool advance) {
   }
 
   if (!batch.entries.empty()) {
-    const QString base = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    const QString directory = QDir(base).filePath(QStringLiteral("autotag"));
+    const QString directory = QDir(wamp::paths::cacheDir()).filePath(QStringLiteral("autotag"));
     QString error;
     if (!writeJournal(directory, batch, &error)) {
       warning_->setText(tr("Gravou %1 faixa(s), mas o diário falhou: %2").arg(count).arg(error));
@@ -374,8 +374,7 @@ void BatchReviewDialog::applyPage(bool advance) {
 
 int BatchReviewDialog::undoLastBatch(wamp::TagCache* cache, QWidget* parent, bool confirm) {
   (void)cache;
-  const QString base = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-  const QString directory = QDir(base).filePath(QStringLiteral("autotag"));
+  const QString directory = QDir(wamp::paths::cacheDir()).filePath(QStringLiteral("autotag"));
   JournalBatch batch;
   QString error;
   if (!readLatestJournal(directory, &batch, &error)) {

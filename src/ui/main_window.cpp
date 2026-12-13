@@ -14,6 +14,8 @@
 #include "display_panel.h"
 #include "icons.h"
 
+#include "paths.h"
+
 #include <cmath>
 
 #include <QElapsedTimer>
@@ -112,7 +114,7 @@ namespace {
 /// sintoma "abre no centro" depende do ambiente do usuário (compositor, backend, ordem de
 /// mapeamento) e não se reproduz aqui. Cap de 64 KB: o arquivo é rotacionado sozinho.
 void geomLog(const QString& line) {
-  const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+  const QString dir = wamp::paths::dataDir();
   if (dir.isEmpty()) return;
   QDir().mkpath(dir);
   QFile file(dir + QStringLiteral("/geometry.log"));
@@ -337,11 +339,9 @@ QString formatTime(std::int64_t ms) {
 
 /// Configuração: um INI em ~/.config/amplia/amplia.ini, como o Winamp fazia.
 QString settingsFile() {
-  QString dir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
-  if (dir.isEmpty()) dir = QDir::homePath() + QStringLiteral("/.config");
-  dir += QStringLiteral("/amplia");
+  const QString dir = wamp::paths::configDir();
   QDir().mkpath(dir);
-  return dir + QStringLiteral("/amplia.ini");
+  return wamp::paths::configFile();
 }
 
 QString baseName(const std::string& path) {
@@ -478,7 +478,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   // volta por invokeMethod porque o callback chega da thread de leitura.
   scanner_ = std::make_unique<wamp::MetadataScanner>();
   // Cache de tags em SQLite: abrir a playlist não precisa reler arquivo por arquivo.
-  const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+  const QString dataDir = wamp::paths::dataDir();
   QDir().mkpath(dataDir);
   cache_ = std::make_unique<wamp::TagCache>(
       (dataDir + QStringLiteral("/library.db")).toStdString());
@@ -6532,8 +6532,7 @@ void MainWindow::showError(const QString& message) {
 }
 
 void MainWindow::pruneArtCache() {
-  const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
-                      QStringLiteral("/art");
+  const QString dir = wamp::paths::cacheDir() + QStringLiteral("/art");
   // O nome do arquivo da faixa atual sai do caminho; comparar pelo nome basta porque o
   // nome é o hash do caminho + mtime + origem.
   const QString keep =
@@ -6563,8 +6562,7 @@ void MainWindow::updateArtwork(const wamp::TrackInfo& track) {
   // O applet do KDE só sabe carregar uma URL, então a capa vira um arquivo no cache,
   // nomeado por caminho + data de modificação + origem: mudou o arquivo ou a fonte da
   // capa, muda o nome e ninguém vê capa velha.
-  const QString cacheDir =
-      QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/art");
+  const QString cacheDir = wamp::paths::cacheDir() + QStringLiteral("/art");
   QDir().mkpath(cacheDir);
 
   const auto digestFor = [&track](const char* source) {

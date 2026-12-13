@@ -59,3 +59,16 @@ para os quatro de uma vez, o mesmo AppDir é reaproveitado dentro da execução 
 - **R2.1i**: migração dos dados do Flatpak (importar biblioteca, medições e ajustes).
 - **R2.1j**: um teste automatizado que abra o AppImage num `Xvfb` e confirme a janela —
   hoje a conferência é manual e o falso positivo da instância única já custou tempo.
+
+## Windows
+
+O que sai do `scripts/build-windows.ps1` (a partir de 1.3.2, ver `docs/WINDOWS.md`):
+
+| Formato | Arquivo | Como roda |
+|---|---|---|
+| instalador | `dist\Amplia-<versão>-x86_64-setup.exe` | instala por usuário (`%LOCALAPPDATA%\Programs\Amplia`), sem UAC |
+| portátil | `dist\Amplia-<versão>-x86_64-portable.zip` | extrair e executar `amplia.exe`; dados em `data\` ao lado |
+| hashes | `dist\SHA256SUMS` | `Get-FileHash` de cada artefato |
+
+O instalador sai do Inno Setup (`packaging\windows\amplia.iss`) e o portátil é o
+mesmo staging + `portable.txt`. Não há instalador para 32 bits: o app é x64 só.

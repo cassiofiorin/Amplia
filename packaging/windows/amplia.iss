@@ -1,4 +1,4 @@
-; Instalador do Amplia para Windows (Inno Setup 6).
+﻿; Instalador do Amplia para Windows (Inno Setup 6).
 ;
 ; O conteúdo de {#SourceDir} é a pasta que o build deixa pronta (executável + as DLLs
 ; que o windeployqt copiou). Gerar com:
@@ -45,6 +45,11 @@ WizardStyle=modern
 LicenseFile=..\..\COPYING
 MinVersion=10.0
 ChangesAssociations=yes
+
+; O Inno não traz mensagem nativa "AssocChange" (só AssocFileExtension); define a
+; descrição do grupo de tarefas de associação.
+[CustomMessages]
+AssocChange=Associar arquivos de áudio
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
