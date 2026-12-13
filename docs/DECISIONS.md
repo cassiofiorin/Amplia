@@ -3736,3 +3736,41 @@ herdado) também não — conferido nas três combinações com `AMPLIA_OPEN_HEL
   código 0 — o comportamento está certo, o "defeito" era a instância anterior viva.
   Fica a lição de teste: `ss -xlp | grep Amplia.instance` antes de concluir que o
   binário não abre.
+
+## D-170 — Atualizações dentro do app: o app baixa e confere, quem troca é um ajudante
+
+O pedido chegou em 13/12 (m26094): um botão que consulta a última release, baixa e **permite
+instalar**, com aviso e confirmação — sem auto-executar nada. O desenho não existia no projeto;
+o que havia era o bundle Flatpak a ser baixado à mão em cada versão.
+
+**Decisões:**
+
+1. **Consulta pela API pública** (`releases/latest`, sem autenticação; 60 consultas/hora por IP,
+   sobra folga) e comparação **numérica** de versão — comparar `tag_name` como texto faria
+   1.3.10 parecer anterior a 1.3.9.
+2. **Integridade antes de instalar**: o release passa a publicar `SHA256SUMS`, e o app confere
+   **tamanho e hash** do arquivo baixado. Isso protege contra download truncado ou adulterado em
+   trânsito, não contra release comprometido no GitHub — para esse caso a assinatura (minisign)
+   fica registrada como evolução, não como requisito desta rodada.
+3. **O app não se substitui em execução**: encerra pelo caminho normal (salvando playlist, fila,
+   volume e posição) e um **script ajudante** em `/tmp` espera o PID desaparecer (teto de 30 s),
+   guarda o arquivo atual como `.bak-<versão>`, troca pelo novo, marca +x e reabre. A falha
+   restaura o `.bak` e registra em `update.log`. Nada de `kill -9`: perder estado do usuário para
+   ganhar dois segundos não se paga.
+4. **Por formato, o caminho nativo de cada um** (decisão do autor, m26097):
+   - **AppImage**: troca o próprio arquivo (é o único formato em que isso é correto), usando
+     `APPIMAGE` como caminho de origem.
+   - **.deb / .rpm**: o download vai para o **instalador gráfico** do sistema — `xdg-open` abre
+     Software/Discover e o usuário vê o que instala. **Sem `pkexec`/`sudo` pelo app**: instalar
+     comando de root a partir da própria aplicação é o tipo de conveniência que não vale o risco.
+   - **.tar.gz**: revela o arquivo na pasta; substituir sozinho quebraria bibliotecas vizinhas.
+   - **Flatpak**: não pode se substituir de dentro do sandbox; mostra `flatpak update`. Com
+     Flathub ou repo próprio, o Flatpak atualiza em segundo plano e o botão só informa.
+5. **"Depois" não perde o download**: arquivo e versão ficam em preferência
+   (`update/pendingVersion|Path`) e a ação do menu vira "Instalar a atualização baixada (X.Y.Z)".
+6. **Falha de rede nunca bloqueia**: sem resposta, a janela diz que não foi possível verificar e o
+   app segue.
+
+**Não entra nesta rodada:** assinatura minisign, canal beta, e download automático em segundo
+plano. **Ordem (autor, m26097):** não é a próxima tarefa; vai junto de outra atualização
+relevante. Especificação operacional no item 43 do `BACKLOG.md`, plano em **R2.1j**.

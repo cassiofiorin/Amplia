@@ -641,6 +641,12 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       INI, `library.db` e presets de `~/.var/app/io.github.cassiofiorin.Amplia/` para
       `~/.config/cassiofiorin/` e `~/.local/share/cassiofiorin/Amplia/`. Sem isso a biblioteca
       indexada "some" na primeira abertura fora do Flatpak.
+- [ ] **R2.1j — atualizações dentro do app**: Ajuda ▸ "Verificar atualizações…" consulta a
+      última release, baixa o arquivo do formato em uso, confere **tamanho + SHA-256** contra o
+      `SHA256SUMS` do release e oferece "Instalar agora" / "Depois". Confirmando, o Amplia encerra
+      pelo caminho normal e um ajudante troca o arquivo depois que o processo some (`.bak` e
+      reabertura; `.deb`/`.rpm` vão para o instalador gráfico; Flatpak usa `flatpak update`).
+      Especificação completa no item 43 do `BACKLOG.md` e em **D-170**.
 - [ ] **R2.1h — uma release só**: a tag `vX.Y.Z` gera Flatpak + AppImage + `.deb` + `.rpm` +
       `.tar.gz` no mesmo workflow, com checksums e notas de versão.
 
