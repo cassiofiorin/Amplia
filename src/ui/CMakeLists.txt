@@ -2,6 +2,8 @@ add_executable(wamp
   click_slider.h
   main.cpp
   main_window.cpp
+  title_bar.cpp
+  title_bar.h
   batch_analysis.cpp
   batch_analysis_dialog.cpp
   unmeasured_dialog.cpp

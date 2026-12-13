@@ -13,6 +13,7 @@
 #include "share_preview_dialog.h"
 #include "display_panel.h"
 #include "icons.h"
+#include "title_bar.h"
 
 #include "paths.h"
 
@@ -28,6 +29,19 @@
 #include <memory>
 #include <thread>
 #include <climits>
+
+#if defined(Q_OS_WIN)
+// Borda de redimensionamento da janela frameless (WM_NCHITTEST). NOMINMAX evita que
+// min/max virem macro e quebrem o std::min/std::max do resto do arquivo.
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 #include "round_button.h"
 
 #include "format_support.h"
@@ -368,9 +382,28 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   sessionRestored_ = restoreSession;
   applyThemeFromSettings();
   setWindowTitle(QStringLiteral("Amplia"));
+#if defined(Q_OS_WIN)
+  // O chrome é desenhado pelo app (title_bar.cpp): sem a moldura do sistema, o
+  // título/controles acompanham o tema como o resto da janela.
+  setWindowFlag(Qt::FramelessWindowHint, true);
+#endif
   setAcceptDrops(true);
   buildUi();
   buildMenus();
+#if defined(Q_OS_WIN)
+  // Título próprio acima da barra de menus: os dois viram o "menu widget" da janela,
+  // para o chrome ficar na ordem certa (título em cima, menus embaixo).
+  {
+    auto* chrome = new QWidget(this);
+    auto* chromeLayout = new QVBoxLayout(chrome);
+    chromeLayout->setContentsMargins(0, 0, 0, 0);
+    chromeLayout->setSpacing(0);
+    titleBar_ = new wamp::ui::TitleBar(chrome);
+    chromeLayout->addWidget(titleBar_);
+    chromeLayout->addWidget(menuBar());
+    setMenuWidget(chrome);
+  }
+#endif
   wireShortcuts();
   resize(460, 236);
 
@@ -1573,6 +1606,7 @@ void MainWindow::applyThemeFromSettings() {
     wamp::ui::setActiveTheme(id);
   }
   qApp->setStyleSheet(wamp::ui::styleSheet(wamp::ui::activeTheme()));
+  if (titleBar_ != nullptr) titleBar_->applyTheme();
   syncThemeChecks();
 }
 
@@ -4278,6 +4312,43 @@ void MainWindow::moveEvent(QMoveEvent* event) {
   QMainWindow::moveEvent(event);
   // Só faz sentido quando o backend deixa posicionar (XWayland/X11).
   if (windowPositionSupported()) scheduleSettingsSave();
+}
+
+bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result) {
+#if defined(Q_OS_WIN)
+  // Janela frameless não tem moldura: quem redimensiona é esta faixa, devolvendo o
+  // hit-test nativo (o arrasto continua no Qt, via startSystemMove da TitleBar).
+  if (eventType == QByteArrayLiteral("windows_generic_MSG") && message != nullptr) {
+    MSG* msg = static_cast<MSG*>(message);
+    if (msg->message == WM_NCHITTEST && !isMaximized() && !isFullScreen()) {
+      RECT frame;
+      if (GetWindowRect(reinterpret_cast<HWND>(winId()), &frame) != 0) {
+        const int x = static_cast<short>(LOWORD(msg->lParam));
+        const int y = static_cast<short>(HIWORD(msg->lParam));
+        // A faixa acompanha a escala de DPI: 6 px lógicos viram 6 * dpr px nativos.
+        const int edge = static_cast<int>(std::lround(6.0 * devicePixelRatioF()));
+        const bool left = x < frame.left + edge;
+        const bool right = x >= frame.right - edge;
+        const bool top = y < frame.top + edge;
+        const bool bottom = y >= frame.bottom - edge;
+        int hit = 0;
+        if (top && left) hit = HTTOPLEFT;
+        else if (top && right) hit = HTTOPRIGHT;
+        else if (bottom && left) hit = HTBOTTOMLEFT;
+        else if (bottom && right) hit = HTBOTTOMRIGHT;
+        else if (left) hit = HTLEFT;
+        else if (right) hit = HTRIGHT;
+        else if (top) hit = HTTOP;
+        else if (bottom) hit = HTBOTTOM;
+        if (hit != 0) {
+          *result = hit;
+          return true;
+        }
+      }
+    }
+  }
+#endif
+  return QMainWindow::nativeEvent(eventType, message, result);
 }
 
 void MainWindow::resizeEvent(QResizeEvent* event) {

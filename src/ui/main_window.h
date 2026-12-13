@@ -3,6 +3,7 @@
 #include <chrono>
 
 #include <QAction>
+#include <QByteArray>
 #include <QColor>
 #include <QDateTime>
 #include <QTimer>
@@ -53,6 +54,7 @@ class EqualizerDialog;
 class JumpDialog;
 class FileInfoDialog;
 class HelpDialog;
+class TitleBar;
 }
 
 namespace wamp {
@@ -101,6 +103,8 @@ class MainWindow final : public QMainWindow {
   void dragMoveEvent(QDragMoveEvent* event) override;
   void dropEvent(QDropEvent* event) override;
   void closeEvent(QCloseEvent* event) override;
+  /// Borda de redimensionamento da janela frameless (WM_NCHITTEST no Windows).
+  bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
   void resizeEvent(QResizeEvent* event) override;
   void moveEvent(QMoveEvent* event) override;
   void showEvent(QShowEvent* event) override;
@@ -422,6 +426,8 @@ class MainWindow final : public QMainWindow {
   class QLabel* versionLabel_ = nullptr;
 
   wamp::ui::DisplayPanel* display_ = nullptr;
+  /// Chrome próprio: no Windows a janela é frameless e esta barra ocupa o lugar do título.
+  wamp::ui::TitleBar* titleBar_ = nullptr;
   wamp::ui::RoundButton* playButton_ = nullptr;
   wamp::ui::RoundButton* pauseButton_ = nullptr;
   wamp::ui::RoundButton* stopButton_ = nullptr;
