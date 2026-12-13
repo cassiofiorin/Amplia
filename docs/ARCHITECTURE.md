@@ -24,7 +24,7 @@ distribuir versões modificadas ou forks (cláusula 5).
 
 Consequências de projeto, não de estilo:
 
-1. `wamp/` contém somente código escrito para este projeto. Nenhum arquivo de `../Src`
+1. `amplia/` contém somente código escrito para este projeto. Nenhum arquivo de `../Src`
    é copiado, compilado, linkado ou redistribuído.
 2. O fonte do Winamp é usado como **especificação**: ler `eq10dsp.cpp` para entender a
    resposta do filtro e reimplementar a matemática é legítimo; copiar o arquivo, não.
@@ -39,7 +39,7 @@ Consequências de projeto, não de estilo:
 └───────────────────────┬─────────────────────────────┘
                         │ API do core (sem Qt)
 ┌───────────────────────▼─────────────────────────────┐
-│  libwamp (C++20)                                    │
+│  libamplia (C++20)                                    │
 │  PlayerEngine · Playlist · Queue · DSP · Library    │
 │  ScrobbleSink · Config                              │
 └──┬──────────┬──────────┬──────────┬─────────────────┘
@@ -135,7 +135,7 @@ playcount, "now playing" e scrobble concordem sobre o que aconteceu.
 | Fila de scrobble | JSON | `~/.local/share/amplia/scrobble-queue.json` |
 | Janela/geometria | mesma INI | seção `[Window]` |
 
-Esquema do cache de tags (`wamp/src/library/src/tag_cache.cpp`):
+Esquema do cache de tags (`amplia/src/library/src/tag_cache.cpp`):
 
 ```sql
 CREATE TABLE tracks (
@@ -220,7 +220,7 @@ PlayerEngine ──eventos──► ScrobbleController ──► LastFmSink
                                             └──► ListenBrainzSink
 ```
 
-Implementação: `wamp/src/scrobble/` (`wamp::Scrobbler`, QObject + `QNetworkAccessManager`),
+Implementação: `amplia/src/scrobble/` (`amplia::Scrobbler`, QObject + `QNetworkAccessManager`),
 sem libcurl — o Qt Network já resolve HTTPS e o runtime do Flatpak o traz.
 
 - **Last.fm**: desktop auth (`auth.getToken` → navegador → `auth.getSession`), session key

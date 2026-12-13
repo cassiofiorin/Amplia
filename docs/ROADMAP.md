@@ -47,7 +47,7 @@ Objetivo: provar o pipeline inteiro (decode → ring buffer → PipeWire) dentro
 **Pronto quando:** um MP3 toca dentro do Flatpak instalado, com seek, sem clique audível
 na troca de posição.
 
-Verificado com `flatpak run --command=wamp-smoke io.github.cassiofiorin.Amplia <arquivo>`
+Verificado com `flatpak run --command=amplia-smoke io.github.cassiofiorin.Amplia <arquivo>`
 (play, pausa com posição congelada, retomada, stop e seek).
 
 **O que ficou de lição:** o SDK do KDE 6.10 tem tudo (`libavformat` 61.7.100,
@@ -60,7 +60,7 @@ usuário do Flatpak (ver D-013).
 ## F1a — Player e playlist (concluída)
 
 Objetivo: transformar o F0 num player utilizável no dia a dia, sem depender de nada
-externo. Concluída em 2026-11-19, com build, `wamp-smoke` e uso real.
+externo. Concluída em 2026-11-19, com build, `amplia-smoke` e uso real.
 
 - [x] Playlist com `.m3u`/`.m3u8` (ler e gravar)
 - [x] Arrastar arquivos para a janela (pastas ainda não)
@@ -96,8 +96,8 @@ e troca de faixa sem silêncio. Ordem pensada para não refazer trabalho de áud
 2. **MPRIS2** (integração) — **feito**: player, metadata, volume, sorteio, seek, next/previous: `org.mpris.MediaPlayer2.amplia` com `Play/Pause/Next/Previous`,
    `Metadata` (`xesam:title/artist/album`, `mpris:length`) e
    `Position`. Sem D-Bus de entrada (controle remoto) nesta rodada.
-3. **Scrobbling** — **implementado em 2026-11-19**: módulo `wamp/src/scrobble/` com
-   `wamp::Scrobbler` (Qt Network, sem libcurl), regra >30 s e 50%/4 min, fila em JSON com
+3. **Scrobbling** — **implementado em 2026-11-19**: módulo `amplia/src/scrobble/` com
+   `amplia::Scrobbler` (Qt Network, sem libcurl), regra >30 s e 50%/4 min, fila em JSON com
    retry em backoff, `track.updateNowPlaying`/`track.scrobble` (Last.fm) e
    `/1/submit-listens` (ListenBrainz). Configuração em `Preferências ▸ Scrobbling`, com
    "Conectar com o Last.fm…" (auth.getToken → navegador → auth.getSession) e teste de token
@@ -132,7 +132,7 @@ dia a dia. Não entra áudio novo aqui — o equalizador é a F2.
 
 **Pronto quando:** abrir um `.pls` de rádio, salvar `.b4s`/`.wpl`, arrastar uma pasta de
 álbum e reabrir o app com a playlist de ontem — sem sair do Amplia. ✅ (concluída em
-2026-11-19, com build e `wamp-smoke` verdes)
+2026-11-19, com build e `amplia-smoke` verdes)
 
 ---
 
@@ -659,7 +659,7 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       Falta compilar no MSVC (nada do ramo Windows foi provado ainda) e conferir na
       máquina do autor, que tem o `cassio_arquivos` mapeado. Detalhes que seguem valendo:
       Saída de áudio **WASAPI** por trás do
-      `IAudioOutput` (`src/core/include/wamp/audio_output.h`; hoje só existe
+      `IAudioOutput` (`src/core/include/amplia/audio_output.h`; hoje só existe
       `makePipeWireOutput()`), build MSVC + CMake + vcpkg (Qt 6, FFmpeg, TagLib, SQLite), sem
       sd-bus (o MPRIS vira **SMTC**, o controle de mídia do sistema), bandeja pelo
       `QSystemTrayIcon`, instalador **Inno Setup** e assinatura de código (decisão de custo a
@@ -707,7 +707,7 @@ completo, 3–4 horas para o caminho curto (só MP3, VBR, sem fila).
 
 ## F11 — Plugins `.so` (era F9; foi F4 em 26/11)
 
-- [ ] ABI C versionada (`wamp_plugin_v1`)
+- [ ] ABI C versionada (`amplia_plugin_v1`)
 - [ ] Pontos de extensão: DSP e visualização
 - [ ] Carregamento por diretório de plugins + isolamento de falha (plugin não derruba o app)
 - [ ] Plugin de exemplo no repositório

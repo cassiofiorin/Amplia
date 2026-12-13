@@ -178,7 +178,7 @@ instalar nada de desenvolvimento no host.
 flatpak install --user flathub org.kde.Sdk//6.10
 
 # 2. build + instalação local
-cd wamp
+cd amplia
 ./scripts/build-flatpak.sh
 
 # 3. executar (abre a janela; passe um arquivo para tocar na hora)
@@ -222,7 +222,7 @@ também na barra de tarefas — limitação do protocolo, ver [Limites](#limites
 Duplo clique toca uma faixa. Arrastar arquivos para a janela
 (ou usar `Adicionar…`) apenas **organiza** a lista: nada começa a tocar sozinho — o
 primeiro item fica carregado em pausa, pronto para o `Play`. Quem abre por `Abrir…`, pela
-linha de comando ou por duplo clique escolheu tocar, e toca. `wamp --playlist` já abre com
+linha de comando ou por duplo clique escolheu tocar, e toca. `amplia --playlist` já abre com
 a lista à mostra. Tamanho e estado da lista ficam guardados na INI; no Wayland a posição
 da janela é do compositor, então só o tamanho volta.
 
@@ -279,7 +279,7 @@ quando veio de uma estação.
 
 ### Scrobbling
 
-`Preferências` (`Ctrl+P`, ou `wamp --preferences`) ▸ aba **Scrobbling**:
+`Preferências` (`Ctrl+P`, ou `amplia --preferences`) ▸ aba **Scrobbling**:
 
 - **Last.fm**: cole a API key e o secret (criados em <https://www.last.fm/api/account/create>)
   e clique em **Conectar com o Last.fm…**. O navegador abre na página de autorização; depois
@@ -608,19 +608,19 @@ PipeWire *dev* no host, o que hoje ele não tem; nesse caso use o shell do SDK):
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
-./build/src/ui/wamp
+./build/src/ui/amplia
 ```
 
 ## Estrutura
 
 ```
-wamp/
+amplia/
 ├── docs/              arquitetura, decisões e roadmap
 ├── help/              ajuda em Markdown (PT/EN) e a lista de idiomas
 ├── packaging/         manifest Flatpak, .desktop e ícone
 ├── scripts/           build-flatpak.sh
 └── src/
-    ├── core/          libwamp: engine, decoder, saída de áudio, DSP, biblioteca
+    ├── core/          libamplia: engine, decoder, saída de áudio, DSP, biblioteca
     └── ui/            aplicação Qt 6
 ```
 
@@ -899,7 +899,7 @@ needs to be installed for development on the host.
 flatpak install --user flathub org.kde.Sdk//6.10
 
 # 2. build + local install
-cd wamp
+cd amplia
 ./scripts/build-flatpak.sh
 
 # 3. run (opens the window; pass a file to play right away)
@@ -1331,13 +1331,13 @@ cmake --build build
 ## Structure
 
 ```
-wamp/
+amplia/
 ├── docs/              architecture, decisions and roadmap
 ├── help/              help in Markdown (PT/EN) and the language list
 ├── packaging/         Flatpak manifest, .desktop and icon
 ├── scripts/           build-flatpak.sh
 └── src/
-    ├── core/          libwamp: engine, decoder, audio output, DSP, library
+    ├── core/          libamplia: engine, decoder, audio output, DSP, library
     └── ui/            Qt 6 application
 ```
 

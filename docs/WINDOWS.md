@@ -17,7 +17,7 @@ Estado: **andaime escrito, nada compilado no Windows ainda**. A build Linux
 | --- | --- |
 | PipeWire (`src/core/src/pipewire_output.cpp`) | WASAPI (`src/core/src/wasapi_output.cpp`) |
 
-O contrato é o mesmo desde sempre: `wamp::IAudioOutput` (`src/core/include/wamp/audio_output.h`)
+O contrato é o mesmo desde sempre: `amplia::IAudioOutput` (`src/core/include/amplia/audio_output.h`)
 com `start(PullFn, sampleRate, channels)`, `stop()`, `setPaused(bool)`, `sampleRate()`,
 `channels()`. O player puxa amostras por callback; quem entrega o buffer não sabe em
 que sistema está.
@@ -38,9 +38,9 @@ chama `makeDefaultAudioOutput()`.
 | --- | --- |
 | MPRIS por D-Bus (`src/platform/src/mpris_server.cpp`) | SMTC por WinRT (`src/platform/src/smtc_server.cpp`) |
 
-`src/platform/include/wamp/media_server.h` define `wamp::MediaHooks` (os 25 ganchos
+`src/platform/include/amplia/media_server.h` define `amplia::MediaHooks` (os 25 ganchos
 que a interface preenche: play/pause/next/previous/seek/stop, volume, posição, metadados)
-e `wamp::IMediaServer`. `MprisServer` e o SMTC implementam a mesma interface;
+e `amplia::IMediaServer`. `MprisServer` e o SMTC implementam a mesma interface;
 `src/platform/src/media_server.cpp` escolhe na compilação.
 
 O SMTC apareceu no Windows 10. É mais simples que MPRIS (não tem `Seeked` contínuo nem

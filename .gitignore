@@ -11,3 +11,4 @@ ESTADO.md
 i18n/*.qm
 packaging/.build-test-hooks.yml
 dist/
+vcpkg_installed/
