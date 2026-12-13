@@ -178,7 +178,7 @@ instalar nada de desenvolvimento no host.
 flatpak install --user flathub org.kde.Sdk//6.10
 
 # 2. build + instalação local
-cd amplia
+cd Amplia
 ./scripts/build-flatpak.sh
 
 # 3. executar (abre a janela; passe um arquivo para tocar na hora)
@@ -620,7 +620,7 @@ amplia/
 ├── packaging/         manifest Flatpak, .desktop e ícone
 ├── scripts/           build-flatpak.sh
 └── src/
-    ├── core/          libamplia: engine, decoder, saída de áudio, DSP, biblioteca
+    ├── core/          lib do player: engine, decoder, saída de áudio, DSP, biblioteca
     └── ui/            aplicação Qt 6
 ```
 
@@ -899,7 +899,7 @@ needs to be installed for development on the host.
 flatpak install --user flathub org.kde.Sdk//6.10
 
 # 2. build + local install
-cd amplia
+cd Amplia
 ./scripts/build-flatpak.sh
 
 # 3. run (opens the window; pass a file to play right away)
@@ -1337,7 +1337,7 @@ amplia/
 ├── packaging/         Flatpak manifest, .desktop and icon
 ├── scripts/           build-flatpak.sh
 └── src/
-    ├── core/          libamplia: engine, decoder, audio output, DSP, library
+    ├── core/          player library: engine, decoder, audio output, DSP, library
     └── ui/            Qt 6 application
 ```
 
