@@ -14,4 +14,4 @@ target_link_libraries(wamp-scrobble
     Qt6::Network
 )
 
-target_compile_options(wamp-scrobble PRIVATE -Wall -Wextra)
+amplia_warnings(wamp-scrobble)

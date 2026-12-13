@@ -5,7 +5,7 @@ add_library(wamp-core STATIC
   src/equalizer.cpp
   src/eq_preset.cpp
   src/file_info.cpp
-  src/pipewire_output.cpp
+  src/audio_output_factory.cpp
   src/metadata.cpp
   src/metadata_scanner.cpp
   src/player_engine.cpp
@@ -18,11 +18,12 @@ target_include_directories(wamp-core
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_link_libraries(wamp-core
-  PUBLIC
-    PkgConfig::FFMPEG
-    PkgConfig::PIPEWIRE
-    Threads::Threads
-)
+if(WIN32)
+  target_sources(wamp-core PRIVATE src/wasapi_output.cpp)
+  target_link_libraries(wamp-core PUBLIC PkgConfig::FFMPEG Threads::Threads ole32 uuid avrt)
+else()
+  target_sources(wamp-core PRIVATE src/pipewire_output.cpp)
+  target_link_libraries(wamp-core PUBLIC PkgConfig::FFMPEG PkgConfig::PIPEWIRE Threads::Threads)
+endif()
 
-target_compile_options(wamp-core PRIVATE -Wall -Wextra -Wpedantic)
+amplia_warnings(wamp-core)

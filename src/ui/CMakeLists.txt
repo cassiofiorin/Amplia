@@ -62,6 +62,19 @@ configure_file(version.h.in ${CMAKE_CURRENT_BINARY_DIR}/version.h @ONLY)
 
 set_target_properties(wamp PROPERTIES OUTPUT_NAME amplia)
 
+if(WIN32)
+  # Sem console na dupla-clique; ícone, versão e manifesto de DPI no executável.
+  # O .rc é gerado do .in para a versão do recurso acompanhar o project(VERSION).
+  set(AMPLIA_WINDOWS_MANIFEST "${CMAKE_SOURCE_DIR}/packaging/windows/amplia.manifest")
+  set(AMPLIA_WINDOWS_ICON "${CMAKE_SOURCE_DIR}/packaging/windows/amplia.ico")
+  configure_file(
+    "${CMAKE_SOURCE_DIR}/packaging/windows/amplia.rc.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/amplia.rc"
+    @ONLY)
+  target_sources(wamp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/amplia.rc")
+  set_target_properties(wamp PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
 configure_file(test_hooks.h.in ${CMAKE_CURRENT_BINARY_DIR}/test_hooks.h @ONLY)
 # Quem compila arquivos de src/ui (o app e as ferramentas de teste) precisa do header
 # gerado e, no build de desenvolvimento, da definição que liga os ganchos.
@@ -72,10 +85,14 @@ if(AMPLIA_TEST_HOOKS)
 endif()
 
 target_link_libraries(wamp PRIVATE wamp-test-hooks wamp-core wamp-platform wamp-library wamp-tags wamp-scrobble Qt6::Widgets)
-target_compile_options(wamp PRIVATE -Wall -Wextra)
+amplia_warnings(wamp)
 target_include_directories(wamp PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
 install(TARGETS wamp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+# No Windows a instalação é do Inno Setup (packaging/windows/amplia.iss); os
+# destinos de desktop/ícone/licença abaixo são só do Linux.
+if(NOT WIN32)
 install(FILES
   "${CMAKE_SOURCE_DIR}/packaging/io.github.cassiofiorin.Amplia.desktop"
   DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
@@ -92,6 +109,8 @@ install(FILES
   "${CMAKE_SOURCE_DIR}/COPYING"
   "${CMAKE_SOURCE_DIR}/NOTICE"
   DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/io.github.cassiofiorin.Amplia")
+
+endif()  # NOT WIN32
 
 # Traduções: o .ts vive em i18n/ e o lrelease embute o .qm no binário. O caminho avulso
 # (AppDataLocation/i18n) é tentado antes, para quem traduz sem recompilar.

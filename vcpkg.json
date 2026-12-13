@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "amplia",
+  "version": "1.3.2",
+  "description": "Reprodutor de música local com Biblioteca, playlist e Rádio local",
+  "homepage": "https://github.com/cassiofiorin/amplia",
+  "license": "GPL-2.0-or-later",
+  "dependencies": [
+    "cppwinrt",
+    "ffmpeg",
+    "sqlite3",
+    "taglib"
+  ]
+}

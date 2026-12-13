@@ -1,14 +1,15 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **12/12/2026, 16:45** (versão **1.3.2** no código, pacotes Linux prontos para publicar).
+Atualizado em **13/12/2026, 16:20** (versão **1.3.2** publicada; andaime do Windows escrito, spike pendente).
 
 ## Onde estamos agora
 
 | | |
 |---|---|
 | **Fase** | F4 fechada; **F5 fechada nesta versão** — exportar, pré-visualizar, importar e desfazer; F5 restante (repositório público) fora do escopo da 1.3.0 |
-| **Em execução** | **R2.1 em andamento**: AppImage, `.deb`, `.rpm` e `.tar.gz` construídos em Debian 12 com Qt 6.8.3 empacotado (D-169); working tree com a 1.3.2 a publicar |
+| **Em execução** | **R2.1i Windows**: andaime escrito nesta rodada (D-172) — costura de áudio (`makeDefaultAudioOutput`), `IMediaServer`/`MediaHooks` com SMTC, WASAPI compartilhado, CMake com ramo `WIN32`, `.ico`/manifesto/`.rc`, Inno Setup por usuário, `vcpkg.json`, preset `windows`, CI `windows.yml` e `scripts/build-windows.ps1`. **Nada do ramo Windows foi compilado ainda**; roteiro de retomada em `docs/WINDOWS.md` |
+| **Feito nesta rodada (13/12)** | port do Windows: separação das costuras sem tocar no Linux, decisão e checklist em **D-172** e `docs/WINDOWS.md`; nenhum comportamento de Linux mudou |
 | **Feito na 1.3.2** | os quatro pacotes Linux saem do mesmo AppDir, com Qt, FFmpeg, TagLib, SQLite, systemd e PipeWire dentro: AppImage, `.deb` e `.rpm` (nfpm) e portátil `.tar.gz`; base Debian 12 pelo FFmpeg 5 e pela glibc 2.36; shim de `clock_cast` para GCC 12; `docs/EMPACOTAMENTO.md` com os sintomas já vistos |
 | **Feito na 1.3.1** | a fila divide a altura com a playlist num divisor arrastável, com cinco linhas visíveis de piso e a rolagem para o resto (D-165); `Alt+clique` na playlist enfileira e, de novo, tira da fila (D-166); critério único da avaliação (D-164): duas tentativas contadas no lote e ao tocar, estado 3 "não medir" com botão no Alt+3, motivo na lista das não medidas, e o critério escrito na janela de avaliação; o "i" virou link "Como a medição funciona" com caixa explicativa; botão "Avaliar BPM e tom" no rodapé da Biblioteca enquanto faltar medir (item 40); "i" ao lado da contagem na Rádio local e no Humor, com o texto encurtado e a explicação no tooltip (item 41); degradê de nível no espectro como no medidor (37.1); rodapé da Biblioteca separando medidas e herdadas; gapless não acrescenta faixa da estação à playlist (adendo da D-160); `Alt+clique` numa linha da fila tira a faixa |
 | **Feito na 1.3.0** | estação não altera a playlist e o aviso do divisor aparece sempre (D-160); F5: TSV `norm/v1` por escopo, herança `analyzed = 2` + origem `shared`, consenso, duração ±3 s, nunca sobrescreve medição local (D-161); pré-visualização com resumo e "mostrar todas"; desfazer exato com recibo por faixa (D-163); texto de fora entra como `PlainText` e teto de 200 mil obras (D-162); README e ajuda com a função |

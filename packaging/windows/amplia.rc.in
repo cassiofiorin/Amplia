@@ -1,0 +1,42 @@
+// Recurso de versão do executável. Gerado pelo CMake a partir deste .in: os números
+// vêm do project(Amplia VERSION ...) do CMakeLists, então nunca ficam velhos.
+#include <windows.h>
+
+#define AMPLIA_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define AMPLIA_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define AMPLIA_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define AMPLIA_VERSION_TEXT  "@PROJECT_VERSION@"
+#define AMPLIA_VERSION_COMMA @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+
+1 RT_MANIFEST "@AMPLIA_WINDOWS_MANIFEST@"
+
+1 ICON "@AMPLIA_WINDOWS_ICON@"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION AMPLIA_VERSION_COMMA
+ PRODUCTVERSION AMPLIA_VERSION_COMMA
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName", "Cássio Fiorin"
+      VALUE "FileDescription", "Amplia"
+      VALUE "FileVersion", AMPLIA_VERSION_TEXT
+      VALUE "InternalName", "amplia"
+      VALUE "LegalCopyright", "GPL-2.0-or-later"
+      VALUE "OriginalFilename", "amplia.exe"
+      VALUE "ProductName", "Amplia"
+      VALUE "ProductVersion", AMPLIA_VERSION_TEXT
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

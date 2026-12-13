@@ -4,7 +4,7 @@ add_executable(wamp-smoke smoke.cpp)
 
 target_link_libraries(wamp-smoke PRIVATE wamp-core wamp-scrobble wamp-library wamp-tags)
 
-target_compile_options(wamp-smoke PRIVATE -Wall -Wextra -Wpedantic)
+amplia_warnings(wamp-smoke)
 
 set_target_properties(wamp-smoke PROPERTIES OUTPUT_NAME amplia-smoke)
 
@@ -36,7 +36,7 @@ add_executable(wamp-ui-preview
 target_include_directories(wamp-ui-preview PRIVATE ${CMAKE_SOURCE_DIR}/src/ui
                                                    ${CMAKE_SOURCE_DIR}/src/library/include)
 target_link_libraries(wamp-ui-preview PRIVATE wamp-test-hooks wamp-core wamp-library wamp-scrobble wamp-tags Qt6::Widgets)
-target_compile_options(wamp-ui-preview PRIVATE -Wall -Wextra)
+amplia_warnings(wamp-ui-preview)
 
 set_target_properties(wamp-ui-preview PROPERTIES OUTPUT_NAME amplia-ui-preview)
 
@@ -68,7 +68,7 @@ add_executable(wamp-ui-smoke
 target_include_directories(wamp-ui-smoke PRIVATE ${CMAKE_SOURCE_DIR}/src/ui
                                                   ${CMAKE_SOURCE_DIR}/src/library/include)
 target_link_libraries(wamp-ui-smoke PRIVATE wamp-test-hooks wamp-core wamp-library wamp-scrobble Qt6::Widgets)
-target_compile_options(wamp-ui-smoke PRIVATE -Wall -Wextra)
+amplia_warnings(wamp-ui-smoke)
 
 set_target_properties(wamp-ui-smoke PROPERTIES OUTPUT_NAME amplia-ui-smoke)
 
@@ -91,7 +91,7 @@ add_executable(wamp-analysis-bench analysis_bench.cpp)
 
 target_link_libraries(wamp-analysis-bench PRIVATE wamp-core wamp-library)
 
-target_compile_options(wamp-analysis-bench PRIVATE -Wall -Wextra -Wpedantic)
+amplia_warnings(wamp-analysis-bench)
 
 set_target_properties(wamp-analysis-bench PROPERTIES OUTPUT_NAME amplia-analysis-bench)
 

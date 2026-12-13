@@ -20,4 +20,4 @@ target_link_libraries(wamp-library
   PRIVATE PkgConfig::SQLITE3
 )
 
-target_compile_options(wamp-library PRIVATE -Wall -Wextra -Wpedantic)
+amplia_warnings(wamp-library)

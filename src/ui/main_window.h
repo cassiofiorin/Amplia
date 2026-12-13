@@ -58,7 +58,7 @@ class HelpDialog;
 namespace wamp {
 class MetadataScanner;
 class TagCache;
-class MprisServer;
+class IMediaServer;
 class PlayerEngine;
 class Playlist;
 class Scrobbler;
@@ -401,7 +401,7 @@ class MainWindow final : public QMainWindow {
   std::chrono::steady_clock::time_point visualLast_{};
   std::unique_ptr<wamp::TagCache> cache_;
   /// MPRIS2: nome no barramento de sessão para o controle de mídia do sistema.
-  std::unique_ptr<wamp::MprisServer> mpris_;
+  std::unique_ptr<wamp::IMediaServer> mpris_;
   std::unique_ptr<wamp::Scrobbler> scrobbler_;
 
   /// Arquivo local da capa da faixa atual ("" = sem capa).

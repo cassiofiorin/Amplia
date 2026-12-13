@@ -1,0 +1,169 @@
+// SMTC no Windows desktop (C++/WinRT).
+//
+// ATENÇÃO: este arquivo ainda NÃO foi compilado no Windows — faz parte do
+// andaime do port (D-172). A ordem de coisas aqui (interop por HWND, eventos de
+// botão, miniatura) é a documentada pela Microsoft, mas o spike do dualboot é
+// quem valida. O que já está decidido: sem SMTC o app continua funcionando; o
+// player só não aparece no controle de mídia do sistema.
+#include "wamp/smtc_server.h"
+
+#if defined(_WIN32)
+
+#include <windows.h>
+
+#include <systemmediatransportcontrolsinterop.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Media.h>
+#include <winrt/base.h>
+
+#include <string>
+
+namespace wamp {
+namespace {
+
+using winrt::Windows::Media::MediaPlaybackStatus;
+using winrt::Windows::Media::MediaPlaybackType;
+using winrt::Windows::Media::SystemMediaTransportControls;
+using winrt::Windows::Media::SystemMediaTransportControlsButton;
+
+winrt::hstring toHstring(const std::string& text) {
+  return winrt::to_hstring(text);
+}
+
+class SmtcServer final : public IMediaServer {
+ public:
+  SmtcServer(MediaHooks hooks, HWND window) : hooks_(std::move(hooks)), window_(window) {}
+  ~SmtcServer() override { stop(); }
+
+  bool start() override {
+    if (controls_ != nullptr) return true;
+    if (window_ == nullptr) return false;
+    try {
+      // No Windows desktop o SMTC é por janela: GetForCurrentView() não existe.
+      auto interop = winrt::get_activation_factory<SystemMediaTransportControls,
+                                                   ISystemMediaTransportControlsInterop>();
+      winrt::com_ptr<ABI::Windows::Media::ISystemMediaTransportControls> abi;
+      winrt::check_hresult(interop->GetForWindow(
+          window_, winrt::guid_of<ABI::Windows::Media::ISystemMediaTransportControls>(),
+          abi.put_void()));
+      controls_ = abi.as<SystemMediaTransportControls>();
+    } catch (const winrt::hresult_error&) {
+      return false;
+    }
+
+    controls_.IsEnabled(true);
+    controls_.IsPlayEnabled(true);
+    controls_.IsPauseEnabled(true);
+    controls_.IsStopEnabled(true);
+    controls_.IsNextEnabled(true);
+    controls_.IsPreviousEnabled(true);
+
+    buttonToken_ = controls_.ButtonPressed(
+        [this](const SystemMediaTransportControls&, const auto& args) {
+          switch (args.Button()) {
+            case SystemMediaTransportControlsButton::Play:
+              if (hooks_.play) hooks_.play();
+              break;
+            case SystemMediaTransportControlsButton::Pause:
+              if (hooks_.pause) hooks_.pause();
+              break;
+            case SystemMediaTransportControlsButton::Stop:
+              if (hooks_.stop) hooks_.stop();
+              break;
+            case SystemMediaTransportControlsButton::Next:
+              if (hooks_.next) hooks_.next();
+              break;
+            case SystemMediaTransportControlsButton::Previous:
+              if (hooks_.previous) hooks_.previous();
+              break;
+            case SystemMediaTransportControlsButton::PlayPause:
+              if (hooks_.playPause) hooks_.playPause();
+              break;
+            default:
+              break;
+          }
+          refreshStatus();
+        });
+
+    seekToken_ = controls_.PlaybackPositionChangeRequested(
+        [this](const SystemMediaTransportControls&, const auto& args) {
+          if (hooks_.seekTo) hooks_.seekTo(static_cast<std::int64_t>(args.RequestedPlaybackPosition().count() / 10000));
+        });
+
+    refreshStatus();
+    refreshMetadata();
+    return true;
+  }
+
+  void stop() override {
+    if (controls_ == nullptr) return;
+    controls_.ButtonPressed(buttonToken_);
+    controls_.PlaybackPositionChangeRequested(seekToken_);
+    controls_.IsEnabled(false);
+    controls_ = nullptr;
+  }
+
+  void refreshStatus() override {
+    if (controls_ == nullptr) return;
+    MediaPlaybackStatus status = MediaPlaybackStatus::Closed;
+    if (hooks_.state) {
+      switch (hooks_.state()) {
+        case PlaybackState::Playing: status = MediaPlaybackStatus::Playing; break;
+        case PlaybackState::Paused: status = MediaPlaybackStatus::Paused; break;
+        case PlaybackState::Loading: status = MediaPlaybackStatus::Changing; break;
+        case PlaybackState::Idle:
+        case PlaybackState::Error: status = MediaPlaybackStatus::Stopped; break;
+      }
+    }
+    controls_.PlaybackStatus(status);
+
+    // Linha do tempo: só quando há duração conhecida (arquivo). Fluxo ao vivo não
+    // tem duração e o SMTC mostra só "tocando".
+    if (hooks_.track && hooks_.positionMs) {
+      const TrackInfo info = hooks_.track();
+      if (info.durationMs > 0) {
+        winrt::Windows::Media::SystemMediaTransportControlsTimelineProperties timeline;
+        timeline.StartTime(std::chrono::milliseconds(0));
+        timeline.MinSeekTime(std::chrono::milliseconds(0));
+        timeline.MaxSeekTime(std::chrono::milliseconds(info.durationMs));
+        timeline.EndTime(std::chrono::milliseconds(info.durationMs));
+        timeline.Position(std::chrono::milliseconds(hooks_.positionMs()));
+        controls_.UpdateTimelineProperties(timeline);
+      }
+    }
+  }
+
+  void refreshMetadata() override {
+    if (controls_ == nullptr || !hooks_.track) return;
+    const TrackInfo info = hooks_.track();
+    auto updater = controls_.DisplayUpdater();
+    updater.Type(MediaPlaybackType::Music);
+    auto music = updater.MusicProperties();
+    music.Title(toHstring(info.title.empty() ? info.path : info.title));
+    music.Artist(toHstring(info.artist));
+    music.AlbumTitle(toHstring(info.album));
+    updater.Update();
+    // TODO(spike): miniatura a partir de hooks_.artPath via
+    // RandomAccessStreamReference::CreateFromFile(StorageFile). Fica para quando o
+    // SMTC estiver compilando.
+  }
+
+  const MediaHooks& hooks() const override { return hooks_; }
+
+ private:
+  MediaHooks hooks_;
+  HWND window_ = nullptr;
+  SystemMediaTransportControls controls_{nullptr};
+  winrt::event_token buttonToken_{};
+  winrt::event_token seekToken_{};
+};
+
+}  // namespace
+
+std::unique_ptr<IMediaServer> makeSmtcServer(MediaHooks hooks, void* window) {
+  return std::make_unique<SmtcServer>(std::move(hooks), static_cast<HWND>(window));
+}
+
+}  // namespace wamp
+
+#endif  // _WIN32

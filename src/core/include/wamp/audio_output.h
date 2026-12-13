@@ -28,6 +28,16 @@ class IAudioOutput {
   virtual int channels() const = 0;
 };
 
+#if defined(_WIN32)
+/// Saída WASAPI (Windows), em modo compartilhado.
+std::unique_ptr<IAudioOutput> makeWASAPIOutput();
+#else
+/// Saída PipeWire (Linux).
 std::unique_ptr<IAudioOutput> makePipeWireOutput();
+#endif
+
+/// A saída que este sistema usa. É a única função que o motor chama; o resto é
+/// detalhe de plataforma.
+std::unique_ptr<IAudioOutput> makeDefaultAudioOutput();
 
 }  // namespace wamp

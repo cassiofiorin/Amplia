@@ -650,7 +650,15 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
 - [ ] **R2.1h — uma release só**: a tag `vX.Y.Z` gera Flatpak + AppImage + `.deb` + `.rpm` +
       `.tar.gz` no mesmo workflow, com checksums e notas de versão.
 
-- [ ] **R2.1i — Windows**: o port completo. Saída de áudio **WASAPI** por trás do
+- [~] **R2.1i — Windows**: **andaime escrito (D-172), spike pendente**. Costura pronta
+      (`IMediaServer`/`MediaHooks`, `makeDefaultAudioOutput()`, WASAPI compartilhado com
+      buffer de 30 ms, SMTC por C++/WinRT), CMake com ramo `WIN32` e aliases do vcpkg,
+      ícone/manifesto/recurso de versão, Inno Setup por usuário (sem UAC), `vcpkg.json`,
+      preset `windows`, workflow `windows.yml` e `scripts/build-windows.ps1`. O roteiro
+      de retomada — ambiente, ordem, erros esperados — está em **`docs/WINDOWS.md`**.
+      Falta compilar no MSVC (nada do ramo Windows foi provado ainda) e conferir na
+      máquina do autor, que tem o `cassio_arquivos` mapeado. Detalhes que seguem valendo:
+      Saída de áudio **WASAPI** por trás do
       `IAudioOutput` (`src/core/include/wamp/audio_output.h`; hoje só existe
       `makePipeWireOutput()`), build MSVC + CMake + vcpkg (Qt 6, FFmpeg, TagLib, SQLite), sem
       sd-bus (o MPRIS vira **SMTC**, o controle de mídia do sistema), bandeja pelo

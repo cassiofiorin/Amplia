@@ -298,7 +298,7 @@ struct PlayerEngine::Impl {
 
   void startOutput() {
     std::string startError;
-    output = makePipeWireOutput();
+    output = makeDefaultAudioOutput();
     if (!output->start([this](float* dst, int frames) { pull(dst, frames); }, &startError)) {
       error = startError;
       output.reset();

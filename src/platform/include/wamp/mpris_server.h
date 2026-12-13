@@ -15,42 +15,14 @@
 
 #include <QString>
 
+#include "wamp/media_server.h"
 #include "wamp/types.h"
 
 namespace wamp {
 
-// Tudo o que o servidor MPRIS precisa saber sobre o player. As funções são
-// chamadas da thread do Qt, então quem preenche pode usar o estado da janela.
-struct MprisHooks {
-  std::function<PlaybackState()> state;
-  std::function<std::int64_t()> positionMs;
-  std::function<TrackInfo()> track;
-  /// Caminho local da capa já extraída ("" = sem capa). Vira `mpris:artUrl`.
-  std::function<std::string()> artPath;
-  std::function<bool()> hasNext;
-  std::function<bool()> hasPrevious;
-  std::function<void()> play;
-  std::function<void()> pause;
-  std::function<void()> playPause;
-  std::function<void()> stop;
-  std::function<void()> next;
-  std::function<void()> previous;
-  std::function<void(std::int64_t)> seekTo;
-  std::function<void(const std::string&)> openPath;
-  std::function<bool()> shuffle;
-  std::function<void(bool)> setShuffle;
-  /// Repetir a lista: o KDE mostra isso como LoopStatus "Playlist".
-  std::function<bool()> repeat;
-  std::function<void(bool)> setRepeat;
-  /// 0 = desligado, 1 = lista, 2 = faixa (LoopStatus None/Playlist/Track). Quando
-  /// presente, tem prioridade sobre `repeat`/`setRepeat`.
-  std::function<int()> repeatMode;
-  std::function<void(int)> setRepeatMode;
-  std::function<double()> volume;
-  std::function<void(double)> setVolume;
-  std::function<void()> raise;
-  std::function<void()> quit;
-};
+// Os mesmos ganchos do controle de mídia genérico; o nome fica por compatibilidade
+// com o código e a documentação que já falam em MPRIS.
+using MprisHooks = MediaHooks;
 
 class MprisServer final {
  public:

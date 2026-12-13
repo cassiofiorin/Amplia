@@ -1,7 +1,7 @@
 #include "main_window.h"
 
 #include "wamp/metadata.h"
-#include "wamp/mpris_server.h"
+#include "wamp/media_server.h"
 #include "wamp/scrobbler.h"
 #include "wamp/equalizer.h"
 #include "wamp/playlist_file.h"
@@ -377,8 +377,13 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   // Callbacks do engine chegam da thread de controle: tudo é reenviado para a thread
   // da interface antes de tocar em widgets.
   // MPRIS2: o player aparece para o controle de mídia do sistema (e para o playerctl).
-  mpris_ = std::make_unique<wamp::MprisServer>(
-      wamp::MprisHooks{
+#if defined(Q_OS_WIN)
+  void* nativeWindow = reinterpret_cast<void*>(winId());
+#else
+  void* nativeWindow = nullptr;  // MPRIS não precisa de handle de janela
+#endif
+  mpris_ = wamp::makeMediaServer(
+      wamp::MediaHooks{
           .state = [this] { return engine_->state(); },
           .positionMs = [this] { return engine_->positionMs(); },
           .track = [this] { return engine_->track(); },
@@ -442,7 +447,8 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
             quitting_ = true;
             close();
           },
-      });
+      },
+      nativeWindow);
   if (!mpris_->start()) {
     qWarning("amplia: MPRIS2 não entrou no barramento; o controle de mídia não vai aparecer");
   }

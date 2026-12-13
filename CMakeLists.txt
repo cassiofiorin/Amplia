@@ -46,6 +46,17 @@ endif()
 
 include(GNUInstallDirs)
 
+# Avisos por compilador: no GCC/Clang vale -Wall -Wextra (-Wpedantic onde deu certo);
+# no MSVC o `-Wall` vira /Wall, que liga até aviso de cabeçalho de sistema e torna o
+# build inútil — o equivalente prático é /W4.
+function(amplia_warnings target)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W4 /permissive-)
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra)
+  endif()
+endfunction()
+
 find_package(Threads REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 
@@ -56,12 +67,55 @@ find_package(Qt6 QUIET COMPONENTS LinguistTools)
 if(NOT Qt6LinguistTools_FOUND)
   message(WARNING "LinguistTools não encontrado: o build sai sem traduções embutidas.")
 endif()
-find_package(PkgConfig REQUIRED)
+# Dependências nativas: no Linux vêm do pkg-config; no Windows, do vcpkg (D-172).
+# Os aliases `PkgConfig::*` existem para o resto do build não saber a diferença.
+if(WIN32)
+  find_package(FFMPEG CONFIG REQUIRED)
+  find_package(TagLib CONFIG REQUIRED)
+  find_package(SQLite3 REQUIRED)
+  find_package(cppwinrt CONFIG REQUIRED)
 
-pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET
-  libavformat libavcodec libswresample libavutil)
-pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
-pkg_check_modules(SQLITE3 REQUIRED IMPORTED_TARGET sqlite3)
+  # O vcpkg exporta o FFmpeg de dois jeitos conforme a versão do port: um alvo só
+  # (FFMPEG::FFMPEG) ou um por biblioteca. O build aceita os dois e falha com
+  # mensagem clara quando não acha nenhum — o spike no Windows diz qual apareceu.
+  set(AMPLIA_FFMPEG_TARGETS "")
+  if(TARGET FFMPEG::FFMPEG)
+    list(APPEND AMPLIA_FFMPEG_TARGETS FFMPEG::FFMPEG)
+  else()
+    foreach(part avcodec avformat avutil swresample)
+      if(TARGET FFMPEG::${part})
+        list(APPEND AMPLIA_FFMPEG_TARGETS FFMPEG::${part})
+      endif()
+    endforeach()
+  endif()
+  if(NOT AMPLIA_FFMPEG_TARGETS)
+    message(FATAL_ERROR "FFmpeg do vcpkg sem alvos CMake conhecidos; veja docs/WINDOWS.md")
+  endif()
+
+  add_library(PkgConfig::FFMPEG INTERFACE IMPORTED)
+  target_link_libraries(PkgConfig::FFMPEG INTERFACE ${AMPLIA_FFMPEG_TARGETS})
+
+  add_library(PkgConfig::TAGLIB INTERFACE IMPORTED)
+  if(TARGET TagLib::tag)
+    target_link_libraries(PkgConfig::TAGLIB INTERFACE TagLib::tag TagLib::tag_c)
+  else()
+    target_link_libraries(PkgConfig::TAGLIB INTERFACE TagLib::taglib)
+  endif()
+
+  add_library(PkgConfig::SQLITE3 INTERFACE IMPORTED)
+  if(TARGET unofficial::sqlite3::sqlite3)
+    target_link_libraries(PkgConfig::SQLITE3 INTERFACE unofficial::sqlite3::sqlite3)
+  else()
+    target_link_libraries(PkgConfig::SQLITE3 INTERFACE SQLite::SQLite3)
+  endif()
+else()
+  find_package(PkgConfig REQUIRED)
+
+  pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET
+    libavformat libavcodec libswresample libavutil)
+  pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
+  pkg_check_modules(SQLITE3 REQUIRED IMPORTED_TARGET sqlite3)
+endif()
 
 add_subdirectory(src/core)
 add_subdirectory(src/platform)

@@ -1,0 +1,121 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+  Compila o Amplia no Windows e monta o instalador (.exe do Inno Setup).
+
+.DESCRIPTION
+  Um comando só, para o spike e para a CI:
+
+    .\scripts\build-windows.ps1
+
+  Pré-requisitos (ver docs/WINDOWS.md):
+    * Visual Studio 2022 com "Desktop development with C++"
+    * CMake >= 3.25
+    * Qt 6.8 MSVC 2022 64 bits (aqt ou instalador)
+    * VCPKG_ROOT apontando para um vcpkg clonado
+    * Inno Setup 6 instalado (iscc.exe no PATH ou em Program Files)
+
+  O que ele faz: vcpkg instala ffmpeg/taglib/sqlite3/cppwinrt, o CMake compila em
+  build\windows, o windeployqt copia as DLLs/plugins do Qt para dist\windows\Amplia,
+  as DLLs do vcpkg vão junto e o Inno Setup gera dist\Amplia-<versão>-x86_64-setup.exe.
+
+  NADA aqui foi executado ainda no Windows: é o roteiro do spike (D-172). O primeiro
+  login no Windows deve rodar isto e nos dizer onde quebra.
+#>
+[CmdletBinding()]
+param(
+  [string]$BuildDir = "build\windows",
+  [string]$DistDir  = "dist\windows\Amplia",
+  [string]$Config   = "RelWithDebInfo",
+  [switch]$SkipVcpkg,
+  [switch]$SkipInstaller
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+Set-Location $root
+
+function Need($name, $value, $hint) {
+  if (-not $value) { throw "$name não definido. $hint" }
+}
+
+Need "VCPKG_ROOT" $env:VCPKG_ROOT "Clone o vcpkg e rode `$env:VCPKG_ROOT = 'C:\vcpkg'`."
+Need "Qt6" $env:CMAKE_PREFIX_PATH "Aponte CMAKE_PREFIX_PATH para a pasta do Qt (ex.: C:\Qt\6.8.0\msvc2022_64)."
+
+# Versão do app vem do CMakeLists (fonte única): project(Amplia VERSION x.y.z)
+$versionLine = Select-String -Path "CMakeLists.txt" -Pattern 'project\(Amplia VERSION ([0-9.]+)' | Select-Object -First 1
+if (-not $versionLine) { throw "Não achei project(Amplia VERSION ...) no CMakeLists.txt" }
+$version = $versionLine.Matches[0].Groups[1].Value
+Write-Host "Amplia $version" -ForegroundColor Cyan
+
+if (-not $SkipVcpkg) {
+  Write-Host "vcpkg: instalando dependências (x64-windows)..." -ForegroundColor Cyan
+  & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows --x-manifest-root="$root"
+  if ($LASTEXITCODE -ne 0) { throw "vcpkg install falhou" }
+}
+
+Write-Host "configurando CMake em $BuildDir..." -ForegroundColor Cyan
+cmake -S . -B $BuildDir -G "Visual Studio 17 2022" -A x64 `
+  -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=x64-windows `
+  -DCMAKE_PREFIX_PATH="$env:CMAKE_PREFIX_PATH"
+if ($LASTEXITCODE -ne 0) { throw "configure falhou" }
+
+Write-Host "compilando ($Config)..." -ForegroundColor Cyan
+cmake --build $BuildDir --config $Config --parallel
+if ($LASTEXITCODE -ne 0) { throw "build falhou" }
+
+$binPath = Join-Path $BuildDir "$Config"
+$exe = Join-Path $binPath "amplia.exe"
+if (-not (Test-Path $exe)) { throw "não achei $exe" }
+
+Write-Host "montando $DistDir..." -ForegroundColor Cyan
+if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
+New-Item -ItemType Directory -Path $DistDir -Force | Out-Null
+Copy-Item $exe $DistDir
+
+# Qt: plugins (platforms, imageformats, styles) e as DLLs base.
+$windeploy = Join-Path $env:CMAKE_PREFIX_PATH "bin\windeployqt.exe"
+if (-not (Test-Path $windeploy)) { throw "windeployqt não encontrado em $windeploy" }
+& $windeploy --release --no-translations --compiler-runtime --dir $DistDir $exe
+if ($LASTEXITCODE -ne 0) { throw "windeployqt falhou" }
+
+# vcpkg: traz as DLLs das dependências (ffmpeg, taglib, sqlite3, cppwinrt) para o lado do exe.
+$vcpkgBin = Join-Path $env:VCPKG_ROOT "installed\x64-windows\bin"
+if (Test-Path $vcpkgBin) {
+  Get-ChildItem $vcpkgBin -Filter *.dll | ForEach-Object { Copy-Item $_.FullName $DistDir -Force }
+} else {
+  Write-Warning "sem $vcpkgBin — o app vai depender das DLLs do vcpkg no PATH"
+}
+
+# Testes e ferramentas que não devem ir no instalador.
+Get-ChildItem $DistDir -Filter "*-test.exe" | Remove-Item -Force
+
+# Assinatura: quando houver certificado, é aqui (signtool). Sem ele, o SmartScreen
+# mostra "editor desconhecido" — aviso conhecido da 1.4.0 (ver docs/EMPACOTAMENTO.md).
+if ($env:AMPLIA_SIGN_CERT) {
+  $signtool = "signtool.exe"
+  & $signtool sign /fd SHA256 /a /f "$env:AMPLIA_SIGN_CERT" /p "$env:AMPLIA_SIGN_PASS" (Join-Path $DistDir "amplia.exe")
+}
+
+if (-not $SkipInstaller) {
+  $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
+  if (-not $iscc) {
+    $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+    if (Test-Path $candidate) { $iscc = Get-Item $candidate } else {
+      throw "Inno Setup 6 não encontrado (iscc.exe). Instale de https://jrsoftware.org/isdl.php"
+    }
+  }
+  Write-Host "gerando instalador..." -ForegroundColor Cyan
+  & $iscc.Source "/DMyAppVersion=$version" "/DSourceDir=$root\$DistDir" "packaging\windows\amplia.iss"
+  if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+  Write-Host "pronto: dist\Amplia-$version-x86_64-setup.exe" -ForegroundColor Green
+}
+
+# Hash para o SHA256SUMS do release (mesmo formato do build Linux).
+$artifacts = Get-ChildItem "dist" -Filter "Amplia-$version-x86_64*" -File
+foreach ($a in $artifacts) {
+  $hash = (Get-FileHash $a.FullName -Algorithm SHA256).Hash.ToLower()
+  "{0}  {1}" -f $hash, $a.Name | Add-Content "dist\SHA256SUMS"
+}
+Write-Host "artefatos em dist\ e hashes em dist\SHA256SUMS" -ForegroundColor Green

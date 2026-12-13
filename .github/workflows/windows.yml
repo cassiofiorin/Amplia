@@ -1,0 +1,89 @@
+# Build do Windows (D-172). Ainda NÃO foi executado num runner de verdade: é o
+# workflow do spike, escrito para revelar os erros reais de compilação no MSVC.
+# Quando o spike passar, este arquivo é o que passa a gerar o instalador do release.
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'packaging/windows/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'vcpkg.json'
+      - 'scripts/build-windows.ps1'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'packaging/windows/**'
+      - 'CMakeLists.txt'
+      - 'vcpkg.json'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Qt pré-compilado: compilar o qtbase pelo vcpkg leva ~1 h; o aqt traz binário
+      # pronto em minutos. Decisão registrada em docs/WINDOWS.md.
+      - name: Qt 6.8 (MSVC 2022 x64)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          cache: true
+
+      # vcpkg já vem no runner; VCPKG_INSTALLATION_ROOT aponta para ele.
+      - name: Dependências (vcpkg)
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows --x-manifest-root="${{ github.workspace }}"
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install falhou" }
+          echo "VCPKG_ROOT=$env:VCPKG_ROOT" >> $env:GITHUB_ENV
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows `
+            -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "configure falhou" }
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake --build build/windows --config RelWithDebInfo --parallel
+          if ($LASTEXITCODE -ne 0) { throw "build falhou" }
+
+      - name: Testes
+        shell: pwsh
+        run: |
+          ctest --test-dir build/windows -C RelWithDebInfo --output-on-failure
+          # Teste falhando aparece no log; por ora não derruba o spike (o objetivo é
+          # ver o que o MSVC acusa). Na 1.4.0 vira gate obrigatório.
+
+      - name: Instalador
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          ./scripts/build-windows.ps1 -SkipVcpkg -SkipInstaller:$false
+        env:
+          CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
+
+      - name: Artefatos
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            dist/Amplia-*-x86_64-setup.exe
+            dist/SHA256SUMS
+          if-no-files-found: warn

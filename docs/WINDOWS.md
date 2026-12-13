@@ -1,0 +1,190 @@
+# Windows: o que já está pronto, o que falta e por onde recomeçar
+
+Este documento existe para o port do Amplia para Windows poder ser retomado em
+**outra máquina** (a do trabalho, com o `cassio_arquivos` mapeado) sem depender de
+nada que só esteja na cabeça de quem escreveu o código. Ele conta o estado do
+andaime e o roteiro do spike.
+
+Estado: **andaime escrito, nada compilado no Windows ainda**. A build Linux
+(Flatpak, .deb, .rpm, AppImage) continua sendo a de referência e compila a mesma
+árvore — a camada de plataforma foi separada justamente para isso.
+
+## 1. O que foi feito no código
+
+### Motor de áudio (a dependência dura)
+
+| Linux | Windows |
+| --- | --- |
+| PipeWire (`src/core/src/pipewire_output.cpp`) | WASAPI (`src/core/src/wasapi_output.cpp`) |
+
+O contrato é o mesmo desde sempre: `wamp::IAudioOutput` (`src/core/include/wamp/audio_output.h`)
+com `start(PullFn, sampleRate, channels)`, `stop()`, `setPaused(bool)`, `sampleRate()`,
+`channels()`. O player puxa amostras por callback; quem entrega o buffer não sabe em
+que sistema está.
+
+`WasapiOutput` usa **modo compartilhado** (o dispositivo decide o formato e o mixer do
+Windows cuida do resto — exclusivo ficaria melhor, mas quebra quando outro app está
+tocando), `AUDCLNT_STREAMFLAGS_EVENTCALLBACK`, buffer de 30 ms, `AvSetMmThreadCharacteristics(L"Pro Audio")`
+e escreve **silêncio** quando pausado (é o que faz o medidor cair a zero em vez de
+congelar).
+
+`src/core/src/audio_output_factory.cpp` escolhe no configure: `makeWASAPIOutput()`
+no Windows, `makePipeWireOutput()` no resto. `src/core/src/player_engine.cpp:301`
+chama `makeDefaultAudioOutput()`.
+
+### Controles de mídia / SMTC
+
+| Linux | Windows |
+| --- | --- |
+| MPRIS por D-Bus (`src/platform/src/mpris_server.cpp`) | SMTC por WinRT (`src/platform/src/smtc_server.cpp`) |
+
+`src/platform/include/wamp/media_server.h` define `wamp::MediaHooks` (os 25 ganchos
+que a interface preenche: play/pause/next/previous/seek/stop, volume, posição, metadados)
+e `wamp::IMediaServer`. `MprisServer` e o SMTC implementam a mesma interface;
+`src/platform/src/media_server.cpp` escolhe na compilação.
+
+O SMTC apareceu no Windows 10. É mais simples que MPRIS (não tem `Seeked` contínuo nem
+metadados arbitrários) e o que importa está lá: barra de mídia da tecla de volume,
+teclas multimídia, tela de bloqueio e agora o painel de reprodução do Windows 11.
+
+### O resto é portável
+
+* **Qt Widgets + Network** — mesma versão 6.8 nos dois.
+* **Interface**: código de janela, tema, playlist, biblioteca, diálogos. Nada de X11.
+* **Biblioteca**: SQLite (`tag_cache.cpp`) + TagLib (`src/tags`) + FFmpeg (decodificação).
+* **Bandeja**: `QSystemTrayIcon` já era (`src/ui/main_window.cpp:3099`).
+* **Um único arquivo com includes POSIX** no código todo: `src/tags/src/tag_editor.cpp`
+  (29.420 linhas em `src/`, 1 arquivo com `#include <unistd.h>`/`<sys/...>`). É o
+  primeiro lugar onde o MSVC vai reclamar.
+
+## 2. Ambiente (fazer uma vez na máquina Windows)
+
+```powershell
+# 1. Visual Studio 2022 com "Desktop development with C++" e Windows SDK 10.
+# 2. CMake >= 3.25 e Ninja (ou use o gerador do VS).
+winget install Kitware.CMake
+# 3. Qt 6.8 MSVC 2022 64 bits (instalador oficial ou aqtinstall).
+pip install aqtinstall
+aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt
+# 4. vcpkg (DLLs de FFmpeg, TagLib, SQLite, cppwinrt).
+git clone https://github.com/microsoft/vcpkg C:\vcpkg
+C:\vcpkg\bootstrap-vcpkg.bat
+$env:VCPKG_ROOT = "C:\vcpkg"
+# 5. Inno Setup 6 (instalador).
+winget install JRSoftware.InnoSetup
+```
+
+Depois, na pasta do repositório:
+
+```powershell
+$env:CMAKE_PREFIX_PATH = "C:\Qt\6.8.3\msvc2022_64"
+.\scripts\build-windows.ps1
+```
+
+O script faz tudo: `vcpkg install` (ffmpeg/taglib/sqlite3/cppwinrt), configure, build,
+`windeployqt` (copia plugins `platforms\`, `imageformats\`, `styles\` e as DLLs do Qt),
+cópia das DLLs do vcpkg, `iscc` (gera `dist\Amplia-<versão>-x86_64-setup.exe`) e o
+`SHA256SUMS` no mesmo formato do build Linux.
+
+## 3. Decisões já tomadas (para não decidir de novo)
+
+### D-172 — como as dependências entram
+
+* **Qt: binário pré-compilado** do instalador oficial / aqt. Compilar `qtbase` pelo
+  vcpkg leva mais de uma hora e é onde builds de Windows costumam morrer.
+* **FFmpeg, TagLib, SQLite, cppwinrt: vcpkg** (`vcpkg.json` na raiz; baseline
+  recomendado: fixe `builtin-baseline` quando o spike passar).
+* **CMake**: `if(WIN32)` busca `FFMPEG CONFIG`, `TagLib CONFIG`, `SQLite3` e cria
+  aliases com os mesmos nomes do Linux (`PkgConfig::FFMPEG`, `PkgConfig::TAGLIB`,
+  `PkgConfig::SQLITE3`) para o resto do build não saber a diferença. O `pkg-config`
+  continua valendo só no Linux.
+* **Instalador: Inno Setup 6** (`packaging/windows/amplia.iss`), **instalação por
+  usuário** (`PrivilegesRequired=lowest`, `{autopf}` cai em
+  `%LOCALAPPDATA%\Programs\Amplia`). Sem UAC — e é isso que permite o atualizador
+  trocar os arquivos sozinho depois (D-170).
+* **Assinatura de código: adiada** para quando houver certificado; sem ela o
+  SmartScreen mostra "editor desconhecido" e a primeira execução pede confirmação.
+  O gancho está em `scripts/build-windows.ps1` (`AMPLIA_SIGN_CERT`).
+* **Atualizador: junto com o Windows**, não depois (D-170). No `.exe` do Inno o
+  caminho é baixar o instalador novo, rodar com `/SILENT` e esperar o app sair.
+* **Letras de unidade / caminhos**: usar `std::filesystem` sempre (já é o padrão do
+  código); nada de caminho com `/` montado à mão.
+
+### O que o Windows não vai ter na 1.4.0
+
+* **Scrobbling do Last.fm** — já é opcional no Linux (desligado por padrão) e não
+  bloqueia o port; `src/scrobble` usa Qt Network, então provavelmente compila.
+* **Integração com o gerenciador de arquivos (Dolphin/Nautilus)** — não existe.
+* **Empacotamento em loja** (Microsoft Store/MSIX) — decidir depois do usuário real.
+
+## 4. O que falta (checklist do spike)
+
+Ordem sugerida; cada item é um commit pequeno e testável.
+
+1. [ ] **Compilar `src/core` com MSVC** — é o primeiro muro. Erros esperados:
+   `#include <unistd.h>`/`<sys/stat.h>` em `src/tags/src/tag_editor.cpp` (trocar por
+   `std::filesystem`), avisos de `%llu`/`size_t`, `strcasecmp`/`strncasecmp` (existem
+   como `_stricmp`).
+2. [ ] **FFmpeg no vcpkg**: os nomes dos alvos variam (`FFMPEG::FFMPEG` vs
+   `FFMPEG::avcodec`…). O CMake já aceita os dois, mas o spike diz qual apareceu.
+3. [ ] **TagLib**: `TagLib::tag`/`TagLib::tag_c` no vcpkg; ver se o `tag_c` é o usado.
+4. [ ] **Ligar o WASAPI**: tocar um arquivo e ouvir. Testar mudança de dispositivo
+   padrão no meio da música (o backend atual **não** trata — reiniciar o player resolve).
+5. [ ] **SMTC**: ver os botões na barra de mídia e o título/artista corretos.
+6. [ ] **windeployqt**: abrir o app numa máquina **sem** Qt instalado (VM limpa). Faltando
+   `platforms\qwindows.dll` o erro é "could not find or load the Qt platform plugin".
+   (Foi exatamente o erro que o AppImage do Linux deu quando o `AppRun` não exportava
+   `QT_PLUGIN_PATH`; ver D-169.)
+7. [ ] **Inno Setup**: instalar, desinstalar, instalar de novo, e conferir que
+   `%APPDATA%\Amplia` (biblioteca, INI, banco) sobrevive à desinstalação.
+8. [ ] **Caminhos com acento/emoji** na biblioteca e nome de arquivo longo (>260).
+9. [ ] **DPI 150%/200%**: o manifesto já pede PerMonitorV2; conferir fontes e ícones.
+10. [ ] **FFmpeg com caminho UNC** (`\\servidor\pasta`): o `cassio_arquivos` pode estar
+    assim. `std::filesystem` resolve; o decoder abre por caminho também.
+11. [ ] **Rodar `ctest`** — os testes de núcleo (playlist, share, analysis_plan,
+    work_key) não têm nada de Linux e devem passar.
+12. [ ] **CI do GitHub** (`.github/workflows/windows.yml`) verde; depois marcar o job
+    de testes como obrigatório.
+
+## 5. Armadilhas já conhecidas
+
+* **`QT_PLUGIN_PATH`**: no Linux o AppImage exigiu `AppRun` exportando o caminho dos
+  plugins (D-169). No Windows o `windeployqt` põe tudo ao lado do `.exe`, mas se o app
+  for movido sem os subdiretórios, o erro é o mesmo "platform plugin".
+* **DLLs do vcpkg**: o script copia `installed\x64-windows\bin\*.dll`; em modo Debug
+  o vcpkg instala em `debug\bin` — usar RelWithDebInfo no spike.
+* **Antivírus/SmartScreen** na primeira execução do `.exe` não assinado; é esperado.
+* **`std::filesystem` com `wchar_t`**: use `std::filesystem::path` (não `std::string`)
+  ao abrir arquivos; caminho com acento em `std::string` depende de code page.
+* **O `cassio_arquivos` mapeado**: se a letra da unidade mudar entre sessões, a
+  biblioteca guarda caminho absoluto e as faixas viram "missing". O app já tem
+  `removeMissingFiles` e o banco tem `path` como chave — no spike, testar mover a
+  pasta de lugar e ver o que acontece (é o mesmo problema do HD externo no Linux).
+
+## 6. Onde mexer primeiro no código
+
+| Arquivo | O que fazer |
+| --- | --- |
+| `src/tags/src/tag_editor.cpp` | includes POSIX → `std::filesystem` |
+| `src/core/src/wasapi_output.cpp` | primeiro build; conferir formato do mix |
+| `src/platform/src/smtc_server.cpp` | primeiro build; `GetForWindow` precisa do HWND |
+| `src/ui/main_window.cpp:385` | `makeMediaServer(..., winId())` já está condicionado |
+| `CMakeLists.txt` | `if(WIN32)` com os alvos do vcpkg |
+| `packaging/windows/` | `.ico`, `.manifest`, `.rc.in`, `.iss` |
+| `scripts/build-windows.ps1` | roteiro completo (não executado ainda) |
+
+## 7. Como retomar depois do login no Windows
+
+```powershell
+git clone https://github.com/cassiofiorin/amplia
+cd amplia
+git log --oneline -5           # conferir que está no commit do spike
+# ambiente da seção 2, depois:
+.\scripts\build-windows.ps1
+```
+
+Se o `vcpkg install` demorar, `-SkipVcpkg` reaproveita o que já foi instalado.
+
+O primeiro erro de compilação é o dado mais valioso: **cole o bloco completo do erro
+(arquivo:linha + mensagem)** no `docs/WINDOWS.md` ou direto no `ANDAMENTO.md`, para o
+próximo passo não recomeçar do zero.

@@ -3811,3 +3811,68 @@ padrão** e o texto à vista; e, no lugar de datas de reprodução/pulo, apenas 
 exatas tornam cada arquivo mais único que baldes — risco aceito e registrado no aviso do
 diálogo. O resumo vira `HumorPreset` derivado (seção 12 do `COMPARTILHAMENTO.md`), com o nível 2
 como bônus de pontuação e sementes da Rádio local.
+
+## D-172 — O port do Windows entra pela camada de plataforma, com andaime escrito e spike pendente
+
+O Windows é o próximo degrau do alcance (D-171: a comunidade é o produto). Em vez de
+começar pelo build e descobrir depois as dependências de sistema, a separação foi feita
+**primeiro** — o mesmo commit deixa o Linux idêntico (AppImage, `.deb`, `.rpm` e Flatpak
+compilam a mesma árvore) e escreve o caminho do Windows ao lado das costuras.
+
+### O que virou costura
+
+* **Áudio**: `IAudioOutput` (`src/core/include/wamp/audio_output.h`) é a interface de
+  sempre. `makeDefaultAudioOutput()` (`src/core/src/audio_output_factory.cpp`) escolhe
+  `makePipeWireOutput()` no Linux e `makeWASAPIOutput()` no Windows. O WASAPI
+  (`src/core/src/wasapi_output.cpp`) usa **modo compartilhado** — em exclusivo, qualquer
+  outro app tocando derruba o nosso, e o mixer do Windows já entrega o formato do
+  dispositivo — com `AUDCLNT_STREAMFLAGS_EVENTCALLBACK`, buffer de **30 ms**, thread
+  "Pro Audio" e silêncio explícito na pausa (senão o medidor congela em vez de cair).
+  Fora do escopo, documentado: **troca de dispositivo padrão no meio da música** exige
+  reabrir o stream; reiniciar o player resolve, e é o mesmo comportamento que o
+  PipeWire tem hoje quando o sink some.
+* **Controles de mídia**: `wamp::IMediaServer` (`src/platform/include/wamp/media_server.h`)
+  com os `MediaHooks` que a interface já preenchia. `MprisServer` continua no Linux;
+  `src/platform/src/smtc_server.cpp` implementa o **SMTC** por C++/WinRT
+  (`ISystemMediaTransportControlsInterop::GetForWindow`), com `ButtonPressed` e
+  `PlaybackPositionChangeRequested`. O SMTC nasceu no Windows 10 e é mais pobre que o
+  MPRIS (sem seek contínuo, sem metadados livres) — o que importa está lá: barra de
+  mídia, teclas multimídia e a tela de bloqueio.
+* **Avisos do compilador**: `amplia_warnings()` no `CMakeLists.txt` troca
+  `-Wall -Wextra` por `/W4 /permissive-` no MSVC, porque `-Wall` no MSVC é `/Wall` e
+  avisa de cabeçalho de sistema.
+
+### Dependências e instalador
+
+* **Qt 6.8 binário pré-compilado** (instalador oficial ou aqt), não vcpkg: compilar o
+  `qtbase` no vcpkg passa de uma hora e é onde builds de Windows morrem.
+* **FFmpeg, TagLib, SQLite, cppwinrt por vcpkg** (`vcpkg.json` na raiz). O `CMakeLists.txt`
+  cria aliases com os nomes do Linux (`PkgConfig::FFMPEG|TAGLIB|SQLITE3`) para os alvos
+  de baixo não terem dois caminhos.
+* **Inno Setup 6**, com `PrivilegesRequired=lowest` e instalação em
+  `%LOCALAPPDATA%\Programs\Amplia` — **sem UAC**, e é essa escolha que deixa o
+  atualizador (D-170) trocar arquivos sem elevação.
+* **Assinatura de código fica para quando houver certificado**: sem ela o SmartScreen
+  mostra "editor desconhecido" na primeira execução. O gancho (`AMPLIA_SIGN_CERT`) já
+  está no script; o custo do certificado EV não foi autorizado.
+* **O atualizador entra junto com o Windows** (D-170), não depois: sem ele, cada
+  correção no `.exe` vira reinstalação manual na mão do usuário.
+
+### O que está escrito e o que **não** está provado
+
+Escrito: `media_server.h` + adaptador, `smtc_server.h/.cpp`, `wasapi_output.cpp`,
+`audio_output_factory.cpp`, o `if(WIN32)` dos CMakes, o `.ico` (gerado do SVG por
+ImageMagick), `amplia.manifest` (PerMonitorV2 e caminhos longos), `amplia.rc.in`
+(versão vinda do `project(VERSION)`), `amplia.iss`, `vcpkg.json`, preset `windows` no
+`CMakePresets.json`, `.github/workflows/windows.yml` e `scripts/build-windows.ps1`.
+
+**Nada disso passou pelo MSVC.** O `.cpp` do SMTC e o do WASAPI têm o aviso no
+cabeçalho e a razão é honesta: escrever sem compilar é o que dá para fazer sem
+Windows na mão; o spike é quem valida. O roteiro completo — ambiente, ordem, erros
+esperados, armadilhas (DLLs do vcpkg, `QT_PLUGIN_PATH`, caminho UNC do
+`cassio_arquivos`) — está em **`docs/WINDOWS.md`**, escrito para ser retomado do
+login no Windows sem depender desta conversa.
+
+**Pronto quando:** `.\scripts\build-windows.ps1` gera `dist\Amplia-x.y.z-x86_64-setup.exe`,
+o `.exe` toca a biblioteca do `cassio_arquivos` (mesmo banco, mesmos presets), o SMTC
+mostra título e artista, e a VM limpa abre o app sem Qt instalado.
