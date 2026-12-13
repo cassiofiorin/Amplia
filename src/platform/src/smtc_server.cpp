@@ -14,8 +14,11 @@
 #include <systemmediatransportcontrolsinterop.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Media.h>
+#include <winrt/Windows.Storage.h>
+#include <winrt/Windows.Storage.Streams.h>
 #include <winrt/base.h>
 
+#include <filesystem>
 #include <string>
 
 namespace wamp {
@@ -30,6 +33,36 @@ winrt::hstring toHstring(const std::string& text) {
   return winrt::to_hstring(text);
 }
 
+// Abre a capa já extraída como referência de stream. GetFileFromPathAsync é
+// assíncrono e o .get() bloqueia a thread do Qt por alguns milissegundos —
+// aceitável para um arquivo local pequeno. Arquivo sumido ou ilegível devolve
+// referência nula (o SMTC mostra só o texto).
+winrt::Windows::Storage::Streams::RandomAccessStreamReference thumbnailFor(
+    const std::string& path) {
+  if (path.empty()) return nullptr;
+  try {
+    const std::filesystem::path file = std::filesystem::u8path(path);
+    if (!std::filesystem::is_regular_file(file)) return nullptr;
+    const auto storage =
+        winrt::Windows::Storage::StorageFile::GetFileFromPathAsync(file.wstring()).get();
+    return winrt::Windows::Storage::Streams::RandomAccessStreamReference::CreateFromFile(
+        storage);
+  } catch (const winrt::hresult_error&) {
+    return nullptr;
+  }
+}
+
+// O processo é Qt: pode não ter nenhum apartment COM inicializado (e o Qt não
+// garante qual). init_apartment falha com RPC_E_CHANGED_MODE quando já existe um de
+// outra modalidade — nesse caso o WinRT segue utilizável e o erro é ignorado; erro
+// de verdade cai no try/catch de start().
+void ensureApartment() {
+  try {
+    winrt::init_apartment(winrt::apartment_type::single_threaded);
+  } catch (const winrt::hresult_error&) {
+  }
+}
+
 class SmtcServer final : public IMediaServer {
  public:
   SmtcServer(MediaHooks hooks, HWND window) : hooks_(std::move(hooks)), window_(window) {}
@@ -39,6 +72,7 @@ class SmtcServer final : public IMediaServer {
     if (controls_ != nullptr) return true;
     if (window_ == nullptr) return false;
     try {
+      ensureApartment();
       // No Windows desktop o SMTC é por janela: GetForCurrentView() não existe.
       auto interop = winrt::get_activation_factory<SystemMediaTransportControls,
                                                    ISystemMediaTransportControlsInterop>();
@@ -142,10 +176,10 @@ class SmtcServer final : public IMediaServer {
     music.Title(toHstring(info.title.empty() ? info.path : info.title));
     music.Artist(toHstring(info.artist));
     music.AlbumTitle(toHstring(info.album));
+    if (hooks_.artPath) {
+      if (auto art = thumbnailFor(hooks_.artPath())) updater.Thumbnail(art);
+    }
     updater.Update();
-    // TODO(spike): miniatura a partir de hooks_.artPath via
-    // RandomAccessStreamReference::CreateFromFile(StorageFile). Fica para quando o
-    // SMTC estiver compilando.
   }
 
   const MediaHooks& hooks() const override { return hooks_; }
