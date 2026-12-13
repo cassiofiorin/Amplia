@@ -32,7 +32,9 @@ function Say($msg) { Write-Host "`n== $msg" -ForegroundColor Cyan }
 function Have($cmd) { return [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 function Winget($id, $extra = @()) {
   Say "winget: $id"
-  & winget install --id $id --accept-package-agreements --accept-source-agreements --silent @extra
+  # "winget.exe" explícito: a função Winget deste script tem o mesmo nome do
+  # alias do winget e, sem o sufixo, o PowerShell chamaria a própria função.
+  & winget.exe install --id $id --accept-package-agreements --accept-source-agreements --silent @extra
   if ($LASTEXITCODE -ne 0) { Write-Warning "winget $id saiu com $LASTEXITCODE (pode já estar instalado)" }
 }
 
@@ -61,6 +63,12 @@ Winget "Kitware.CMake"
 Winget "Git.Git"
 Winget "JRSoftware.InnoSetup"
 Winget "Python.Python.3.12"
+
+# O processo não enxerga o PATH que os instaladores acabaram de gravar (a
+# variável do sistema só vale para processos novos); recarrega para achar
+# py/git/cmake no resto do script.
+$env:PATH = [Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
+            [Environment]::GetEnvironmentVariable("PATH", "User")
 
 # --- vcpkg -----------------------------------------------------------------
 if (Test-Path (Join-Path $VcpkgRoot "vcpkg.exe")) {
