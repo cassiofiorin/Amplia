@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Compila o Amplia no Windows e monta o instalador (.exe do Inno Setup).
@@ -101,8 +101,15 @@ if ($env:AMPLIA_SIGN_CERT) {
 if (-not $SkipInstaller) {
   $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
   if (-not $iscc) {
-    $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-    if (Test-Path $candidate) { $iscc = Get-Item $candidate } else {
+    # O Inno Setup pode ter sido instalado por usuário (LocalAppData) ou por
+    # máquina (Program Files), conforme o winget rodou elevado ou não.
+    $candidates = @(
+      "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+      "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+      "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+    )
+    $candidate = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($candidate) { $iscc = Get-Item $candidate } else {
       throw "Inno Setup 6 não encontrado (iscc.exe). Instale de https://jrsoftware.org/isdl.php"
     }
   }

@@ -106,7 +106,19 @@ Check "CMake"  { (cmake --version | Select-Object -First 1) }
 Check "Git"    { (git --version) }
 Check "vcpkg"  { (& (Join-Path $VcpkgRoot "vcpkg.exe") version | Select-Object -First 1) }
 Check "Qt"     { if (Test-Path (Join-Path $qtDir "bin\windeployqt.exe")) { $qtDir } else { throw } }
-Check "Inno"   { if (Have "iscc") { "iscc no PATH" } else { "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" } }
+
+# O Inno pode estar por usuário (winget sem elevação instala em LocalAppData) ou
+# por máquina; devolve o primeiro ISCC.exe que existir de fato.
+function Find-Iscc {
+  $candidatos = @(
+    (Get-Command "iscc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source),
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+  )
+  $candidatos | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
+Check "Inno"   { $iscc = Find-Iscc; if ($iscc) { $iscc } else { throw } }
 
 if ($ok) {
   Write-Host "`nAmbiente pronto. Próximo passo:" -ForegroundColor Green
