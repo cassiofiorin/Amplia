@@ -204,3 +204,28 @@ Se o `vcpkg install` demorar, `-SkipVcpkg` reaproveita o que já foi instalado.
 O primeiro erro de compilação é o dado mais valioso: **cole o bloco completo do erro
 (arquivo:linha + mensagem)** no `docs/WINDOWS.md` ou direto no `ANDAMENTO.md`, para o
 próximo passo não recomeçar do zero.
+## 8. Achados do spike Windows (2026-12-13)
+
+* **Espaço no caminho quebra o vcpkg.** Compilar um clone em
+  ``...\Winamp Flatpack\wamp`` faz o link do ``ffmpeg`` falhar com
+  ``LNK1181: não foi possível abrir o arquivo de entrada
+  'Flatpack\Response: ' + '' — o port monta ``-libpath:`` sem aspas e o espaço corta
+  o argumento. Contorno: ``git clone --local`` para um caminho sem espaços
+  (``J:\Amplia\amplia-win``) e compilar lá. Um clone em ``C:\Amplia`` resolve igual.
+* **Modo manifesto**: ``vcpkg install --x-manifest-root=.`` instala em
+  ``vcpkg_installed/`` do projeto. Sem apontar o CMake para essa pasta, o toolchain
+  instala de novo em ``build/windows/vcpkg_installed`` e o ffmpeg compila duas
+  vezes; ``scripts/build-windows.ps1`` agora passa
+  ``-DVCPKG_INSTALLED_DIR=<raiz>/vcpkg_installed``.
+* **C++/WinRT**: o port exporta o alvo ``Microsoft::CppWinRT`` (não ``cppwinrt``) e
+  o SMTC precisa de ``windowsapp.lib`` (``RoGetActivationFactory``); os dois estão
+  ligados em ``src/platform/CMakeLists.txt``.
+* **winget elevado** recusa pacotes de escopo de usuário (``-1978335107``): o CMake
+  entrou pelo MSI oficial (``msiexec /qn ALLUSERS=1 ADD_CMAKE_TO_PATH=System``).
+  ``Git.Git`` e ``Python.Python.3.12`` deram ``-1978335189`` por já estarem
+  instalados.
+* **Inno Setup por usuário** fica em
+  ``%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe``; o setup e o build já procuram
+  lá antes de Program Files.
+* **PowerShell 5.1**: ``.ps1`` com acento precisa de BOM UTF-8; sem ele o parser lê
+  como CP1252 e quebra em cima de travessão/aspas tipográficas.

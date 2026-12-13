@@ -15,9 +15,10 @@
     * VCPKG_ROOT apontando para um vcpkg clonado
     * Inno Setup 6 instalado (iscc.exe no PATH ou em Program Files)
 
-  O que ele faz: vcpkg instala ffmpeg/taglib/sqlite3/cppwinrt, o CMake compila em
-  build\windows, o windeployqt copia as DLLs/plugins do Qt para dist\windows\Amplia,
-  as DLLs do vcpkg vão junto e o Inno Setup gera dist\Amplia-<versão>-x86_64-setup.exe.
+  O que ele faz: vcpkg instala ffmpeg/taglib/sqlite3/cppwinrt no próprio projeto
+  (vcpkg_installed), o CMake compila em build\windows, o windeployqt copia as DLLs e
+  plugins do Qt para dist\windows\Amplia, as DLLs do vcpkg vão junto e o Inno Setup
+  gera dist\Amplia-<versão>-x86_64-setup.exe.
 
   NADA aqui foi executado ainda no Windows: é o roteiro do spike (D-172). O primeiro
   login no Windows deve rodar isto e nos dizer onde quebra.
@@ -48,6 +49,11 @@ if (-not $versionLine) { throw "Não achei project(Amplia VERSION ...) no CMakeL
 $version = $versionLine.Matches[0].Groups[1].Value
 Write-Host "Amplia $version" -ForegroundColor Cyan
 
+# vcpkg em modo manifesto instala no próprio projeto (vcpkg_installed/), não em
+# C:\vcpkg\installed. O CMake também precisa apontar para essa pasta: sem isso o
+# toolchain reinstala tudo dentro de build\ e o ffmpeg compila duas vezes.
+$vcpkgInstalled = Join-Path $root "vcpkg_installed"
+
 if (-not $SkipVcpkg) {
   Write-Host "vcpkg: instalando dependências (x64-windows)..." -ForegroundColor Cyan
   & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows --x-manifest-root="$root"
@@ -58,6 +64,7 @@ Write-Host "configurando CMake em $BuildDir..." -ForegroundColor Cyan
 cmake -S . -B $BuildDir -G "Visual Studio 17 2022" -A x64 `
   -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
   -DVCPKG_TARGET_TRIPLET=x64-windows `
+  -DVCPKG_INSTALLED_DIR="$vcpkgInstalled" `
   -DCMAKE_PREFIX_PATH="$env:CMAKE_PREFIX_PATH"
 if ($LASTEXITCODE -ne 0) { throw "configure falhou" }
 
@@ -80,8 +87,9 @@ if (-not (Test-Path $windeploy)) { throw "windeployqt não encontrado em $windep
 & $windeploy --release --no-translations --compiler-runtime --dir $DistDir $exe
 if ($LASTEXITCODE -ne 0) { throw "windeployqt falhou" }
 
-# vcpkg: traz as DLLs das dependências (ffmpeg, taglib, sqlite3, cppwinrt) para o lado do exe.
-$vcpkgBin = Join-Path $env:VCPKG_ROOT "installed\x64-windows\bin"
+# vcpkg: traz as DLLs das dependências (ffmpeg, taglib, sqlite3) para o lado do exe.
+$vcpkgBin = Join-Path $vcpkgInstalled "x64-windows\bin"
+if (-not (Test-Path $vcpkgBin)) { $vcpkgBin = Join-Path $env:VCPKG_ROOT "installed\x64-windows\bin" }
 if (Test-Path $vcpkgBin) {
   Get-ChildItem $vcpkgBin -Filter *.dll | ForEach-Object { Copy-Item $_.FullName $DistDir -Force }
 } else {
