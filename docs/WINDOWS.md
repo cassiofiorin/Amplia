@@ -239,10 +239,25 @@ próximo passo não recomeçar do zero.
   como CP1252 e quebra em cima de travessão/aspas tipográficas. O BOM vale para
   `.ps1`, `.iss` e qualquer arquivo com não-ASCII lido por essas ferramentas.
 * **Artefatos conferidos em 13/12/2026:** `scripts/build-windows.ps1` gera
-  `dist\Amplia-1.3.2-x86_64-setup.exe` (25 MB) e
-  `dist\Amplia-1.3.2-x86_64-portable.zip` (33 MB), mais `dist\SHA256SUMS`. O
+  `dist\Amplia-1.3.2-x86_64-setup.exe` (24,2 MB) e
+  `dist\Amplia-1.3.2-x86_64-portable.zip` (31,5 MB), mais `dist\SHA256SUMS`. O
   instalador instala e desinstala em silêncio (`/VERYSILENT`) sem deixar pasta, e
   o portátil abre com o `data\` criado ao lado do exe.
+* **Literais acentuados no MSVC:** sem `/utf-8` o compilador lê o fonte como CP1252 e os
+  testes de normalização textual falham (apóstrofo tipográfico, travessão vira hífen).
+  O `CMakeLists.txt` agora passa `/utf-8` em `if(MSVC)`.
+* **TagLib com o arquivo aberto:** `TagEditor::write` mantinha o `FileRef` vivo durante a
+  releitura de conferência; no Linux o segundo `open` funciona, no Windows dá "formato
+  não reconhecido". O `ref` agora fecha antes da releitura. O temporário da gravação
+  segura também mantém a extensão do original (`copia.wamp-tmp.mp3`), porque o TagLib
+  decide o formato pelo sufixo do nome.
+* **Suíte de testes no Windows:** `tests/tag_fixed_at_test.cpp` e
+  `tests/share_preview_test.cpp` removem banco/áudio com `error_code` depois de fechar
+  o `TagCache` (arquivo travado não sai no Windows); `tests/work_key_test.cpp` só
+  contava falha dos checks anteriores ao "tudo ok"; `tools/smoke.cpp` precisa de um MP3
+  real como entrada (WAV renomeado falha nas checagens de TagLib) e o bloco de
+  playlists POSIX é pulado por `#ifndef _WIN32`.
+
 
 ## 9. Versão portátil (sem instalação)
 

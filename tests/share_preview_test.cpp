@@ -41,11 +41,13 @@ int main() {
   const fs::path db = fs::temp_directory_path() / "amplia-share-preview-test.db";
   const fs::path audioA = fs::temp_directory_path() / "amplia-share-preview-a.mp3";
   const fs::path audioB = fs::temp_directory_path() / "amplia-share-preview-b.mp3";
-  fs::remove(db);
+  std::error_code ec;
+  fs::remove(db, ec);
   { std::ofstream(audioA) << "a"; }
   { std::ofstream(audioB) << "bb"; }
 
-  wamp::TagCache cache(db.string());
+  {
+    wamp::TagCache cache(db.string());
   std::string error;
   if (!cache.open(&error)) {
     std::printf("FALHA ao abrir o banco: %s\n", error.c_str());
@@ -131,10 +133,11 @@ int main() {
   check(!cache.latestShareImport(&gone, nullptr), "não sobra importação para desfazer");
   check(cache.undoShareImport(record.id, nullptr).restored == 0,
         "desfazer de novo não restaura nada");
+  }
 
-  fs::remove(db);
-  fs::remove(audioA);
-  fs::remove(audioB);
+  fs::remove(db, ec);
+  fs::remove(audioA, ec);
+  fs::remove(audioB, ec);
   std::printf(failures == 0 ? "share preview: todos os casos passaram\n"
                             : "share preview: %d falha(s)\n",
               failures);

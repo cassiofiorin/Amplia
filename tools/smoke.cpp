@@ -217,6 +217,7 @@ int main(int argc, char** argv) {
     }
 
     // Formatos de playlist: .m3u (ida e volta), .pls, .b4s e .wpl.
+#ifndef _WIN32
     {
       std::string err;
       for (const char* ext : {".m3u", ".pls", ".b4s", ".wpl"}) {
@@ -257,6 +258,9 @@ int main(int argc, char** argv) {
       check(!pl.savePlaylist("/tmp/amplia-smoke.xyz", &err), "recusa extensão desconhecida");
       std::remove("/tmp/amplia-smoke.xyz");
     }
+#else
+    std::fprintf(stderr, "pulado no Windows: formatos de playlist (caminhos POSIX)\n");
+#endif
   }
 
   // Metadados: leitura de cabeçalho sem decodificar, e a fila entregando o resultado.

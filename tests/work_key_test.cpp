@@ -80,11 +80,6 @@ int main() {
   expect(wamp::workDurationSeconds(0) == 0, "duração ausente");
   expect(wamp::kWorkKeyVersion == std::string("norm/v1"), "versão da regra");
 
-  if (failures != 0) {
-    std::printf("\n%d falha(s)\n", failures);
-    return 1;
-  }
-  std::printf("\ntudo ok\n");
 
   // Apóstrofo tipográfico do catálogo contra o reto do arquivo: é o caso real do MusicBrainz
   // ("Don’t Do Me Any Favours"), e sem isso a busca por disco não casa título nenhum.
@@ -100,5 +95,10 @@ int main() {
   expect(wamp::asciiDashes("a–b") == "a-b", "travessão vira hífen comum");
   expect(wamp::asciiDashes("a-ha") == "a-ha", "hífen comum fica como está");
   expect(wamp::asciiDashes("Elá") == "Elá", "acento não é tocado");
+  if (failures != 0) {
+    std::printf("\n%d falha(s)\n", failures);
+    return 1;
+  }
+  std::printf("\ntudo ok\n");
   return 0;
 }

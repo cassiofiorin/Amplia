@@ -132,7 +132,13 @@ template <typename Work>
 bool guardedSave(const std::string& path, bool safeSave, std::string* error, Work work) {
   if (!safeSave) return work(path, error);
 
-  const std::string temporary = path + ".wamp-tmp";
+  // O temporário PRECISA manter a extensão do original: o TagLib escolhe o formato pelo
+  // sufixo do nome, e um "copia.mp3.wamp-tmp" cai em "formato não reconhecido".
+  const fs::path source(path);
+  const std::string temporary =
+      (source.parent_path() /
+       (source.stem().string() + ".wamp-tmp" + source.extension().string()))
+          .string();
   std::error_code ec;
   fs::copy_file(path, temporary, fs::copy_options::overwrite_existing, ec);
   if (ec) {
@@ -339,7 +345,10 @@ bool TagEditor::canSave(const std::string& path, bool safeSave, std::string* rea
 bool TagEditor::write(const std::string& path, const TagFields& fields, bool safeSave,
                       std::string* error) {
   auto work = [&fields](const std::string& target, std::string* err) {
-    TagLib::FileRef ref(target.c_str());
+    // O TagLib mantém o arquivo aberto enquanto `ref` vive; no Windows reabrir para a
+    // conferência esbarra no compartilhamento, então o escopo termina antes da releitura.
+    {
+      TagLib::FileRef ref(target.c_str());
     if (ref.isNull() || ref.file() == nullptr || !ref.file()->isValid()) {
       if (err != nullptr) *err = "formato não reconhecido pelo TagLib";
       return false;
@@ -380,6 +389,7 @@ bool TagEditor::write(const std::string& path, const TagFields& fields, bool saf
       if (err != nullptr) *err = "o TagLib não conseguiu gravar as tags";
       return false;
     }
+    }  // ref liberado: a releitura acontece sem handles abertos
 
     // Confere relendo: gravar sem erro não garante que os campos voltaram.
     TagFields check;

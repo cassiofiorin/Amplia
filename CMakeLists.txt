@@ -1,6 +1,13 @@
 cmake_minimum_required(VERSION 3.25)
 project(Amplia VERSION 1.3.2 LANGUAGES CXX)
 
+# O MSVC assume a pagina de codigo local (CP1252) para o fonte; sem /utf-8 os literais
+# acentuados saem em mojibake e comparacoes de texto (apostrofo tipografico, travessao)
+# falham nos testes.
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
+
 # Versão mostrada na barra de status: número do projeto + commit curto, quando houver git.
 execute_process(
   COMMAND git rev-parse --short HEAD
