@@ -5,7 +5,8 @@ toca de ponta a ponta — nada de três frentes abertas ao mesmo tempo.
 
 Cada fase concluída publica uma versão com **todos os formatos de empacotamento** disponíveis
 naquele momento (D-130). Desde a 1.3.2 são cinco — Flatpak, AppImage, `.deb`, `.rpm` e portátil
-`.tar.gz`; o que resta do R2.1 é o AUR, o Flathub, a importação de dados do Flatpak e o Windows.
+`.tar.gz` — e, desde a 1.3.2 também, o instalador e o portátil do Windows; o que resta do R2.1
+é o AUR, o Flathub, a importação de dados do Flatpak e a release única pelo CI (R2.1h).
 
 ## De F para R — a ordem publicada em 12/12
 
@@ -648,11 +649,14 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       reabertura; `.deb`/`.rpm` vão para o instalador gráfico; Flatpak usa `flatpak update`).
       Especificação completa no item 43 do `BACKLOG.md` e em **D-170**. Implementado no Windows
       em 14/12 (commit `1705ef6`): consulta/atualizado, aviso pendente e confirmação testados;
-      falta o download/instalação contra uma release real e validar os ajudantes Linux.
+      desde 14/12 o release v1.3.2 publica o `SHA256SUMS`; falta validar o download/instalação
+      contra uma release real e os ajudantes Linux.
 - [ ] **R2.1h — uma release só**: a tag `vX.Y.Z` gera Flatpak + AppImage + `.deb` + `.rpm` +
       `.tar.gz` no mesmo workflow, com checksums e notas de versão.
 
-- [~] **R2.1i — Windows**: **compilou e rodou no Windows em 13/12**. O spike fechou a parte
+- [x] **R2.1i — Windows**: **compilou e rodou no Windows em 13/12, e foi publicado na release
+      v1.3.2 em 14/12** (instalador `setup.exe` e portátil `portable.zip`, com hashes no
+      `SHA256SUMS`). O spike fechou a parte
       de código: `IMediaServer`/`MediaHooks`, `makeDefaultAudioOutput()`, WASAPI compartilhado
       com buffer de 30 ms e MMCSS, SMTC por C++/WinRT, CMake com ramo `WIN32` e aliases do
       vcpkg, icon/manifesto/recurso de versão, Inno Setup por usuário (sem UAC), `vcpkg.json`,
@@ -693,13 +697,13 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       e portátil 33.096.468 bytes
       (`02a3abd595a907784544cc089c613eeb629583d2bd50db7ac0ab2f3bcbd9911d`), com hashes em
       `docs/WINDOWS.md`; `ctest` 11/11 e `verify-windows-build.ps1` 0 falhas.
-      **Falta**: validar os botões do SMTC numa barra de mídia real, rodar a CI Windows (a única
-      execução, em `e895311`, falhou no *Configure*), testar a troca de dispositivo de áudio em
-      tempo real, validar o download/instalação do auto-update contra uma release real,
-      testar DPI real 100–200% (o 100–200% foi simulado com `QT_SCALE_FACTOR`), multimonitor
-      e VM limpa. A assinatura de código foi descartada por decisão do autor (m06862; o custo
-      de uma CA confiável não se justifica); o release Windows sai sem assinatura e o
-      SmartScreen mostrará “editor desconhecido” na primeira execução.
+      **Validação externa que ainda falta** (checklist em `docs/WINDOWS.md` §4): botões do SMTC
+      numa barra de mídia real, CI Windows em runner real (a única execução, em `e895311`,
+      falhou no *Configure*), troca de dispositivo de áudio em tempo real, download/instalação
+      do auto-update contra uma release real, DPI real 100–200% (o simulado foi com
+      `QT_SCALE_FACTOR`), multimonitor e VM limpa. A assinatura de código foi descartada por
+      decisão do autor (m06862; o custo de uma CA confiável não se justifica); o release Windows
+      sai sem assinatura e o SmartScreen mostrará “editor desconhecido” na primeira execução.
 
 **Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS
 fica fora do roadmap: exigiria CoreAudio e outro ciclo de vida de janela, sem público estimado.

@@ -30,8 +30,9 @@ O código foi escrito em parceria com um agente de IA (DeepSeek, através do Dee
 
 ## Estado
 
-**Versão 1.3.2 (`v1.3.2`)** — os quatro pacotes Linux (AppImage, `.deb`, `.rpm` e portátil
-`.tar.gz`) e a varredura que completa a biblioteca.
+**Versão 1.3.2 (`v1.3.2`)** — os pacotes Linux (AppImage, `.deb`, `.rpm`, portátil `.tar.gz`
+e Flatpak), o instalador e o portátil do **Windows**, as atualizações dentro do app
+(Ajuda ▸ "Verificar atualizações…") e a varredura que completa a biblioteca.
 
 **1.3.1** — avaliação ao alcance do rodapé, critério único com link explicativo, degradê no
 espectro e fila com divisor; **1.3.0** — análises compartilhadas (exportar, pré-visualizar,
@@ -58,11 +59,12 @@ cosmética e não muda achar música — em 26/11 ela foi absorvida pela **F4**,
 leitura de tag e o autotag é escrita de tag.
 
 **Instalar fora do Flatpak deixou de ser promessa.** Desde a 1.3.2 cada release traz, além do
-bundle Flatpak, o AppImage, o `.deb`, o `.rpm` e o portátil `.tar.gz` com tudo dentro — Qt,
-FFmpeg e TagLib —, então eles abrem em qualquer distribuição com glibc 2.36 ou mais nova. O
-alvo original continua sendo o Fedora Atomic/Bazzite, onde Flatpak é o caminho normal; o que
-resta da **R2.1** (era F7) é a publicação no Flathub e a publicação do **Windows** — o port
-já compila, roda e empacota desde 13/12; a build final é o commit `537131e` (hashes em
+bundle Flatpak, o AppImage, o `.deb`, o `.rpm`, o portátil `.tar.gz`, o instalador e o portátil
+do **Windows**, com tudo dentro — Qt, FFmpeg e TagLib —, então eles abrem em qualquer
+distribuição com glibc 2.36 ou mais nova (e no Windows 10/11). O alvo original continua sendo o
+Fedora Atomic/Bazzite, onde Flatpak é o caminho normal; o que resta da **R2.1** (era F7) é a
+publicação no Flathub, o AUR, a importação de dados do Flatpak e a release única pelo CI
+(R2.1h) — o port do Windows entrou na 1.3.2 (hashes em
 [`docs/WINDOWS.md`](docs/WINDOWS.md)).
 
 | Fase | Entrega | Situação |
@@ -85,7 +87,7 @@ já compila, roda e empacota desde 13/12; a build final é o commit `537131e` (h
 | F5 | Análises compartilhadas: BPM e tom por obra, exportar, pré-visualizar, importar e desfazer | **concluída** |
 | F13 (era F6) | Perfis compartilhados: humor, mistura e léxico com nome e autor (condicional à adesão) | aguardando uso |
 | F6c | Documentação pública (este README bilíngue, `NOTICE`) | **concluída** |
-| R2.1 (era F7) | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | **em andamento** — os quatro Linux saem desde a 1.3.2 e o Windows compila desde 13/12 (build final `537131e`); faltam Flathub e publicar o `.exe` |
+| R2.1 (era F7) | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Windows, Flathub e AUR | **em andamento** — os formatos Linux e o Windows saem desde a 1.3.2; faltam AUR, Flathub, importar dados do Flatpak e a release única pelo CI (R2.1h) |
 | F12 (era F8) | Skins clássicas `.wsz` (a comunidade pode assumir) | fim da fila |
 | F11 (era F9) | Plugins `.so` (DSP/visualização) | adiada |
 | F2D.1 | Acoplamento de janelas (só X11) | avaliado, não planejado |
@@ -103,12 +105,12 @@ já compila, roda e empacota desde 13/12; a build final é o commit `537131e` (h
 | 1.2.0 | Avaliação rápida da biblioteca e lote de usabilidade (`v1.2.0`) | superada pela 1.3.0 |
 | 1.3.0 | Análises compartilhadas: exportar, pré-visualizar, importar e desfazer | superada pela 1.3.1 |
 | 1.3.1 | Avaliação ao alcance do rodapé, critério único com link explicativo, degradê no espectro e fila com divisor | superada pela 1.3.2 |
-| 1.3.2 | Pacotes Linux: AppImage, `.deb`, `.rpm` e portátil `.tar.gz` com tudo dentro | **atual** |
+| 1.3.2 | Pacotes Linux (AppImage, `.deb`, `.rpm`, portátil `.tar.gz`, Flatpak), instalador e portátil do Windows, atualizações dentro do app | **atual** |
 
 Cada fase concluída sai numa versão com **todos os formatos de empacotamento** disponíveis.
-Desde a 1.3.2 são cinco: Flatpak (o de suporte), AppImage, `.deb`, `.rpm` e o portátil
-`.tar.gz`. O Flathub e a publicação do Windows (build final `537131e`, pronta para publicar)
-são o que resta da R2.1.
+Desde a 1.3.2 são cinco no Linux: Flatpak (o de suporte), AppImage, `.deb`, `.rpm` e o portátil
+`.tar.gz`; no Windows, o instalador `.exe` e o portátil `.zip`. O Flathub, o AUR, a importação
+de dados do Flatpak e a release única pelo CI são o que resta da R2.1.
 
 O que já funciona está descrito em [**O que funciona hoje**](#o-que-funciona-hoje), mais
 abaixo. O detalhe de cada decisão está em [`docs/DECISIONS.md`](docs/DECISIONS.md) e o
@@ -116,11 +118,12 @@ plano em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Instalar o pacote pronto
 
-Cada release traz cinco arquivos. O Flatpak (`Amplia-<versão>-x86_64.flatpak`) é o formato de
-suporte do projeto: roda no runtime do KDE, que o próprio `flatpak` baixa do Flathub na
-primeira instalação, e é o caminho normal no Bazzite e no Fedora Atomic. Os outros quatro são
-autossuficientes — levam Qt, FFmpeg e TagLib dentro — e servem para qualquer distribuição com
-glibc 2.36 ou mais nova, sem Flatpak instalado.
+Cada release traz os pacotes Linux e os do Windows. O Flatpak
+(`Amplia-<versão>-x86_64.flatpak`) é o formato de suporte do projeto: roda no runtime do KDE,
+que o próprio `flatpak` baixa do Flathub na primeira instalação, e é o caminho normal no
+Bazzite e no Fedora Atomic. Os outros quatro do Linux são autossuficientes — levam Qt, FFmpeg
+e TagLib dentro — e servem para qualquer distribuição com glibc 2.36 ou mais nova, sem Flatpak
+instalado. Os dois do Windows (instalador e `.zip` portátil) seguem logo depois.
 
 Nos exemplos abaixo, troque `1.3.2` pela versão que você quer baixar.
 
@@ -167,6 +170,27 @@ curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-
 tar xf Amplia-1.3.2-x86_64.tar.gz -C ~/Apps
 ~/Apps/Amplia/AppRun
 ```
+
+**Windows** (Windows 10/11 x64; instalador por usuário, sem UAC, ou o `.zip` portátil):
+
+```powershell
+# instalador (Inno Setup, instala em %LOCALAPPDATA%\Programs\Amplia)
+curl.exe -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64-setup.exe
+.\Amplia-1.3.2-x86_64-setup.exe
+```
+
+```powershell
+# portátil (descompactar onde quiser; cria data\ ao lado do amplia.exe)
+curl.exe -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64-portable.zip
+Expand-Archive .\Amplia-1.3.2-x86_64-portable.zip -DestinationPath .\Amplia
+.\Amplia\amplia.exe
+```
+
+O release publica ainda o `SHA256SUMS` com os hashes de todos os arquivos — é o mesmo que o
+atualizador do app confere antes de instalar. A assinatura de código ficou para quando houver
+certificado, então o SmartScreen mostra "editor desconhecido" na primeira execução. Dentro do
+app, Ajuda ▸ "Verificar atualizações…" consulta a última release e instala o arquivo novo
+depois de fechar, mantendo os dados em `%APPDATA%\Amplia` (ou em `data\` no portátil).
 
 Quem prefere compilar tem o [Como compilar](#como-compilar); como os pacotes são gerados está
 em [`docs/EMPACOTAMENTO.md`](docs/EMPACOTAMENTO.md).
@@ -755,8 +779,9 @@ and this README are mine. The record of how the project was built is in
 
 ## Status
 
-**Version 1.3.2 (`v1.3.2`)** — the four Linux packages (AppImage, `.deb`, `.rpm` and a
-portable `.tar.gz`) and the sweep that completes the library.
+**Version 1.3.2 (`v1.3.2`)** — the Linux packages (AppImage, `.deb`, `.rpm`, portable `.tar.gz`
+and Flatpak), the **Windows** installer and portable zip, updates from inside the app
+(Help ▸ "Check for updates…") and the sweep that completes the library.
 
 **1.3.1** — evaluation within reach of the footer, a single criterion with an explanatory
 link, a spectrum gradient and a resizable queue; **1.3.0** — shared analyses (export,
@@ -783,12 +808,13 @@ count. Album art moved into **F4** (tags, artwork and identity), because reading
 tag work and autotag is writing tags — the same code, done once.
 
 **Installing outside Flatpak is no longer a promise.** Since 1.3.2 every release ships, along
-with the Flatpak bundle, an AppImage, a `.deb`, an `.rpm` and a portable `.tar.gz` with
-everything inside — Qt, FFmpeg and TagLib — so they open on any distribution with glibc 2.36
-or newer. The original target is still Fedora Atomic/Bazzite, where Flatpak is the normal
-path; what is left of **R2.1** (was F7) is the Flathub listing and **shipping** the Windows
-build — the port itself compiles, runs and packages since 13/12, with final build `537131e`
-(hashes in [`docs/WINDOWS.md`](docs/WINDOWS.md)).
+with the Flatpak bundle, an AppImage, a `.deb`, an `.rpm`, a portable `.tar.gz`, the **Windows**
+installer and the portable zip, with everything inside — Qt, FFmpeg and TagLib — so they open on
+any distribution with glibc 2.36 or newer (and on Windows 10/11). The original target is still
+Fedora Atomic/Bazzite, where Flatpak is the normal path; what is left of **R2.1** (was F7) is
+the Flathub listing, the AUR, importing Flatpak data and the single-release CI pipeline
+(R2.1h) — the Windows port shipped in 1.3.2 (hashes in
+[`docs/WINDOWS.md`](docs/WINDOWS.md)).
 
 | Phase | Delivery | Status |
 |---|---|---|
@@ -810,7 +836,7 @@ build — the port itself compiles, runs and packages since 13/12, with final bu
 | F5 | Shared analysis: BPM and key per work, export, preview, import and undo | **done** |
 | F13 (was F6) | Shared profiles: mood, blend and lexicon with a name and an author (conditional on adoption) | waiting for use |
 | F6c | Public documentation (this bilingual README, `NOTICE`) | **done** |
-| R2.1 (was F7) | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | **in progress** — the four Linux formats ship since 1.3.2 and Windows compiles since 13/12 (final build `537131e`); Flathub and shipping the `.exe` remain |
+| R2.1 (was F7) | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Windows, Flathub and AUR | **in progress** — the Linux formats and Windows ship since 1.3.2; AUR, Flathub, importing Flatpak data and the single-release CI pipeline (R2.1h) remain |
 | F12 (was F8) | Classic `.wsz` skins (the community may take it) | end of the line |
 | F11 (was F9) | `.so` plugins (DSP/visualization) | deferred |
 | F2D.1 | Window snapping (X11 only) | evaluated, not planned |
@@ -828,12 +854,12 @@ build — the port itself compiles, runs and packages since 13/12, with final bu
 | 1.2.0 | Quick library evaluation and usability batch (`v1.2.0`) | superseded by 1.3.0 |
 | 1.3.0 | Shared analyses: export, preview, import and undo | superseded by 1.3.1 |
 | 1.3.1 | Evaluation reachable from the footer, one criterion with an explanatory link, spectrum gradient and a resizable queue | superseded by 1.3.2 |
-| 1.3.2 | Linux packages: AppImage, `.deb`, `.rpm` and a portable `.tar.gz` with everything inside | **current** |
+| 1.3.2 | Linux packages (AppImage, `.deb`, `.rpm`, portable `.tar.gz`, Flatpak), Windows installer and portable zip, updates from inside the app | **current** |
 
 Every finished phase ships a version with **every packaging format** available at the time.
-Since 1.3.2 that is five: Flatpak (the supported one), AppImage, `.deb`, `.rpm` and the
-portable `.tar.gz`. Flathub and shipping the Windows build (final build `537131e`, ready to
-ship) are what is left of R2.1.
+Since 1.3.2 there are five on Linux: Flatpak (the supported one), AppImage, `.deb`, `.rpm` and
+the portable `.tar.gz`; on Windows, the installer `.exe` and the portable `.zip`. Flathub, the
+AUR, importing Flatpak data and the single-release CI pipeline are what is left of R2.1.
 
 What already works is described in [**What works today**](#what-works-today). Each decision
 is detailed in [`docs/DECISIONS.md`](docs/DECISIONS.md) and the plan in
@@ -841,11 +867,12 @@ is detailed in [`docs/DECISIONS.md`](docs/DECISIONS.md) and the plan in
 
 ## Installing the ready-made package
 
-Every release carries five files. The Flatpak (`Amplia-<version>-x86_64.flatpak`) is the
-supported format: it runs on the KDE runtime, which `flatpak` itself downloads from Flathub
-on the first install, and it is the normal path on Bazzite and Fedora Atomic. The other four
-are self-contained — they bring Qt, FFmpeg and TagLib inside — and serve any distribution
-with glibc 2.36 or newer, no Flatpak needed.
+Every release carries the Linux packages and the Windows ones. The Flatpak
+(`Amplia-<version>-x86_64.flatpak`) is the supported format: it runs on the KDE runtime, which
+`flatpak` itself downloads from Flathub on the first install, and it is the normal path on
+Bazzite and Fedora Atomic. The other four Linux files are self-contained — they bring Qt,
+FFmpeg and TagLib inside — and serve any distribution with glibc 2.36 or newer, no Flatpak
+needed. The two Windows files (installer and portable `.zip`) come right after.
 
 In the examples below, replace `1.3.2` with the version you want to download.
 
@@ -891,6 +918,27 @@ curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-
 tar xf Amplia-1.3.2-x86_64.tar.gz -C ~/Apps
 ~/Apps/Amplia/AppRun
 ```
+
+**Windows** (Windows 10/11 x64; per-user installer without UAC, or the portable `.zip`):
+
+```powershell
+# installer (Inno Setup, installs to %LOCALAPPDATA%\Programs\Amplia)
+curl.exe -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64-setup.exe
+.\Amplia-1.3.2-x86_64-setup.exe
+```
+
+```powershell
+# portable (unpack anywhere; creates data\ next to amplia.exe)
+curl.exe -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.2/Amplia-1.3.2-x86_64-portable.zip
+Expand-Archive .\Amplia-1.3.2-x86_64-portable.zip -DestinationPath .\Amplia
+.\Amplia\amplia.exe
+```
+
+The release also publishes `SHA256SUMS` with the hashes of every file — the same file the
+in-app updater verifies before installing. Code signing waits for a certificate, so
+SmartScreen shows "unknown publisher" on first run. Inside the app, Help ▸ "Check for
+updates…" queries the latest release and installs the new file after quitting, keeping the
+data in `%APPDATA%\Amplia` (or in `data\` for the portable build).
 
 If you prefer to compile, see [How to build](#how-to-build); how the packages are produced is
 in [`docs/EMPACOTAMENTO.md`](docs/EMPACOTAMENTO.md).

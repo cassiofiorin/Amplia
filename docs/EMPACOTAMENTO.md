@@ -54,11 +54,12 @@ para os quatro de uma vez, o mesmo AppDir é reaproveitado dentro da execução 
 
 ## O que ainda falta nesta série
 
-- **R2.1h**: a release passa a publicar os quatro formatos de uma vez (o workflow hoje
-  publica só o `.flatpak`).
-- **R2.1i**: migração dos dados do Flatpak (importar biblioteca, medições e ajustes).
-- **R2.1j**: um teste automatizado que abra o AppImage num `Xvfb` e confirme a janela —
-  hoje a conferência é manual e o falso positivo da instância única já custou tempo.
+- **R2.1h**: a tag `vX.Y.Z` gera e publica os cinco pacotes Linux e os dois do Windows de
+  uma vez, com o `SHA256SUMS`; hoje a publicação é manual (o `build.yml` só compila e
+  testa, o `windows.yml` sobe o instalador como artefato).
+- **R2.1g**: migração dos dados do Flatpak (importar biblioteca, medições e ajustes).
+- **Teste do AppImage**: um teste automatizado que abra o AppImage num `Xvfb` e confirme a
+  janela — hoje a conferência é manual e o falso positivo da instância única já custou tempo.
 
 ## Windows
 

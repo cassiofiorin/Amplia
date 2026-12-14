@@ -5,16 +5,21 @@ Este documento existe para o port do Amplia para Windows poder ser retomado em
 nada que só esteja na cabeça de quem escreveu o código. Ele conta o estado do port,
 as armadilhas que custaram tempo e o roteiro para recompilar.
 
-Estado em **14/12/2026**: o port **compila, roda e empacota no Windows**. O MSVC compila a
-árvore, os onze testes do `ctest` passam, o `.exe` toca a mesma biblioteca, o instalador
+Estado em **14/12/2026**: o port **compila, roda, empacota e está publicado**. O MSVC compila
+a árvore, os onze testes do `ctest` passam, o `.exe` toca a mesma biblioteca, o instalador
 (`Amplia-<versão>-x86_64-setup.exe`) instala e desinstala em silêncio e o portátil cria
 `data\` ao lado do executável. A build final é o commit `537131e` (setup e portátil com
-hashes na seção 8); o que resta está na seção 4: validação externa (release Windows
-publicada, CI em runner real, auto-update contra release real, VM limpa, DPI/multimonitor
-físico e SMTC em barra real) e duas pendências conhecidas do WASAPI (troca de dispositivo
-em tempo real e buffer mono pré-alocado). Cada erro que apareceu no caminho — com a causa —
-está na seção 8. A build Linux (Flatpak, `.deb`, `.rpm`, AppImage) continua sendo a de
-referência e compila a mesma árvore.
+hashes na seção 8); a release **v1.3.2** publicada em 14/12 traz o instalador, o portátil e o
+`SHA256SUMS` no GitHub, ao lado dos cinco pacotes Linux. O que resta está na seção 4:
+validação externa (CI em runner real, auto-update contra release real, VM limpa,
+DPI/multimonitor físico e SMTC em barra real) e duas pendências conhecidas do WASAPI (troca
+de dispositivo em tempo real e buffer mono pré-alocado). Cada erro que apareceu no caminho —
+com a causa — está na seção 8. A build Linux (Flatpak, `.deb`, `.rpm`, AppImage) continua
+sendo a de referência e compila a mesma árvore.
+
+O port do Windows são **38 commits** feitos na instância Windows, a partir de `8c74617`. O
+commit `8f2d42d` (documentação sincronizada, da instância Linux) ficou no meio da série e
+**não entra na numeração do port**.
 
 ## 1. O que foi feito no código
 
@@ -143,7 +148,7 @@ formato do build Linux.
 * **Letras de unidade / caminhos**: usar `std::filesystem` sempre (já é o padrão do
   código); nada de caminho com `/` montado à mão.
 
-### O que o Windows não vai ter na 1.4.0
+### O que o Windows não vai ter nesta versão (1.3.2)
 
 * **Scrobbling do Last.fm** — já é opcional no Linux (desligado por padrão) e não
   bloqueia o port; `src/scrobble` usa Qt Network, então provavelmente compila.
@@ -197,7 +202,8 @@ externa, pendência conhecida do WASAPI ou decisão futura.
     consulta a release, mostra aviso no rodapé e "Instalar atualização X.Y.Z" quando há
     pendência, confirma o encerramento e instala o setup ou extrai o zip por um ajudante.
     Testados "já está atualizado", aviso pendente e confirmação; falta baixar/instalar contra
-    um release real com `SHA256SUMS` publicado e validar os ajudantes Linux.
+    um release real (desde 14/12 a v1.3.2 publica o `SHA256SUMS` e os assets) e validar os
+    ajudantes Linux.
 16. [x] **Geometria persistente e encaixe magnético (Windows)** — a janela principal, a
     Biblioteca (ML) e a playlist externa salvam e restauram posição e tamanho em
     `window/rect`, `window/libraryRect` e `window/playlistRect` (RECT nativo da janela).
@@ -269,10 +275,11 @@ externa, pendência conhecida do WASAPI ou decisão futura.
     (`266bbe274d93a1e0917ce0d8d21c1c0ecc1c1a68307b91b83e302eafd03c1b3c`) e portátil
     33.096.059 bytes
     (`fce0657bebd6296eac0aa7dd3b900819b37ba632bedb970a943f5dc70541c327`).
-    **Ainda não validado**: download/instalação contra uma release real (a v1.3.2 publicada
-    não tem asset Windows; publicar continua fora deste escopo), CI Windows remota,
-    DPI real/multimonitor e o comportamento da taskbar em outros temas/configurações.
-    A assinatura foi descartada por decisão do autor (m06862); o release sai sem ela.
+    **Ainda não validado**: download/instalação contra uma release real (a v1.3.2 de 14/12 já
+    publica os assets Windows e o `SHA256SUMS`; falta exercitar o download de fato), CI
+    Windows remota, DPI real/multimonitor e o comportamento da taskbar em outros
+    temas/configurações. A assinatura foi descartada por decisão do autor (m06862); o release
+    sai sem ela.
 
 20. [x] **Instância única e servidor local no Windows** — commits `b5b9b8a` e `537131e`. A corrida entre
     duas aberturas foi fechada com mutex nomeado (`Local\io.github.cassiofiorin.Amplia.instance`)

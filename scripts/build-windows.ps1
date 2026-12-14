@@ -144,7 +144,7 @@ if (Test-Path $vcpkgBin) {
 Get-ChildItem $DistDir -Filter "*-test.exe" | Remove-Item -Force
 
 # Assinatura: quando houver certificado, é aqui (signtool). Sem ele, o SmartScreen
-# mostra "editor desconhecido" — aviso conhecido da 1.4.0 (ver docs/EMPACOTAMENTO.md).
+# mostra "editor desconhecido" — aviso conhecido desta versão (ver docs/EMPACOTAMENTO.md).
 if ($env:AMPLIA_SIGN_CERT) {
   Sign-File (Join-Path $DistDir "amplia.exe")
 }

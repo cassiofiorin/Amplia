@@ -3797,7 +3797,8 @@ e a ação se fizer necessária.
    revisável, validação antes do merge, URL estável e o PR como registro de consentimento.
 2. **Issue/attachment não serve como transporte**: o upload de anexo só existe pela interface
    web, sem API documentada para comentário, e não há índice para o app ler. As **Discussions**
-   ficam para conversa e vitrine — quando houver público (junto do anúncio da 1.4.0, não antes).
+   ficam para conversa e vitrine — quando houver público (no anúncio da próxima versão, não
+   antes).
 3. **O app lê `index.json` gerado pela CI** (id, `sha256`, estatísticas) e baixa só o arquivo
    escolhido: uma consulta, sem esbarrar no limite de 60/hora da API anônima.
 4. **Serviço previsto, não construído**: Worker + R2/D1 recebendo o mesmo arquivo, com validação
@@ -3916,3 +3917,22 @@ auto-update contra uma release real, a VM limpa, o DPI/multimonitor físico, a t
 dispositivo de áudio em tempo real (o backend atual não trata — reiniciar o player
 resolve) e o buffer mono de `scratch` (pré-alocar em `start()`; hoje o motor é sempre
 estéreo). A assinatura de código foi descartada por decisão do autor (m06862).
+
+### Adendo (14/12/2026) — a 1.3.2 publicada com o Windows
+
+O autor decidiu (m39692) que o port do Windows sai **como 1.3.2 mesmo**, sem subir número: até
+ali ninguém tinha baixado os pacotes Linux, então republicar não é perda. A tag `v1.3.2` foi
+movida para o HEAD (que já tinha o port e a documentação alinhada) e a release v1.3.2 foi
+atualizada no lugar: além dos cinco pacotes Linux recompilados da mesma árvore, trazem o
+instalador (`Amplia-1.3.2-x86_64-setup.exe`), o portátil (`Amplia-1.3.2-x86_64-portable.zip`)
+e o `SHA256SUMS` que o atualizador confere (D-170). A milestone #6 virou "1.3.2 — a varredura
+completa, os pacotes Linux e o Windows" e ganhou descrição; continua fechada.
+
+O port do Windows é contado em **38 commits** (instância Windows, a partir de `8c74617`); o
+commit `8f2d42d` (documentação sincronizada, da instância Linux) ficou no meio da série e não
+entra na numeração do port.
+
+Seguem abertos com a publicação: a validação visual do SMTC numa barra de mídia real, a CI
+Windows em runner real, o auto-update contra uma release real (agora o release tem os assets e
+o `SHA256SUMS`), a VM limpa, o DPI/multimonitor físico, a troca de dispositivo de áudio em
+tempo real e o buffer mono de `scratch`. A assinatura de código segue descartada (m06862).
