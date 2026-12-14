@@ -16,6 +16,7 @@
 #include "translator.h"
 #include "test_hooks.h"
 #include "paths.h"
+#include "window_chrome.h"
 
 namespace {
 
@@ -47,6 +48,7 @@ int main(int argc, char** argv) {
   }
 
   QApplication app(argc, argv);
+  wamp::ui::installFramelessWindowChrome();
   // Estilo só para checkbox/radio: o resto continua vindo do Qt.
   app.setStyle(new wamp::ui::CheckStyle(app.style()));
   qInfo("amplia: plataforma %s", qPrintable(QGuiApplication::platformName()));

@@ -4,6 +4,8 @@ add_executable(wamp
   main_window.cpp
   title_bar.cpp
   title_bar.h
+  window_chrome.cpp
+  window_chrome.h
   batch_analysis.cpp
   batch_analysis_dialog.cpp
   unmeasured_dialog.cpp

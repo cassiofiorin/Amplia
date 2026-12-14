@@ -4344,6 +4344,14 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
       *result = 0;
       return true;
     }
+    if (msg->message == WM_NCACTIVATE) {
+      *result = 1;
+      return true;
+    }
+    if (msg->message == WM_NCPAINT) {
+      *result = 0;
+      return true;
+    }
     if (msg->message == WM_NCHITTEST && !isMaximized() && !isFullScreen()) {
       RECT frame;
       if (GetWindowRect(reinterpret_cast<HWND>(winId()), &frame) != 0) {

@@ -45,6 +45,11 @@ class TitleBar final : public QWidget {
   /// Repinta com a paleta ativa (troca de tema) e acerta o glifo de maximizar.
   void applyTheme();
 
+  /// Janelas auxiliares (diálogos fixos) podem esconder controles que não fazem sentido.
+  void setMinimizeVisible(bool visible);
+  void setMaximizeVisible(bool visible);
+  void setCloseVisible(bool visible);
+
   QSize sizeHint() const override;
 
  protected:

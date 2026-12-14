@@ -118,6 +118,21 @@ void TitleBar::applyTheme() {
   update();
 }
 
+void TitleBar::setMinimizeVisible(bool visible) {
+  minimize_->setVisible(visible);
+  update();
+}
+
+void TitleBar::setMaximizeVisible(bool visible) {
+  maximize_->setVisible(visible);
+  update();
+}
+
+void TitleBar::setCloseVisible(bool visible) {
+  close_->setVisible(visible);
+  update();
+}
+
 void TitleBar::updateMaximizeGlyph() {
   QWidget* w = window();
   const bool maximized = w != nullptr && w->isMaximized();
@@ -151,8 +166,15 @@ void TitleBar::paintEvent(QPaintEvent* /*event*/) {
     x += icon.width() + 8;
   }
 
-  // O texto ocupa o espaço até o primeiro botão; a fonte do app fica em negrito discreto.
-  const int rightEdge = minimize_->geometry().left() - 8;
+  // O texto ocupa o espaço até o primeiro botão visível; a fonte do app fica em negrito
+  // discreto.
+  int rightEdge = width() - 8;
+  for (QAbstractButton* button : {minimize_, maximize_, close_}) {
+    if (button->isVisibleTo(this)) {
+      rightEdge = button->geometry().left() - 8;
+      break;
+    }
+  }
   QFont titleFont = font();
   titleFont.setBold(true);
   painter.setFont(titleFont);

@@ -413,7 +413,9 @@ QString styleSheet(const Theme& t) {
   s += "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; "
        "left: 10px; padding: 0 4px; color: " % hex(t.textMuted) % "; }\n";
   s += "QMenuBar { background: " % hex(t.listBg) % "; color: " % hex(t.windowText) % "; }\n";
+  s += "QMenuBar::item { padding: 4px 8px; background: transparent; }\n";
   s += "QMenuBar::item:selected { background: " % hex(t.controlBg) % "; }\n";
+  s += "QMenuBar::item:pressed { background: " % hex(t.controlPressed) % "; }\n";
   s += "QMenu { background: " % hex(t.controlBg) % "; color: " % hex(t.windowText) %
        "; border: 1px solid " % hex(t.border) % "; }\n";
   s += "QMenu::item:selected { background: " % hex(t.controlCheckedBg) % "; }\n";
