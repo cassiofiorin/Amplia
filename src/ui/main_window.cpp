@@ -48,6 +48,7 @@
 
 #include "about_dialog.h"
 #include "help_dialog.h"
+#include "updater.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -79,6 +80,7 @@
 #include <QMenu>
 #include <QInputDialog>
 #include <QMessageBox>
+#include <QPointer>
 #include <QProcess>
 #include <QMenuBar>
 #include <QMetaObject>
@@ -1076,10 +1078,27 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
                               : QStringLiteral(AMPLIA_VERSION "-" AMPLIA_RELEASE);
   versionLabel_->setText(QStringLiteral("%1 (%2)").arg(version, QStringLiteral(AMPLIA_GIT)));
   versionLabel_->setContentsMargins(8, 0, 6, 0);
+  updateNotice_ = new QLabel(this);
+  updateNotice_->setObjectName(QStringLiteral("updateNotice"));
+  updateNotice_->setTextFormat(Qt::RichText);
+  updateNotice_->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
+  updateNotice_->setContentsMargins(0, 0, 6, 0);
+  updateNotice_->hide();
+  connect(updateNotice_, &QLabel::linkActivated, this, [this] {
+    QString version;
+    QString path;
+    if (wamp::ui::pendingUpdate(&version, &path)) {
+      installPendingUpdate();
+    } else {
+      openUpdateDialog();
+    }
+  });
+  statusBar()->addPermanentWidget(updateNotice_);
   statusBar()->addPermanentWidget(versionLabel_);
 
   statusBar()->showMessage(tr("Arraste arquivos para a playlist ou use Arquivo ▸ Abrir"));
   refresh();
+  setupUpdater();
 }
 
 MainWindow::~MainWindow() {
@@ -2192,6 +2211,14 @@ void MainWindow::buildMenus() {
   connect(helpAction, &QAction::triggered, this, &MainWindow::openHelp);
   helpMenu->addAction(helpAction);
   helpMenu->addSeparator();
+  checkUpdatesAction_ = new QAction(tr("Verificar atualizações…"), this);
+  connect(checkUpdatesAction_, &QAction::triggered, this, &MainWindow::openUpdateDialog);
+  helpMenu->addAction(checkUpdatesAction_);
+  installUpdateAction_ = new QAction(this);
+  installUpdateAction_->setVisible(false);
+  connect(installUpdateAction_, &QAction::triggered, this, &MainWindow::installPendingUpdate);
+  helpMenu->addAction(installUpdateAction_);
+  helpMenu->addSeparator();
   auto* feedbackAction = new QAction(tr("Enviar opinião"), this);
   connect(feedbackAction, &QAction::triggered, this, &MainWindow::openFeedback);
   helpMenu->addAction(feedbackAction);
@@ -2600,6 +2627,86 @@ void MainWindow::openAbout() {
 
 void MainWindow::openFeedback() {
   QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/cassiofiorin/Amplia/issues")));
+}
+
+void MainWindow::setupUpdater() {
+  if (updateChecker_ != nullptr) return;
+  updateChecker_ = new wamp::ui::UpdateChecker(this);
+  showUpdateNotice();
+  QTimer::singleShot(5000, this, [this] {
+    if (updateChecker_ == nullptr) return;
+    QPointer<MainWindow> self(this);
+    updateChecker_->checkLatest(
+        [self](const wamp::ui::ReleaseInfo& release, const QString& error) {
+          if (!self || !error.isEmpty()) return;
+          if (!wamp::ui::isNewerVersion(release.version, QStringLiteral(AMPLIA_VERSION))) {
+            return;
+          }
+          self->availableUpdateVersion_ = release.version;
+          self->showUpdateNotice();
+        });
+  });
+}
+
+void MainWindow::showUpdateNotice() {
+  if (updateNotice_ == nullptr) return;
+  QString version;
+  QString path;
+  if (wamp::ui::pendingUpdate(&version, &path)) {
+    if (installUpdateAction_ != nullptr) {
+      installUpdateAction_->setText(tr("Instalar a atualização baixada (%1)").arg(version));
+      installUpdateAction_->setVisible(true);
+    }
+    const QString label = tr("Instalar atualização %1").arg(version);
+        updateNotice_->setText(
+            QStringLiteral("<a href=\"install\">%1</a>").arg(label.toHtmlEscaped()));
+        updateNotice_->show();
+        return;
+      }
+  if (installUpdateAction_ != nullptr) installUpdateAction_->setVisible(false);
+  if (availableUpdateVersion_.isEmpty()) {
+    updateNotice_->hide();
+    return;
+  }
+  const QString label = tr("Atualização %1 disponível").arg(availableUpdateVersion_);
+      updateNotice_->setText(
+          QStringLiteral("<a href=\"check\">%1</a>").arg(label.toHtmlEscaped()));
+      updateNotice_->show();
+    }
+
+void MainWindow::openUpdateDialog() {
+  wamp::ui::UpdateDialog dialog(this);
+  dialog.exec();
+  if (!dialog.availableVersion().isEmpty()) {
+    availableUpdateVersion_ = dialog.availableVersion();
+  }
+  if (dialog.installRequested()) {
+    installingUpdate_ = true;
+    quitting_ = true;
+    close();
+    return;
+  }
+  showUpdateNotice();
+}
+
+void MainWindow::installPendingUpdate() {
+  QString version;
+  QString path;
+  if (!wamp::ui::pendingUpdate(&version, &path)) {
+    showUpdateNotice();
+    return;
+  }
+  QString error;
+  if (!wamp::ui::confirmUpdateInstall(this, version, path, &error)) {
+    if (!error.isEmpty()) {
+      QMessageBox::warning(this, tr("Instalar atualização"),
+                           tr("Não foi possível instalar a atualização: %1").arg(error));
+    }
+    return;
+  }
+  installingUpdate_ = true;
+  quitting_ = true;
+  close();
 }
 
 void MainWindow::openFileInfo() {
@@ -4427,7 +4534,8 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   // Fechar escondendo para a bandeja não interrompe nada — a indexação segue lá.
   const bool hidingToTray =
       closeToTray_ && !quitting_ && tray_ != nullptr && tray_->isVisible();
-  if (!hidingToTray && scanner_ != nullptr && scanner_->pending() > 0) {
+  if (!hidingToTray && !installingUpdate_ && scanner_ != nullptr &&
+      scanner_->pending() > 0) {
     qInfo("amplia: close com %zu faixa(s) na fila — perguntando", scanner_->pending());
 
     // Diálogo próprio em vez de QMessageBox: ele fixa o layout no tamanho do texto e

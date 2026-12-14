@@ -43,5 +43,17 @@ case "$MODE" in
   *)        echo "ERRO: modo desconhecido: $MODE (use appimage|tarball|deb|rpm|all)" >&2; exit 1 ;;
 esac
 
+# Checksums dos pacotes Linux: o auto-update confere tamanho + SHA-256 contra
+# o SHA256SUMS publicado no release (D-170).
+(
+  cd "$DIST"
+  shopt -s nullglob
+  packages=(Amplia-*.AppImage Amplia-*.deb Amplia-*.rpm Amplia-*.tar.gz Amplia-*.zip Amplia-*setup.exe)
+  if [ "${#packages[@]}" -gt 0 ]; then
+    sha256sum "${packages[@]}" > SHA256SUMS
+    echo "== checksums: $DIST/SHA256SUMS (${#packages[@]} arquivo(s))"
+  fi
+)
+
 echo "== pacotes em $DIST"
 ls -la "$DIST"

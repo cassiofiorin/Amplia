@@ -68,6 +68,7 @@ class TitleBar final : public QWidget {
   WindowButton* minimize_ = nullptr;
   WindowButton* maximize_ = nullptr;
   WindowButton* close_ = nullptr;
+  bool maximizeAllowed_ = true;
 
   // Arrasto manual: só entra quando o gerenciador de janelas não aceita startSystemMove.
   bool dragging_ = false;

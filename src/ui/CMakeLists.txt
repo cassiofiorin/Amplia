@@ -58,6 +58,8 @@ add_executable(wamp
   help_dialog.h
   about_dialog.cpp
   about_dialog.h
+  updater.cpp
+  updater.h
 )
 
 # Versão exibida na barra de status: número do projeto + commit. Header gerado evita
@@ -95,7 +97,7 @@ if(AMPLIA_TEST_HOOKS)
   target_compile_definitions(wamp-test-hooks INTERFACE AMPLIA_TEST_HOOKS)
 endif()
 
-target_link_libraries(wamp PRIVATE wamp-test-hooks wamp-core wamp-platform wamp-library wamp-tags wamp-scrobble Qt6::Widgets)
+target_link_libraries(wamp PRIVATE wamp-test-hooks wamp-core wamp-platform wamp-library wamp-tags wamp-scrobble Qt6::Widgets Qt6::Network)
 amplia_warnings(wamp)
 target_include_directories(wamp PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 

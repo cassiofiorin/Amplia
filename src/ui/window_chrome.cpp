@@ -44,11 +44,17 @@ bool wantsChrome(QWidget* w) {
   return w->layout() != nullptr;
 }
 
-void ensureResizeFrame(QWidget* w) {
+void ensureResizeFrame(QWidget* w, bool allowMaximize) {
   const HWND hwnd = reinterpret_cast<HWND>(w->winId());
   if (hwnd == nullptr) return;
   const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
-  const LONG_PTR wanted = style | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+  LONG_PTR wanted = style | WS_THICKFRAME;
+  wanted &= ~WS_MINIMIZEBOX;
+  if (allowMaximize) {
+    wanted |= WS_MAXIMIZEBOX;
+  } else {
+    wanted &= ~WS_MAXIMIZEBOX;
+  }
   if (wanted != style) {
     SetWindowLongPtrW(hwnd, GWL_STYLE, wanted);
     SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
@@ -141,10 +147,11 @@ class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
                                  margins.bottom());
     }
 
-    // Dialogos ficam com o conjunto padrao de dialogo (so fechar). Biblioteca e Playlist
-    // externa sao QWidget/Qt::Tool e ganham minimizar e maximizar, como a janela principal.
-    if (qobject_cast<QDialog*>(w) != nullptr) {
-      bar->setMinimizeVisible(false);
+    // A barra propria so tem maximizar e fechar: minimizar fica de fora em todas as janelas
+    // auxiliares. Dialogos escondem tambem o maximizar (ficam so com fechar).
+    bar->setMinimizeVisible(false);
+    const bool dialog = qobject_cast<QDialog*>(w) != nullptr;
+    if (dialog) {
       bar->setMaximizeVisible(false);
     }
 
@@ -155,7 +162,7 @@ class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
     w->resize(w->width(), w->height() + kChromeHeight);
     bar->show();
     bar->raise();
-    ensureResizeFrame(w);
+    ensureResizeFrame(w, !dialog);
   }
 };
 

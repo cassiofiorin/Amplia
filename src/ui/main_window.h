@@ -36,6 +36,7 @@ class QPushButton;
 namespace wamp::ui {
 class LibraryWindow;
 class RoundButton;
+class UpdateChecker;
 }
 class QMenu;
 class QSlider;
@@ -150,6 +151,13 @@ class MainWindow final : public QMainWindow {
   void openAbout();
   /// "Enviar opinião": abre as issues do projeto no navegador do sistema.
   void openFeedback();
+  /// "Verificar atualizações…": consulta a última release e oferece o download.
+  void openUpdateDialog();
+  /// Consulta silenciosa de abertura e aviso discreto no rodapé.
+  void setupUpdater();
+  void showUpdateNotice();
+  /// "Instalar a atualização baixada (X.Y.Z)" do menu Ajuda.
+  void installPendingUpdate();
   void onFileSaved(const QString& path);
   void reverseList();
   void shuffleList();
@@ -424,6 +432,12 @@ class MainWindow final : public QMainWindow {
   std::size_t metadataTotal_ = 0;
   class QLabel* queueLabel_ = nullptr;
   class QLabel* versionLabel_ = nullptr;
+  class QLabel* updateNotice_ = nullptr;
+  QAction* checkUpdatesAction_ = nullptr;
+  QAction* installUpdateAction_ = nullptr;
+  wamp::ui::UpdateChecker* updateChecker_ = nullptr;
+  QString availableUpdateVersion_;
+  bool installingUpdate_ = false;
 
   wamp::ui::DisplayPanel* display_ = nullptr;
   /// Chrome próprio: no Windows a janela é frameless e esta barra ocupa o lugar do título.

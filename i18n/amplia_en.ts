@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<!DOCTYPE TS []>
 <TS version="2.1" language="en_US">
 <context>
     <name>MainWindow</name>
@@ -240,8 +240,8 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
         <translation>Limit of %1 custom themes reached. Delete one first.</translation>
     </message>
     <message>
-        <source>Tema &quot;%1&quot; salvo</source>
-        <translation>Theme &quot;%1&quot; saved</translation>
+        <source>Tema "%1" salvo</source>
+        <translation>Theme "%1" saved</translation>
     </message>
     <message>
         <source>Importar temas</source>
@@ -272,8 +272,8 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
         <translation>Delete theme</translation>
     </message>
     <message>
-        <source>Excluir o tema &quot;%1&quot;? O arquivo CSV será apagado.</source>
-        <translation>Delete the theme &quot;%1&quot;? The CSV file will be removed.</translation>
+        <source>Excluir o tema "%1"? O arquivo CSV será apagado.</source>
+        <translation>Delete the theme "%1"? The CSV file will be removed.</translation>
     </message>
     <message>
         <source>Modelo de CSV</source>
@@ -321,7 +321,7 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
     </message>
     <message>
         <source>Vou parar no fim desta faixa</source>
-        <translation>I&apos;ll stop at the end of this track</translation>
+        <translation>I'll stop at the end of this track</translation>
     </message>
     <message>
         <source>Sigo para a próxima</source>
@@ -1245,6 +1245,30 @@ The files stay on disk.</numerusform>
         <source>Sobre o Amplia…</source>
         <translation>About Amplia…</translation>
     </message>
+    <message>
+        <source>Verificar atualizações…</source>
+        <translation>Check for updates…</translation>
+    </message>
+    <message>
+        <source>Instalar a atualização baixada (%1)</source>
+        <translation>Install downloaded update (%1)</translation>
+    </message>
+    <message>
+        <source>Instalar atualização %1</source>
+        <translation>Install update %1</translation>
+    </message>
+    <message>
+        <source>Atualização %1 disponível</source>
+        <translation>Update %1 available</translation>
+    </message>
+    <message>
+        <source>Instalar atualização</source>
+        <translation>Install update</translation>
+    </message>
+    <message>
+        <source>Não foi possível instalar a atualização: %1</source>
+        <translation>Could not install the update: %1</translation>
+    </message>
 </context>
 <context>
     <name>PreferencesDialog</name>
@@ -1309,8 +1333,8 @@ The files stay on disk.</numerusform>
         <translation>Playback</translation>
     </message>
     <message>
-        <source>Anunciar &quot;ouvindo agora&quot; quando a faixa começa</source>
-        <translation>Announce &quot;now playing&quot; when a track starts</translation>
+        <source>Anunciar "ouvindo agora" quando a faixa começa</source>
+        <translation>Announce "now playing" when a track starts</translation>
     </message>
     <message>
         <source>Enviar scrobbles para o Last.fm</source>
@@ -1398,7 +1422,7 @@ The files stay on disk.</numerusform>
     </message>
     <message>
         <source>A medição lê a faixa que está tocando, em janelas de 12 s, e guarda o melhor resultado. Faixa que começa com fala, vinheta ou silêncio precisa de mais tentativas: o BPM e o tom só valem para quem parece música. Nada é gravado nas tags — o resultado fica no banco do Amplia.</source>
-        <translation>The measurement reads the playing track in 12 s windows and keeps the best result. A track that opens with speech, a jingle or silence needs more attempts: BPM and key only hold for what sounds like music. Nothing is written to the tags — the result stays in Amplia&apos;s database.</translation>
+        <translation>The measurement reads the playing track in 12 s windows and keeps the best result. A track that opens with speech, a jingle or silence needs more attempts: BPM and key only hold for what sounds like music. Nothing is written to the tags — the result stays in Amplia's database.</translation>
     </message>
     <message>
         <source>Análise</source>
@@ -1437,7 +1461,7 @@ The files stay on disk.</numerusform>
         <translation>Last.fm cannot withdraw the announcement: it stays on the profile until another scrobble arrives.</translation>
     </message>
     <message>
-        <source>Ligue o Last.fm ou o ListenBrainz para anunciar &quot;ouvindo agora&quot;.</source>
+        <source>Ligue o Last.fm ou o ListenBrainz para anunciar "ouvindo agora".</source>
         <translation>Turn on Last.fm or ListenBrainz to announce &amp;quot;now playing&amp;quot;.</translation>
     </message>
     <message>
@@ -1449,8 +1473,8 @@ The files stay on disk.</numerusform>
         <translation>I authorized — finish</translation>
     </message>
     <message>
-        <source>Autorize no navegador que abriu e clique de novo em &quot;Já autorizei&quot;.</source>
-        <translation>Authorize in the browser that opened, then click &quot;I authorized&quot; again.</translation>
+        <source>Autorize no navegador que abriu e clique de novo em "Já autorizei".</source>
+        <translation>Authorize in the browser that opened, then click "I authorized" again.</translation>
     </message>
     <message>
         <source>Autorização não concluída: %1</source>
@@ -1734,6 +1758,173 @@ The files stay on disk.</numerusform>
     </message>
 </context>
 <context>
+    <name>UpdateDialog</name>
+    <message>
+        <source>O GitHub não informou uma release publicada.</source>
+        <translation>GitHub did not report a published release.</translation>
+    </message>
+    <message>
+        <source>Falha de rede: %1</source>
+        <translation>Network error: %1</translation>
+    </message>
+    <message>
+        <source>Resposta inesperada do GitHub.</source>
+        <translation>Unexpected response from GitHub.</translation>
+    </message>
+    <message>
+        <source>Atualizações do Amplia</source>
+        <translation>Amplia updates</translation>
+    </message>
+    <message>
+        <source>Tentar novamente</source>
+        <translation>Try again</translation>
+    </message>
+    <message>
+        <source>Fechar</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Procurando atualizações…</source>
+        <translation>Checking for updates…</translation>
+    </message>
+    <message>
+        <source>Não foi possível verificar atualizações</source>
+        <translation>Could not check for updates</translation>
+    </message>
+    <message>
+        <source>O Amplia está atualizado.</source>
+        <translation>Amplia is up to date.</translation>
+    </message>
+    <message>
+        <source>Versão %1 — nenhuma atualização disponível.</source>
+        <translation>Version %1 — no update available.</translation>
+    </message>
+    <message>
+        <source>Nova versão %1 disponível</source>
+        <translation>New version %1 available</translation>
+    </message>
+    <message>
+        <source>O Amplia está instalado via Flatpak. Para atualizar, execute: flatpak update io.github.cassiofiorin.Amplia</source>
+        <translation>Amplia is installed via Flatpak. To update, run: flatpak update io.github.cassiofiorin.Amplia</translation>
+    </message>
+    <message>
+        <source>Atualização %1 baixada</source>
+        <translation>Update %1 downloaded</translation>
+    </message>
+    <message>
+        <source>A atualização está pronta para instalar.</source>
+        <translation>The update is ready to install.</translation>
+    </message>
+    <message>
+        <source>Instalar agora</source>
+        <translation>Install now</translation>
+    </message>
+    <message>
+        <source>Depois</source>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <source>Não foi possível baixar a atualização</source>
+        <translation>Could not download the update</translation>
+    </message>
+    <message>
+        <source>Esta plataforma não tem pacote de atualização.</source>
+        <translation>This platform has no update package.</translation>
+    </message>
+    <message>
+        <source>O release %1 não traz o arquivo %2 para esta plataforma.</source>
+        <translation>Release %1 does not include file %2 for this platform.</translation>
+    </message>
+    <message>
+        <source>Baixe a atualização para instalá-la.</source>
+        <translation>Download the update to install it.</translation>
+    </message>
+    <message>
+        <source>Baixar atualização</source>
+        <translation>Download update</translation>
+    </message>
+    <message>
+        <source>O release não traz SHA256SUMS; a atualização foi recusada.</source>
+        <translation>The release does not include SHA256SUMS; the update was refused.</translation>
+    </message>
+    <message>
+        <source>Baixando a atualização…</source>
+        <translation>Downloading the update…</translation>
+    </message>
+    <message>
+        <source>Falha ao baixar SHA256SUMS: %1</source>
+        <translation>Failed to download SHA256SUMS: %1</translation>
+    </message>
+    <message>
+        <source>O SHA256SUMS não contém %1.</source>
+        <translation>SHA256SUMS does not contain %1.</translation>
+    </message>
+    <message>
+        <source>Não foi possível criar a pasta de atualizações.</source>
+        <translation>Could not create the updates folder.</translation>
+    </message>
+    <message>
+        <source>Falha ao gravar a atualização: %1</source>
+        <translation>Failed to write the update: %1</translation>
+    </message>
+    <message>
+        <source>Falha ao baixar a atualização: %1</source>
+        <translation>Failed to download the update: %1</translation>
+    </message>
+    <message>
+        <source>O arquivo baixado tem tamanho diferente do esperado.</source>
+        <translation>The downloaded file size does not match the expected size.</translation>
+    </message>
+    <message>
+        <source>Falha ao ler a atualização baixada.</source>
+        <translation>Failed to read the downloaded update.</translation>
+    </message>
+    <message>
+        <source>O SHA-256 do arquivo baixado não confere.</source>
+        <translation>The downloaded file's SHA-256 does not match.</translation>
+    </message>
+    <message>
+        <source>A atualização foi baixada e verificada.</source>
+        <translation>The update was downloaded and verified.</translation>
+    </message>
+    <message>
+        <source>Não foi possível instalar a atualização</source>
+        <translation>Could not install the update</translation>
+    </message>
+    <message>
+        <source>O arquivo da atualização não existe mais.</source>
+        <translation>The update file no longer exists.</translation>
+    </message>
+    <message>
+        <source>Instalar atualização</source>
+        <translation>Install update</translation>
+    </message>
+    <message>
+        <source>O Amplia será encerrado para instalar a atualização e reabrirá em seguida. Deseja continuar?</source>
+        <translation>Amplia will close to install the update and will reopen right after. Do you want to continue?</translation>
+    </message>
+    <message>
+        <source>Não, vou atualizar depois</source>
+        <translation>No, I'll update later</translation>
+    </message>
+    <message>
+        <source>Sim, quero atualizar</source>
+        <translation>Yes, update now</translation>
+    </message>
+    <message>
+        <source>Não foi possível preparar o atualizador.</source>
+        <translation>Could not prepare the updater.</translation>
+    </message>
+    <message>
+        <source>Não foi possível iniciar o atualizador.</source>
+        <translation>Could not start the updater.</translation>
+    </message>
+    <message>
+        <source>O caminho do AppImage não está disponível.</source>
+        <translation>The AppImage path is not available.</translation>
+    </message>
+</context>
+<context>
     <name>wamp::Scrobbler</name>
     <message>
         <source>Falta a API key do Last.fm.</source>
@@ -1755,8 +1946,8 @@ The files stay on disk.</numerusform>
 <context>
     <name>wamp::ui</name>
     <message>
-        <source>Este arquivo não é do formato que o Amplia conhece (esperado: &quot;%1&quot;).</source>
-        <translation>This file is not in the format Amplia knows (expected: &quot;%1&quot;).</translation>
+        <source>Este arquivo não é do formato que o Amplia conhece (esperado: "%1").</source>
+        <translation>This file is not in the format Amplia knows (expected: "%1").</translation>
     </message>
     <message>
         <source>Não foi possível abrir o arquivo.</source>
@@ -1802,8 +1993,8 @@ The files stay on disk.</numerusform>
         <translation>Languages: %1</translation>
     </message>
     <message>
-        <source>Lançamentos: &lt;a href=&quot;https://github.com/cassiofiorin/Amplia/releases&quot;&gt;github.com/cassiofiorin/Amplia/releases&lt;/a&gt;</source>
-        <translation>Releases: &lt;a href=&quot;https://github.com/cassiofiorin/Amplia/releases&quot;&gt;github.com/cassiofiorin/Amplia/releases&lt;/a&gt;</translation>
+        <source>Lançamentos: &lt;a href="https://github.com/cassiofiorin/Amplia/releases"&gt;github.com/cassiofiorin/Amplia/releases&lt;/a&gt;</source>
+        <translation>Releases: &lt;a href="https://github.com/cassiofiorin/Amplia/releases"&gt;github.com/cassiofiorin/Amplia/releases&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Fechar</source>
@@ -1918,7 +2109,7 @@ The files stay on disk.</numerusform>
     </message>
     <message>
         <source>A avaliação lê 20 segundos de cada faixa direto do arquivo, sem tocar nenhum som, sem scrobbling e sem mexer na playlist. O resultado fica no banco do Amplia e é o que alimenta o BPM e o tom da Rádio local e do Humor.</source>
-        <translation>The evaluation reads 20 seconds of each track straight from the file, without playing any sound, without scrobbling and without touching the playlist. The result stays in Amplia&apos;s database and is what feeds the BPM and key of Local radio and Mood.</translation>
+        <translation>The evaluation reads 20 seconds of each track straight from the file, without playing any sound, without scrobbling and without touching the playlist. The result stays in Amplia's database and is what feeds the BPM and key of Local radio and Mood.</translation>
     </message>
     <message>
         <source>%1 s</source>
@@ -3435,8 +3626,8 @@ To measure the whole library silently: Options ▸ Measure BPM and key of the li
         <translation>Unmeasured tracks — Amplia</translation>
     </message>
     <message>
-        <source>O motivo é registrado quando a medição falha. &quot;Re-medir estas&quot; devolve todas à fila; a próxima avaliação tenta de novo.</source>
-        <translation>The reason is recorded when a measurement fails. &quot;Measure these again&quot; puts all of them back in the queue; the next evaluation tries again.</translation>
+        <source>O motivo é registrado quando a medição falha. "Re-medir estas" devolve todas à fila; a próxima avaliação tenta de novo.</source>
+        <translation>The reason is recorded when a measurement fails. "Measure these again" puts all of them back in the queue; the next evaluation tries again.</translation>
     </message>
     <message>
         <source>Motivo / faixa</source>

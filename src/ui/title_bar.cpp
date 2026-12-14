@@ -124,6 +124,7 @@ void TitleBar::setMinimizeVisible(bool visible) {
 }
 
 void TitleBar::setMaximizeVisible(bool visible) {
+  maximizeAllowed_ = visible;
   maximize_->setVisible(visible);
   update();
 }
@@ -141,7 +142,7 @@ void TitleBar::updateMaximizeGlyph() {
 
 void TitleBar::toggleMaximize() {
   QWidget* w = window();
-  if (w == nullptr) return;
+  if (w == nullptr || !maximizeAllowed_) return;
   if (w->isMaximized()) {
     w->showNormal();
   } else {
