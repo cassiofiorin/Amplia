@@ -14,6 +14,7 @@
 #include "display_panel.h"
 #include "icons.h"
 #include "title_bar.h"
+#include "window_chrome.h"
 
 #include "paths.h"
 
@@ -382,6 +383,25 @@ void applyFramelessResizeFrame(HWND hwnd) {
   SetWindowLongPtrW(hwnd, GWL_STYLE, wanted);
   SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
+/// Retângulo externo real da janela, em coordenadas nativas. No Windows o Qt mistura
+/// geometria do quadro com geometria do cliente em saveGeometry/restoreGeometry; para a
+/// janela frameless isso deslocava a janela 31 px para baixo a cada abertura.
+/// Usar o retângulo do próprio Win32 evita essa conversão.
+QRect nativeWindowRect(HWND hwnd) {
+  if (hwnd == nullptr) return {};
+  RECT rect{};
+  if (GetWindowRect(hwnd, &rect) == 0) return {};
+  return QRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+}
+
+void applyNativeWindowRect(QWidget* widget, const QRect& rect) {
+  if (widget == nullptr || !rect.isValid()) return;
+  const HWND hwnd = reinterpret_cast<HWND>(widget->winId());
+  if (hwnd == nullptr) return;
+  SetWindowPos(hwnd, nullptr, rect.x(), rect.y(), rect.width(), rect.height(),
+               SWP_NOZORDER | SWP_NOACTIVATE);
 }
 #endif
 
@@ -4117,7 +4137,8 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
   // Fechar a janela da playlist (X) só esconde; o botão PL acompanha.
   const bool playlistMoved = playlistWindow_ != nullptr && watched == playlistWindow_;
   const bool libraryMoved = library_ != nullptr && watched == library_.get();
-  if ((playlistMoved || libraryMoved) && event->type() == QEvent::Move) {
+  if ((playlistMoved || libraryMoved) &&
+      (event->type() == QEvent::Move || event->type() == QEvent::Resize)) {
     scheduleSettingsSave();
   }
   if (playlistWindow_ != nullptr && watched == playlistWindow_ &&
@@ -4380,8 +4401,9 @@ void MainWindow::persistXwaylandChoice(bool value) {
     // Desligar a opção é também "esquecer o que estava guardado": deixar a geometria antiga
     // no arquivo fazia a janela voltar ao mesmo lugar assim que o XWayland fosse reativado,
     // e no modo externo dava a impressão de que a opção não tinha efeito.
-    for (const char* key : {"window/geometry", "window/playlistGeometry",
-                            "window/libraryGeometry", "window/posX", "window/posY"}) {
+    for (const char* key : {"window/geometry", "window/rect", "window/playlistGeometry",
+                            "window/playlistRect", "window/libraryGeometry", "window/libraryRect",
+                            "window/posX", "window/posY"}) {
       settings.remove(QLatin1String(key));
     }
     // O restart logo abaixo dispara um saveSettings(): sem esta marca ele regravaria a
@@ -4730,7 +4752,57 @@ void MainWindow::loadSettings() {
       settings.value(QStringLiteral("scrobble/nowPlaying"), false).toBool();
   if (scrobbler_) scrobbler_->setConfig(scrobble);
 
+  playlistMode_ = settings.value(QStringLiteral("playlist/mode"), QStringLiteral("integrada"))
+                      .toString();
+  // A chave é window/panelHeight (é o que saveSettings grava); integratedHeight é o nome
+  // antigo e fica como leitura de migração.
+  // Altura da lista quando o usuário estica a janela com ela aberta: lembrada entre
+  // sessões, com piso no tamanho padrão (menos que isso não mostra a lista).
+  integratedHeight_ =
+      std::clamp(settings.value(QStringLiteral("window/panelHeight"), kPlaylistHeight).toInt(),
+                 kPlaylistHeight, 900);
+  const bool playlistVisibleSaved =
+      settings.value(QStringLiteral("playlist/visible"), false).toBool();
+
   // Posições só fazem sentido onde a plataforma permite (ver windowPositionSupported).
+#if defined(Q_OS_WIN)
+  {
+    const QRect savedRect = settings.value(QStringLiteral("window/rect")).toRect();
+    const int savedX = settings.value(QStringLiteral("window/posX"), INT_MIN).toInt();
+    const int savedY = settings.value(QStringLiteral("window/posY"), INT_MIN).toInt();
+    int targetHeight = compactHeight_;
+    if (playlistVisibleSaved && playlistMode_ == QLatin1String("integrada")) {
+      targetHeight = compactHeight_ + integratedHeight_;
+    }
+    geomLog(QStringLiteral("load: plataforma=%1 rect=%2,%3 %4x%5")
+                .arg(QGuiApplication::platformName())
+                .arg(savedRect.x())
+                .arg(savedRect.y())
+                .arg(savedRect.width())
+                .arg(savedRect.height()));
+    QRect targetRect = savedRect;
+    if (!targetRect.isValid() && savedX != INT_MIN && savedY != INT_MIN) {
+      targetRect = QRect(savedX, savedY, width, targetHeight);
+    }
+    if (windowPositionSupported() && targetRect.isValid()) {
+      targetRect.setHeight(targetHeight);
+      if (targetRect.width() < minimumWidth()) targetRect.setWidth(minimumWidth());
+      if (targetRect.height() < minimumHeight()) targetRect.setHeight(minimumHeight());
+      // O Qt precisa conhecer o tamanho escolhido antes de mostrar a janela; caso contrário
+      // `show()` reaplica o tamanho de construção e o SetWindowPos nativo só posiciona.
+      resize(targetRect.size());
+      applyNativeWindowRect(this, targetRect);
+      width = targetRect.width();
+      geomLog(QStringLiteral("load: retangulo nativo aplicado em %1,%2 %3x%4")
+                  .arg(targetRect.x())
+                  .arg(targetRect.y())
+                  .arg(targetRect.width())
+                  .arg(targetRect.height()));
+    } else {
+      resize(width, compactHeight_);
+    }
+  }
+#else
   const QByteArray savedGeometry = settings.value(QStringLiteral("window/geometry")).toByteArray();
   const bool hasSavedGeometry = windowPositionSupported() && !savedGeometry.isEmpty();
   geomLog(QStringLiteral("load: plataforma=%1 salva=%2 bytes")
@@ -4761,7 +4833,7 @@ void MainWindow::loadSettings() {
     width = this->width();
     // Fechada, a altura é o compacto — a geometria restaurada pode trazer o tamanho de uma
     // sessão com a lista aberta.
-    if (!settings.value(QStringLiteral("playlist/visible"), false).toBool()) {
+    if (!playlistVisibleSaved) {
       resize(width, compactHeight_);
     }
     // Geometria antiga pode ser mais estreita que o mínimo atual: crescer no showEvent faria
@@ -4773,30 +4845,44 @@ void MainWindow::loadSettings() {
                   .arg(this->width()).arg(this->height()).arg(x()).arg(y()));
     }
   }
-
-  playlistMode_ = settings.value(QStringLiteral("playlist/mode"), QStringLiteral("integrada"))
-                      .toString();
-  // A chave é window/panelHeight (é o que saveSettings grava); integratedHeight é o nome
-  // antigo e fica como leitura de migração.
-  // Altura da lista quando o usuário estica a janela com ela aberta: lembrada entre
-  // sessões, com piso no tamanho padrão (menos que isso não mostra a lista).
-  integratedHeight_ =
-      std::clamp(settings.value(QStringLiteral("window/panelHeight"), kPlaylistHeight).toInt(),
-                 kPlaylistHeight, 900);
+#endif
   applyPlaylistMode();
 
   const int playlistW = settings.value(QStringLiteral("window/playlistWidth"), 440).toInt();
   const int playlistH = settings.value(QStringLiteral("window/playlistHeight"), 400).toInt();
   if (playlistWindow_ != nullptr) {
-    const QByteArray savedPlaylistGeometry =
-        settings.value(QStringLiteral("window/playlistGeometry")).toByteArray();
-    if (windowPositionSupported() && !savedPlaylistGeometry.isEmpty()) {
-      playlistWindow_->restoreGeometry(savedPlaylistGeometry);
+    if (windowPositionSupported()) {
+#if defined(Q_OS_WIN)
+      const QRect savedPlaylistRect =
+          settings.value(QStringLiteral("window/playlistRect")).toRect();
+      const QByteArray savedPlaylistGeometry =
+          settings.value(QStringLiteral("window/playlistGeometry")).toByteArray();
+      if (savedPlaylistRect.isValid()) {
+        wamp::ui::prepareAuxiliaryChrome(playlistWindow_);
+        playlistWindow_->resize(savedPlaylistRect.size());
+        applyNativeWindowRect(playlistWindow_, savedPlaylistRect);
+      } else if (!savedPlaylistGeometry.isEmpty()) {
+        // Migração: o blob antigo já foi salvo com o chrome dos 30 px; preparar o chrome
+        // antes do restore evita somar a barra de novo a cada abertura.
+        wamp::ui::prepareAuxiliaryChrome(playlistWindow_);
+        playlistWindow_->restoreGeometry(savedPlaylistGeometry);
+      } else {
+        playlistWindow_->resize(playlistW, playlistH);
+      }
+#else
+      const QByteArray savedPlaylistGeometry =
+          settings.value(QStringLiteral("window/playlistGeometry")).toByteArray();
+      if (!savedPlaylistGeometry.isEmpty()) {
+        playlistWindow_->restoreGeometry(savedPlaylistGeometry);
+      } else {
+        playlistWindow_->resize(playlistW, playlistH);
+      }
+#endif
     } else {
       playlistWindow_->resize(playlistW, playlistH);
     }
   }
-  if (settings.value(QStringLiteral("playlist/visible"), false).toBool()) {
+  if (playlistVisibleSaved) {
     // Não abre aqui: o construtor roda antes de a janela principal ser mapeada, e no
     // Wayland o parentesco não seria enviado. showEvent() agenda a abertura.
     // Sincroniza o botão sem emitir toggled: o sinal chamaria setPlaylistVisible()
@@ -4939,7 +5025,22 @@ void MainWindow::saveSettings() {
               .arg(isMaximized() ? 1 : 0));
   if (forgetGeometry_) {
     // A opção acabou de ser desligada: nada de geometria nesta sessão.
-  } else if (windowPositionSupported() && !isMaximized() && !isFullScreen()) {
+  } else if (windowPositionSupported() && !isMaximized() && !isFullScreen() &&
+             !isMinimized()) {
+#if defined(Q_OS_WIN)
+    const QRect nativeRect = nativeWindowRect(reinterpret_cast<HWND>(winId()));
+    if (nativeRect.isValid()) {
+      settings.setValue(QStringLiteral("window/rect"), nativeRect);
+      if (qEnvironmentVariableIsSet("AMPLIA_DEBUG_GEOM")) {
+        qInfo("save: gravando retangulo nativo %d,%d %dx%d", nativeRect.x(), nativeRect.y(),
+              nativeRect.width(), nativeRect.height());
+      }
+      if (nativeRect.x() != 0 || nativeRect.y() != 0) {
+        settings.setValue(QStringLiteral("window/posX"), nativeRect.x());
+        settings.setValue(QStringLiteral("window/posY"), nativeRect.y());
+      }
+    }
+#else
     if (qEnvironmentVariableIsSet("AMPLIA_DEBUG_GEOM")) {
       qInfo("save: gravando posição %d,%d %dx%d", this->x(), this->y(), this->width(),
             this->height());
@@ -4964,12 +5065,33 @@ void MainWindow::saveSettings() {
       settings.setValue(QStringLiteral("window/posX"), x());
       settings.setValue(QStringLiteral("window/posY"), y());
     }
+#endif
   }
-  if (windowPositionSupported() && playlistWindow_ != nullptr && playlistOpen) {
-    settings.setValue(QStringLiteral("window/playlistGeometry"), playlistWindow_->saveGeometry());
-  }
-  if (windowPositionSupported() && library_ != nullptr && library_->isVisible()) {
-    settings.setValue(QStringLiteral("window/libraryGeometry"), library_->saveGeometry());
+  if (windowPositionSupported()) {
+#if defined(Q_OS_WIN)
+    // Só grava enquanto a janela está visível e normal: o último retângulo normal salvo é
+    // preservado ao maximizar ou esconder (GetWindowPlacement devolve um retângulo normal
+    // antigo nessas horas, antes de o usuário mover a janela).
+    if (playlistWindow_ != nullptr && playlistWindow_->property("ampliaAuxChrome").toBool() &&
+        playlistWindow_->isVisible() && !playlistWindow_->isMinimized() &&
+        !playlistWindow_->isMaximized()) {
+      const QRect rect = nativeWindowRect(reinterpret_cast<HWND>(playlistWindow_->winId()));
+      if (rect.isValid()) settings.setValue(QStringLiteral("window/playlistRect"), rect);
+    }
+    if (library_ != nullptr && library_->property("ampliaAuxChrome").toBool() &&
+        library_->isVisible() && !library_->isMinimized() && !library_->isMaximized()) {
+      const QRect rect = nativeWindowRect(reinterpret_cast<HWND>(library_->winId()));
+      if (rect.isValid()) settings.setValue(QStringLiteral("window/libraryRect"), rect);
+    }
+#else
+    if (playlistWindow_ != nullptr && playlistOpen) {
+      settings.setValue(QStringLiteral("window/playlistGeometry"),
+                        playlistWindow_->saveGeometry());
+    }
+    if (library_ != nullptr && library_->isVisible()) {
+      settings.setValue(QStringLiteral("window/libraryGeometry"), library_->saveGeometry());
+    }
+#endif
   }
   settings.setValue(QStringLiteral("window/width"), width());
   settings.setValue(QStringLiteral("window/collapsedHeight"), compactHeight_);
@@ -5561,11 +5683,27 @@ void MainWindow::openLibrary() {
             &MainWindow::removeHumorPreset);
   }
   if (windowPositionSupported()) {
+#if defined(Q_OS_WIN)
+    QSettings savedSettings(settingsFile(), QSettings::IniFormat);
+    const QRect savedRect = savedSettings.value(QStringLiteral("window/libraryRect")).toRect();
+    const QByteArray saved =
+        savedSettings.value(QStringLiteral("window/libraryGeometry")).toByteArray();
+    if (savedRect.isValid()) {
+      wamp::ui::prepareAuxiliaryChrome(library_.get());
+      library_->resize(savedRect.size());
+      applyNativeWindowRect(library_.get(), savedRect);
+    } else if (!saved.isEmpty()) {
+      // Migração: prepara o chrome antes de restaurar o blob antigo, que já incluía os 30 px.
+      wamp::ui::prepareAuxiliaryChrome(library_.get());
+      library_->restoreGeometry(saved);
+    }
+#else
     const QByteArray saved =
         QSettings(settingsFile(), QSettings::IniFormat)
             .value(QStringLiteral("window/libraryGeometry"))
             .toByteArray();
     if (!saved.isEmpty()) library_->restoreGeometry(saved);
+#endif
   }
   if (AMPLIA_TEST_HOOK("AMPLIA_LIBRARY_VIEW")) {
     library_->selectView(qEnvironmentVariableIntValue("AMPLIA_LIBRARY_VIEW"));

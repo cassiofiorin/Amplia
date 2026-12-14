@@ -8,14 +8,19 @@
 #include <QAbstractNativeEventFilter>
 #include <QEvent>
 #include <QLayout>
+#include <QList>
 #include <QMainWindow>
 #include <QDialog>
 #include <QMargins>
 #include <QWidget>
 
+#include <algorithm>
 #include <cmath>
 
 #if defined(Q_OS_WIN)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #endif
 
@@ -62,6 +67,104 @@ void ensureResizeFrame(QWidget* w, bool allowMaximize) {
   }
 }
 
+void installChrome(QWidget* w) {
+  if (w == nullptr || w->property("ampliaAuxChrome").toBool() || !wantsChrome(w)) return;
+  w->setProperty("ampliaAuxChrome", true);
+
+  auto* bar = new TitleBar(w);
+  bar->setObjectName(QStringLiteral("ampliaTitleBar"));
+  bar->setGeometry(0, 0, w->width(), kChromeHeight);
+
+  if (QLayout* layout = w->layout()) {
+    const QMargins margins = layout->contentsMargins();
+    layout->setContentsMargins(margins.left(), margins.top() + kChromeHeight, margins.right(),
+                               margins.bottom());
+  }
+
+  // A barra propria so tem maximizar e fechar: minimizar fica de fora em todas as janelas
+  // auxiliares. Dialogos escondem tambem o maximizar (ficam so com fechar).
+  bar->setMinimizeVisible(false);
+  const bool dialog = qobject_cast<QDialog*>(w) != nullptr;
+  if (dialog) {
+    bar->setMaximizeVisible(false);
+  }
+
+  if (w->minimumHeight() > 0) w->setMinimumHeight(w->minimumHeight() + kChromeHeight);
+  if (w->maximumHeight() < QWIDGETSIZE_MAX) {
+    w->setMaximumHeight(w->maximumHeight() + kChromeHeight);
+  }
+  w->resize(w->width(), w->height() + kChromeHeight);
+  bar->show();
+  bar->raise();
+  ensureResizeFrame(w, !dialog);
+}
+
+// Encaixe magnético das janelas auxiliares: só a janela arrastada se move. As janelas
+// irmãs e a área de trabalho servem de alvo para as bordas; o Aero Snap não age em janelas
+// Qt::Tool, então isto cobre a playlist desacoplada e a Biblioteca.
+bool snapAuxiliaryWindow(QWidget* moving, RECT* rect) {
+  if (moving == nullptr || rect == nullptr) return false;
+  const HWND hwnd = reinterpret_cast<HWND>(moving->winId());
+  if (hwnd == nullptr) return false;
+
+  const int threshold =
+      std::max(6, static_cast<int>(std::lround(12.0 * moving->devicePixelRatioF())));
+  QList<RECT> targets;
+  MONITORINFO monitor{};
+  monitor.cbSize = sizeof(monitor);
+  if (GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &monitor) != 0) {
+    targets.append(monitor.rcWork);
+  }
+  for (QWidget* top : QApplication::topLevelWidgets()) {
+    if (top == nullptr || top == moving || !top->isVisible() || top->isMinimized()) continue;
+    const bool isMain = qobject_cast<QMainWindow*>(top) != nullptr;
+    const bool isAuxChrome = top->property("ampliaAuxChrome").toBool() &&
+                             qobject_cast<QDialog*>(top) == nullptr;
+    if (!isMain && !isAuxChrome) continue;
+    RECT other{};
+    if (GetWindowRect(reinterpret_cast<HWND>(top->winId()), &other) != 0) targets.append(other);
+  }
+
+  int bestDx = 0;
+  int bestDy = 0;
+  int bestX = threshold + 1;
+  int bestY = threshold + 1;
+  auto considerX = [&](int delta) {
+    const int amount = std::abs(delta);
+    if (amount <= threshold && amount < bestX) {
+      bestX = amount;
+      bestDx = delta;
+    }
+  };
+  auto considerY = [&](int delta) {
+    const int amount = std::abs(delta);
+    if (amount <= threshold && amount < bestY) {
+      bestY = amount;
+      bestDy = delta;
+    }
+  };
+  for (const RECT& target : targets) {
+    considerX(target.left - rect->left);
+    considerX(target.left - rect->right);
+    considerX(target.right - rect->left);
+    considerX(target.right - rect->right);
+    considerY(target.top - rect->top);
+    considerY(target.top - rect->bottom);
+    considerY(target.bottom - rect->top);
+    considerY(target.bottom - rect->bottom);
+  }
+  if (bestX > threshold && bestY > threshold) return false;
+  if (bestX <= threshold) {
+    rect->left += bestDx;
+    rect->right += bestDx;
+  }
+  if (bestY <= threshold) {
+    rect->top += bestDy;
+    rect->bottom += bestDy;
+  }
+  return true;
+}
+
 class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
  public:
   ChromeFilter() {
@@ -74,7 +177,7 @@ class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
     if (w == nullptr || !w->isWindow()) return false;
     if (event->type() == QEvent::Show && !w->property("ampliaAuxChrome").toBool() &&
         wantsChrome(w)) {
-      install(w);
+      installChrome(w);
     } else if (event->type() == QEvent::Resize &&
                w->property("ampliaAuxChrome").toBool()) {
       if (auto* bar = w->findChild<TitleBar*>(QStringLiteral("ampliaTitleBar"),
@@ -105,6 +208,13 @@ class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
       *result = 0;
       return true;
     }
+    if (msg->message == WM_MOVING) {
+      if (snapAuxiliaryWindow(w, reinterpret_cast<RECT*>(msg->lParam))) {
+        *result = TRUE;
+        return true;
+      }
+      return false;
+    }
     if (msg->message == WM_NCHITTEST && !w->isMaximized() && !w->isFullScreen()) {
       RECT frame;
       if (GetWindowRect(reinterpret_cast<HWND>(w->winId()), &frame) != 0) {
@@ -132,38 +242,6 @@ class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
     }
     return false;
   }
-
- private:
-  static void install(QWidget* w) {
-    w->setProperty("ampliaAuxChrome", true);
-
-    auto* bar = new TitleBar(w);
-    bar->setObjectName(QStringLiteral("ampliaTitleBar"));
-    bar->setGeometry(0, 0, w->width(), kChromeHeight);
-
-    if (QLayout* layout = w->layout()) {
-      const QMargins margins = layout->contentsMargins();
-      layout->setContentsMargins(margins.left(), margins.top() + kChromeHeight, margins.right(),
-                                 margins.bottom());
-    }
-
-    // A barra propria so tem maximizar e fechar: minimizar fica de fora em todas as janelas
-    // auxiliares. Dialogos escondem tambem o maximizar (ficam so com fechar).
-    bar->setMinimizeVisible(false);
-    const bool dialog = qobject_cast<QDialog*>(w) != nullptr;
-    if (dialog) {
-      bar->setMaximizeVisible(false);
-    }
-
-    if (w->minimumHeight() > 0) w->setMinimumHeight(w->minimumHeight() + kChromeHeight);
-    if (w->maximumHeight() < QWIDGETSIZE_MAX) {
-      w->setMaximumHeight(w->maximumHeight() + kChromeHeight);
-    }
-    w->resize(w->width(), w->height() + kChromeHeight);
-    bar->show();
-    bar->raise();
-    ensureResizeFrame(w, !dialog);
-  }
 };
 
 #endif
@@ -176,6 +254,27 @@ void installFramelessWindowChrome() {
   if (installed) return;
   installed = true;
   new ChromeFilter();  // vive enquanto o QApplication existir
+#endif
+}
+
+void prepareAuxiliaryChrome(QWidget* window) {
+#if defined(Q_OS_WIN)
+  installChrome(window);
+#else
+  Q_UNUSED(window);
+#endif
+}
+
+QRect snapAuxiliaryWindowRect(QWidget* moving, const QRect& rect) {
+#if defined(Q_OS_WIN)
+  if (moving == nullptr || !rect.isValid()) return rect;
+  RECT native{rect.left(), rect.top(), rect.left() + rect.width(),
+              rect.top() + rect.height()};
+  if (!snapAuxiliaryWindow(moving, &native)) return rect;
+  return QRect(native.left, native.top, native.right - native.left, native.bottom - native.top);
+#else
+  Q_UNUSED(moving);
+  return rect;
 #endif
 }
 

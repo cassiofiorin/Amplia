@@ -3,6 +3,7 @@
 #include "title_bar.h"
 
 #include "theme.h"
+#include "window_chrome.h"
 
 #include <QApplication>
 #include <QEvent>
@@ -14,6 +15,13 @@
 #include <QWindow>
 
 #include <algorithm>
+
+#if defined(Q_OS_WIN)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace wamp::ui {
 
@@ -193,6 +201,20 @@ void TitleBar::mousePressEvent(QMouseEvent* event) {
   QWidget* w = window();
   if (w == nullptr) return;
 
+#if defined(Q_OS_WIN)
+  // Janelas auxiliares: o arrasto é manual para o encaixe magnético poder ajustar cada
+  // passo (o movimento nativo do Windows não entrega WM_MOVING ao filtro do Qt aqui).
+  if (w->property("ampliaAuxChrome").toBool() && !w->isMaximized() && !w->isFullScreen()) {
+    POINT cursor{};
+    RECT windowRect{};
+    GetCursorPos(&cursor);
+    GetWindowRect(reinterpret_cast<HWND>(w->winId()), &windowRect);
+    dragging_ = true;
+    dragOffset_ = QPoint(cursor.x - windowRect.left, cursor.y - windowRect.top);
+    return;
+  }
+#endif
+
   // O gerenciador de janelas faz o arrasto (e o snap) quando a janela está maximizada.
   if (QWindow* handle = w->windowHandle()) {
     if (handle->startSystemMove()) return;
@@ -208,7 +230,26 @@ void TitleBar::mouseMoveEvent(QMouseEvent* event) {
     return;
   }
   QWidget* w = window();
-  if (w != nullptr) w->move(event->globalPosition().toPoint() - dragOffset_);
+  if (w != nullptr) {
+    QPoint target = event->globalPosition().toPoint() - dragOffset_;
+#if defined(Q_OS_WIN)
+    if (w->property("ampliaAuxChrome").toBool()) {
+      const HWND hwnd = reinterpret_cast<HWND>(w->winId());
+      POINT cursor{};
+      RECT windowRect{};
+      GetCursorPos(&cursor);
+      GetWindowRect(hwnd, &windowRect);
+      const QRect proposed(cursor.x - dragOffset_.x(), cursor.y - dragOffset_.y(),
+                           windowRect.right - windowRect.left,
+                           windowRect.bottom - windowRect.top);
+      const QRect snapped = snapAuxiliaryWindowRect(w, proposed);
+      SetWindowPos(hwnd, nullptr, snapped.left(), snapped.top(), 0, 0,
+                   SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+      return;
+    }
+#endif
+    w->move(target);
+  }
 }
 
 void TitleBar::mouseReleaseEvent(QMouseEvent* event) {
