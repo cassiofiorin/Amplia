@@ -184,12 +184,20 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
 14. [~] **Chrome próprio nas janelas auxiliares** — Biblioteca, playlist externa e diálogos
     usam `window_chrome.cpp`, com título próprio e botões; Biblioteca e playlist têm
     maximizar (sem minimizar, decisão do autor) e diálogos só fechar. Testado com Biblioteca
-    e Ajuda; falta conferir os demais diálogos e a playlist externa em uso real.
+    e Ajuda e com a playlist externa na restauração de geometria; falta conferir os demais
+    diálogos.
 15. [~] **Atualizações dentro do app** — implementado no Windows (D-170, BACKLOG 43):
     consulta a release, mostra aviso no rodapé e "Instalar atualização X.Y.Z" quando há
     pendência, confirma o encerramento e instala o setup ou extrai o zip por um ajudante.
     Testados "já está atualizado", aviso pendente e confirmação; falta baixar/instalar contra
     um release real com `SHA256SUMS` publicado e validar os ajudantes Linux.
+16. [x] **Geometria persistente e encaixe magnético (Windows)** — a janela principal, a
+    Biblioteca (ML) e a playlist externa salvam e restauram posição e tamanho em
+    `window/rect`, `window/libraryRect` e `window/playlistRect` (RECT nativo da janela).
+    A Biblioteca e a playlist externa encaixam nas bordas da tela e nas bordas da janela
+    principal e das outras janelas do Amplia, com folga de 12 px, movendo só a janela
+    arrastada; a principal continua com o arrasto e o Aero Snap nativos. Testado com o app
+    portátil de teste na principal, na Biblioteca e na playlist externa.
 
 ## 5. Armadilhas já conhecidas
 
@@ -283,12 +291,22 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   `dist\Amplia-1.3.2-x86_64-portable.zip` (31,5 MB), mais `dist\SHA256SUMS`. O
   instalador instala e desinstala em silêncio (`/VERYSILENT`) sem deixar pasta, e
   o portátil abre com o `data\` criado ao lado do exe.
-  Em 14/12/2026 os artefatos finais do commit `1705ef6` têm:
-  instalador com 25.357.342 bytes (`c06f48d93bd56535b30bccb8029a886ab6ebe83dbe299753a73923312d39eb7c`)
-  e portátil com 33.052.488 bytes (`2df82b1916ef33e2102e3e7a68019ac025ce5ec3f9ebffa3aee2020e08b716da`);
+  Em 14/12/2026 os artefatos finais do commit `b3d790c` têm:
+  instalador com 25.353.450 bytes (`30f810f9259fb1b7592b8d9528d7b367ddca079515c963fa7b2b32c4a1b28ab7`)
+  e portátil com 33.055.239 bytes (`8c6c0eb3d9d6cb13539bc9ece9284d82dd071da734011f7a18daaef8aa59f3d7`);
   os dez testes passam e o `verify-windows-build.ps1 -Root ...` termina sem falhas.
   (`build-windows.ps1` agora tolera o aviso de stderr do windeployqt no PowerShell 5.1;
   o verificador precisa de `-Root` quando chamado por `powershell -File`.)
+* **Geometria no frameless e encaixe das auxiliares:** no Windows o
+  `saveGeometry`/`restoreGeometry` da janela sem moldura deslocava a posição em ~31 px na
+  reabertura (a moldura nativa de redimensionamento entrava na conta). A gravação e a
+  restauração passaram a usar `GetWindowRect`/`SetWindowPos` (`window/rect`,
+  `window/playlistRect`, `window/libraryRect`), preparando o chrome auxiliar antes de aplicar
+  o retângulo. `WM_MOVING` não chega ao filtro nativo quando o arrasto é feito por
+  `startSystemMove`; por isso a Biblioteca e a playlist externa usam arrasto manual com
+  `GetCursorPos`/`GetWindowRect`/`SetWindowPos`, encaixe de 12 px nas bordas do monitor e das
+  janelas do Amplia, sem mover o grupo. A janela principal mantém o arrasto e o Aero Snap
+  nativos.
 * **Literais acentuados no MSVC:** sem `/utf-8` o compilador lê o fonte como CP1252 e os
   testes de normalização textual falham (apóstrofo tipográfico, travessão vira hífen).
   O `CMakeLists.txt` agora passa `/utf-8` em `if(MSVC)`.

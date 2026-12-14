@@ -661,8 +661,10 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       Provado na máquina do autor: o MSVC compila, o `.exe` toca a mesma biblioteca, o
       instalador instala e desinstala em silêncio e o portátil cria `data\` ao lado. O diário
       — ambiente, erros e correções — está em **`docs/WINDOWS.md`**.
-      Em 14/12 entraram o chrome próprio em todas as janelas auxiliares, o auto-update e os
-      artefatos finais do commit `1705ef6` (hashes em `docs/WINDOWS.md`).
+      Em 14/12 entraram o chrome próprio em todas as janelas auxiliares, o auto-update, a
+      persistência nativa de posição/tamanho e o encaixe magnético da Biblioteca e da playlist
+      externa (sem mover o grupo) e os artefatos finais do commit `b3d790c` (hashes em
+      `docs/WINDOWS.md`).
       **Falta**: validar os botões do SMTC numa barra de mídia real, rodar a CI Windows (a única
       execução, em `e895311`, falhou no *Configure*), testar a troca de dispositivo de áudio em
       tempo real, validar o download/instalação do auto-update contra uma release real e decidir
