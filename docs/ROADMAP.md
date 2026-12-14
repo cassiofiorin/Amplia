@@ -682,13 +682,16 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       gate de `ctest` e o zip portátil no CI, a assinatura de exe/setup via `signtool` e a
       recriação do `ITaskbarList3`; `ctest` 11/11, `verify-windows-build.ps1` sem falhas e
       ajudante de sucesso/falha ensaiado em portátil. Hashes em `docs/WINDOWS.md`.
+      O commit `b5b9b8a` fechou a corrida da instância única no Windows com mutex nomeado,
+      `listen` antes da janela e `QLocalServer::UserAccessOption`; testado com 5 rodadas
+      simultâneas (1 processo) e `--preferences`, `ctest` 11/11 e verify sem falhas.
       **Falta**: validar os botões do SMTC numa barra de mídia real, rodar a CI Windows (a única
       execução, em `e895311`, falhou no *Configure*), testar a troca de dispositivo de áudio em
       tempo real, validar o download/instalação do auto-update contra uma release real,
       testar DPI real 100–200% (o 100–200% foi simulado com `QT_SCALE_FACTOR`), multimonitor
-      e VM limpa, e decidir a assinatura de código
-      (certificado EV é o que evita o SmartScreen; sem ele, o aviso na primeira execução é
-      esperado).
+      e VM limpa. A assinatura de código foi descartada por decisão do autor (m06862; o custo
+      de uma CA confiável não se justifica); o release Windows sai sem assinatura e o
+      SmartScreen mostrará “editor desconhecido” na primeira execução.
 
 **Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS
 fica fora do roadmap: exigiria CoreAudio e outro ciclo de vida de janela, sem público estimado.

@@ -126,9 +126,10 @@ formato do build Linux.
   usuário** (`PrivilegesRequired=lowest`, `{autopf}` cai em
   `%LOCALAPPDATA%\Programs\Amplia`). Sem UAC — e é isso que permite o atualizador
   trocar os arquivos sozinho depois (D-170).
-* **Assinatura de código: adiada** para quando houver certificado; sem ela o
-  SmartScreen mostra "editor desconhecido" e a primeira execução pede confirmação.
-  O gancho está em `scripts/build-windows.ps1` (`AMPLIA_SIGN_CERT`).
+* **Assinatura de código: fora do escopo** por decisão do autor (m06862): o custo de
+  uma CA confiável não se justifica para um projeto sem financiamento. O release sai
+  sem assinatura e o SmartScreen mostra "editor desconhecido" na primeira execução;
+  o gancho `AMPLIA_SIGN_CERT` continua em `scripts/build-windows.ps1` para uso futuro.
 * **Atualizador: junto com o Windows**, não depois (D-170). No `.exe` do Inno o
   caminho é baixar o instalador novo, rodar com `/SILENT` e esperar o app sair.
 * **Portátil sem instalador**: o mesmo staging do instalador vira zip com um marcador
@@ -264,8 +265,23 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
     (`fce0657bebd6296eac0aa7dd3b900819b37ba632bedb970a943f5dc70541c327`).
     **Ainda não validado**: download/instalação contra uma release real (a v1.3.2 publicada
     não tem asset Windows; publicar continua fora deste escopo), CI Windows remota,
-    assinatura com certificado, DPI real/multimonitor e o comportamento da taskbar em outros
-    temas/configurações.
+    DPI real/multimonitor e o comportamento da taskbar em outros temas/configurações.
+    A assinatura foi descartada por decisão do autor (m06862); o release sai sem ela.
+
+20. [x] **Instância única e servidor local no Windows** — commit `b5b9b8a`. A corrida entre
+    duas aberturas foi fechada com mutex nomeado (`Local\io.github.cassiofiorin.Amplia.instance`)
+    e `listen` antes de criar/mostrar a janela; o `QLocalServer` recebeu
+    `QLocalServer::UserAccessOption` e um `UniqueMutexHandle` fecha o handle no fim. O Windows
+    cria named pipes com `PIPE_UNLIMITED_INSTANCES`, então o mutex é o que realmente garante
+    uma instância; a segunda tenta `--preferences`/`--playlist` e sai. Validação: 5 rodadas
+    simultâneas resultaram em 1 processo; uma segunda com `--preferences` deixou a principal
+    com “Preferências - Amplia”; `ctest` 11/11; `verify-windows-build.ps1` 0 falhas. Artefatos
+    finais do commit `b5b9b8a`: setup 25.391.629 bytes
+    (`525b1e127a8f20fdf5dd4c590eaf836edd27d3226f0804055899cc08b8271889`) e portátil
+    33.096.410 bytes
+    (`86604aa795781c65b19a473b52dc2b823b3f3b4404be9933c53f21daad392992`).
+    **Pendente**: release Windows publicada, auto-update real, CI Windows, DPI/multimonitor
+    físico/VM limpa e SMTC em barra real; assinatura descartada.
 
 ## 5. Armadilhas já conhecidas
 
@@ -377,6 +393,11 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   `ctest` 11/11, `verify-windows-build.ps1` sem falhas e `AMPLIA_GIT` do build em `6f8f611`.
   (`build-windows.ps1` agora tolera o aviso de stderr do windeployqt no PowerShell 5.1;
   o verificador precisa de `-Root` quando chamado por `powershell -File`.)
+  Em 14/12/2026, os artefatos finais do commit `b5b9b8a` têm:
+  instalador com 25.391.629 bytes
+  (`525b1e127a8f20fdf5dd4c590eaf836edd27d3226f0804055899cc08b8271889`) e portátil com
+  33.096.410 bytes (`86604aa795781c65b19a473b52dc2b823b3f3b4404be9933c53f21daad392992`);
+  `ctest` 11/11, `verify-windows-build.ps1` sem falhas e `AMPLIA_GIT` do build em `b5b9b8a`.
 * **Geometria no frameless e encaixe das auxiliares:** no Windows o
   `saveGeometry`/`restoreGeometry` da janela sem moldura deslocava a posição em ~31 px na
   reabertura (a moldura nativa de redimensionamento entrava na conta). A gravação e a
@@ -460,6 +481,11 @@ ficam ao lado do executável.
 * `data\library.db`: biblioteca, tags, filas.
 * `data\cache\`: capas e miniaturas.
 * Sem `portable.txt`, o app usa `%APPDATA%\cassiofiorin\Amplia` como sempre.
+* **Testes automatizados não são portáteis por acidente:** um executável fora do zip
+  portátil usa de fato `%LOCALAPPDATA%\Amplia\amplia.ini` e
+  `%APPDATA%\cassiofiorin\Amplia`, inclusive volume, biblioteca e playlist. Em qualquer
+  pasta de teste, copie também o `portable.txt` (ou exporte `AMPLIA_PORTABLE=1`); sem isso
+  o teste mexe nos dados reais do usuário.
 * `AMPLIA_PORTABLE=1` força o modo sem o arquivo (útil para testar).
 * Se a pasta do exe não permitir gravar, o app cai no `%APPDATA%` em vez de ficar
   sem onde salvar.
