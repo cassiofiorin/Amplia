@@ -259,7 +259,7 @@ visível e passaria por bug para quem conhece o Winamp.
 ## D-020 — Slider de posição próprio e limpeza com confirmação
 
 O `QSlider` do Qt trata clique na trilha como *page step*: com faixa em milissegundos isso
-salta minutos, e o usuário lê como "só funciona arrastando". `amplia/src/ui/click_slider.h`
+salta minutos, e o usuário lê como "só funciona arrastando". `src/ui/click_slider.h`
 (`ClickSlider`) posiciona o valor no ponto clicado e deixa o arrasto seguir dali,
 mantendo os sinais `sliderPressed`/`sliderReleased` de que a janela já depende para não
 brigar com o timer. O mesmo widget serve ao volume (0–100), onde o clique parecia não
@@ -344,7 +344,7 @@ Por quê: "adicionar" e "tocar" são intenções diferentes; o Winamp clássico 
 Contexto: o plano original da F1 previa libcurl + lotes de 50 scrobbles para o Last.fm.
 
 Decisão: usar `QNetworkAccessManager` (Qt6::Network, já presente no runtime KDE) num módulo
-próprio `amplia/src/scrobble/`, um scrobble por requisição, e uma fila de pendências num JSON
+próprio `src/scrobble/`, um scrobble por requisição, e uma fila de pendências num JSON
 em `QStandardPaths::AppDataLocation`. O envio é assíncrono: nada de bloquear a interface
 numa requisição de rede.
 
@@ -426,7 +426,7 @@ Contexto: a cada abertura o app relia o cabeçalho de todas as faixas da playlis
 mostrar artista/título/duração. Com algumas centenas de arquivos isso já era perceptível,
 e a ordenação por título (próxima da fila) depende de metadado imediato.
 
-Decisão: `amplia::TagCache` em `amplia/src/library/`, SQLite em WAL no diretório de dados.
+Decisão: `wamp::TagCache` em `src/library/`, SQLite em WAL no diretório de dados.
 Chave `path`, validade por `size` + `mtime` (dois inteiros, sem hash de conteúdo: mover o
 arquivo ou reescrever as tags muda o `mtime`). Leitura só do que falta; gravação em
 transação confirmada a cada 32 faixas e no fechamento.
@@ -603,7 +603,7 @@ Capa: o `mpris:artUrl` tenta primeiro a imagem embutida (ID3v2 APIC, FLAC pictur
 covr). Só quando a tag não traz nenhuma é que a pasta é olhada, em ordem de preferência —
 `cover`, `folder`, `front`, `album`, `albumart`, `artwork`, nas extensões `.jpg`, `.jpeg`,
 `.png`, `.webp` — e a comparação ignora caixa, porque discografia vinda do Windows tem
-`Cover.JPG`. A busca mora em `amplia::TagEditor::folderCover` (testável), não na janela.
+`Cover.JPG`. A busca mora em `wamp::TagEditor::folderCover` (testável), não na janela.
 
 Cache: cada origem tem seu próprio nome (`sha1(caminho|mtime|origem)`), então trocar a
 `cover.jpg` da pasta muda o arquivo no cache e ninguém vê capa velha.
@@ -630,11 +630,11 @@ botão "Abrir no player do sistema". Importação em massa não pode virar 200 a
 ou vários arquivos entram filtrando o que é áudio e só contam os ignorados na barra.
 
 Antes de recusar por extensão, um arquivo solto é perguntado ao FFmpeg
-(`amplia::probeAudioOnly`): `.mka`, `.m4b` e contêineres exóticos com **áudio e nenhum vídeo
+(`wamp::probeAudioOnly`): `.mka`, `.m4b` e contêineres exóticos com **áudio e nenhum vídeo
 de verdade** tocam normalmente. Capa embutida não conta como vídeo — vem como stream de
 imagem com `AV_DISPOSITION_ATTACHED_PIC`, e é justamente o caso de todo MP3 com arte.
 
-`amplia/src/ui/format_support.h` guarda as listas de extensões (áudio, playlist, vídeo) para
+`src/ui/format_support.h` guarda as listas de extensões (áudio, playlist, vídeo) para
 que o aviso, a varredura de pastas e a linha de comando não divirjam.
 
 ## D-044 — Equalizador de 10 bandas com biquads, na thread de controle
@@ -852,7 +852,7 @@ projeto for publicado, renomear os mais particulares é uma troca de dez strings
 
 ## D-052 — Painel do player: sete segmentos, tempo e controle de posição
 
-O painel (classe `amplia::ui::DisplayPanel`) ocupa o lugar do título e da barra de posição
+O painel (classe `wamp::ui::DisplayPanel`) ocupa o lugar do título e da barra de posição
 na janela compacta. Ele é desenhado à mão, com polígonos, e não com uma fonte de display:
 assim a aresta fica nítida em qualquer DPI e a espessura acompanha o tamanho do widget.
 
@@ -892,7 +892,7 @@ Repetir a faixa também mexeu no gapless: com esse modo ligado o motor **não** 
 próxima faixa (`setNextTrack("")`), porque emendar a seguinte seria o oposto do pedido. No
 fim, a mesma faixa é reaberta.
 
-Ícones: `amplia/src/ui/icons.h/.cpp` desenha play, pause, stop, anterior, próxima, sorteio
+Ícones: `src/ui/icons.h/.cpp` desenha play, pause, stop, anterior, próxima, sorteio
 (1‑2‑3 com a seta atravessando), repetir (laço com seta) e repetir-uma (laço com `1`) em
 pixmap 2×, sem depender do tema do sistema — o mesmo desenho em qualquer desktop e nítido
 em HiDPI. Os dígitos do sorteio usam matriz de pixels 3×5, não texto: a 20 px um texto de
@@ -911,7 +911,7 @@ Pedido do usuário: botões redondos (ocupando menos largura e sobrando mais par
 avançar e voltar do mesmo tamanho, botão de mute ao lado do volume, e sorteio/playlist/
 repetir empilhados à direita do display, como no original.
 
-- `amplia/src/ui/round_button.h/.cpp`: `class RoundButton final : public QAbstractButton`
+- `src/ui/round_button.h/.cpp`: `class RoundButton final : public QAbstractButton`
   desenha o círculo com `QPainter`, em vez de `border-radius` no QSS. Motivo prático: o
   seletor por `objectName` não fechava círculo de forma confiável entre 26 e 30 px, e o
   desenho à mão garante o mesmo formato, com estados de hover, pressionado e marcado.
@@ -920,7 +920,7 @@ repetir empilhados à direita do display, como no original.
 - Ações de estado: sorteio (1‑2‑3), repetir (laço) e `PL` empilhados à direita do display,
   em coluna de 26 px — a disposição do original, que empilha os botões de playlist.
 - Os **LEDs dentro do display** mostram os mesmos glifos (`paintRepeat`/`paintShuffle` em
-  `amplia/src/ui/icons.h`), acesos em âmbar e apagados em verde-escuro. Clicar neles continua
+  `src/ui/icons.h`), acesos em âmbar e apagados em verde-escuro. Clicar neles continua
   ligando a função — são botões com desenho de LED.
 - Mute: guarda o último volume em `lastVolume_`, zera e restaura; o ícone acompanha
   (alto-falante com ondas ou cortado). O `valueChanged` do volume mantém o ícone em dia,
@@ -1016,7 +1016,7 @@ display, mais o espaçamento do painel.
 
 ### De onde vêm as amostras
 
-`amplia/src/core/src/player_engine.cpp` empurra cada bloco em `AudioAnalyzer::push()` **depois
+`src/core/src/player_engine.cpp` empurra cada bloco em `AudioAnalyzer::push()` **depois
 do EQ e antes do ring** — é exatamente o sinal que o ouvinte escuta, e a thread de controle
 já está com o buffer na mão (nenhuma cópia extra no caminho de áudio).
 
@@ -1535,9 +1535,9 @@ numa fase só faria a fase parecer "quase pronta" por semanas.
 
 - **Idioma-fonte é o português.** As strings vivem em `tr()` já em português; não existe
   `.ts` de português. O inglês é tradução, em `i18n/amplia_en.ts`.
-- **Carga antes da janela.** `amplia::ui::installTranslators()` roda no início do `main()`,
+- **Carga antes da janela.** `wamp::ui::installTranslators()` roda no início do `main()`,
   antes de qualquer widget: o Qt resolve `tr()` na construção do objeto, não no `show()`.
-  O idioma vem da INI (`general/language`, lido por `amplia::ui::languageFromSettings()`, que
+  O idioma vem da INI (`general/language`, lido por `wamp::ui::languageFromSettings()`, que
   não depende da janela existir).
 - **Dois caminhos de `.qm`**, nesta ordem: `AppDataLocation/i18n/amplia_<code>.qm` (tradução
   sem recompilar, o caminho de quem contribui) e `:/i18n/amplia_<code>.qm` (embutido pelo
@@ -2207,7 +2207,7 @@ deveriam estar em outra seção — inclusive `window/xwaylandPosition`, que con
 `true` depois de gravada `false`. Como o app também salvava nesse arquivo, o defeito se
 retroalimentava.
 
-- `amplia::ui::sanitizeSettingsFile()` roda no `main()`, **antes** de qualquer leitura
+- `wamp::ui::sanitizeSettingsFile()` roda no `main()`, **antes** de qualquer leitura
   (`QT_QPA_PLATFORM` inclusive): se encontra seção repetida, copia o arquivo para
   `amplia.ini.bak`, lê todas as chaves com `QSettings` e regrava o INI limpo. Log:
   `amplia: INI tinha secoes repetidas; regravado limpo (N chaves, copia em …)`.
@@ -2311,7 +2311,7 @@ estado, tag anotada, e o binário publicado em Releases.
 A análise roda **só no que toca**, aproveitando o bloco que o decode já entregou — nada de
 varrer a biblioteca nem abrir arquivo duas vezes.
 
-- **Onde**: `TrackAnalyzer` (`src/core/include/amplia/track_analysis.h`) recebe o mesmo PCM do
+- **Onde**: `TrackAnalyzer` (`src/core/include/wamp/track_analysis.h`) recebe o mesmo PCM do
   visualizador na thread de controle; o custo por bloco é uma soma e uma média.
 - **BPM**: envelope de energia em hops de ~10 ms e autocorrelação das diferenças positivas
   (ataques) para 60–200 BPM, acumulada num histograma a cada ~0,5 s. O pico passa por média
@@ -2319,7 +2319,7 @@ varrer a biblioteca nem abrir arquivo duas vezes.
 - **Tonalidade**: croma por FFT de **8192 amostras** — com 1024 os harmônicos caíam em
   classes erradas e Lá maior saía como outra tonalidade (o teste de fumaça pegou). Correlação
   com os perfis de Krumhansl–Kessler, 12 rotações × maior/menor.
-- **Fonte única de FFT**: `src/core/include/amplia/dsp_fft.h`; o visualizador passou a incluir a
+- **Fonte única de FFT**: `src/core/include/wamp/dsp_fft.h`; o visualizador passou a incluir a
   mesma função em vez de manter a cópia local.
 - **Quando grava**: um timer de 20 s na janela principal olha a análise da faixa corrente e,
   se houver ≥ 12 s de áudio, grava `bpm`, `key_pc`, `key_major` e `analyzed = 1` em `tracks`.
@@ -2749,7 +2749,7 @@ bloqueio agora; a coleção de teste tem 7.650 faixas e a medição fica para qu
 uma máquina e um disco de referência.
 
 - **A varredura compara ficha, não caminho.** Cada arquivo entra na comparação com
-  caminho, tamanho e mtime (`amplia::TrackStamp`); `TagCache::staleFiles` devolve só o que é
+  caminho, tamanho e mtime (`wamp::TrackStamp`); `TagCache::staleFiles` devolve só o que é
   novo ou mudou. A fila de indexação recebe apenas esses — arquivo intocado não é reaberto,
   e o que mudou é relido do zero.
 - **Um caminho só de varredura.** `rescanLibrary()` monta as fichas de todas as raízes e
@@ -2808,11 +2808,11 @@ entrar no catálogo:
 
 - **Os sete rótulos da árvore da Biblioteca** (`Todas as faixas`, `Nunca tocadas`…) viviam numa
   tabela `const char*` que nunca passava por `tr()`. Agora cada um é declarado com
-  `QT_TRANSLATE_NOOP("amplia::ui::LibraryWindow", …)` e traduzido na hora de montar o item.
+  `QT_TRANSLATE_NOOP("wamp::ui::LibraryWindow", …)` e traduzido na hora de montar o item.
 - **Os nomes dos humores de fábrica** nascem no motor (`radio.cpp`) como **dado**, porque é o
   nome que identifica o preset no banco, no léxico da estação e no "Salvar como…". Traduzir o
   dado quebraria essas referências. A solução foi exibir o rótulo traduzido
-  (`QCoreApplication::translate("amplia::ui::HumorPresets", nome)`) e guardar o nome original no
+  (`QCoreApplication::translate("wamp::ui::HumorPresets", nome)`) e guardar o nome original no
   item do combo (`kPresetNameRole`); `humorPresetName()` e `selectHumor()` passaram a ler o
   original, nunca o rótulo.
 
@@ -2966,7 +2966,7 @@ não têm duplicata.
 ## D-137 — A identidade da obra é uma função pura, com teste no CI
 
 `norm/v1` (F4) é `sha1(norm(artista) 0x1f norm(álbum) 0x1f norm(título))`, com a duração **fora**
-da chave. Ficou em `src/library/include/amplia/work_key.h` como função pura — sem Qt, sem rede, sem
+da chave. Ficou em `src/library/include/wamp/work_key.h` como função pura — sem Qt, sem rede, sem
 banco —, porque o mesmo código vai servir ao player, ao importador do dataset (F5) e a quem
 escrever a ferramenta que valida o repositório.
 
@@ -3241,7 +3241,7 @@ teste de banco: nunca corrigida → elegível; corrigida e intacta → fora da f
 
 **Hífen.** O MusicBrainz grava `a‑ha` com hífen tipográfico (U+2010). Mesmo desenho, byte
 diferente — e o byte diferente quebra busca, filtro e comparação. Na hora de escrever, nome de
-artista e de artista do álbum passam por `amplia::asciiDashes`, que troca U+2010–U+2014 pelo hífen
+artista e de artista do álbum passam por `wamp::asciiDashes`, que troca U+2010–U+2014 pelo hífen
 comum. **Título fica de fora**: ali a pontuação é escolha editorial do catálogo, e normalizar
 apóstrofo ou travessão de título seria inventar. O `norm/v1` continua dobrando pontuação para
 **comparar**; essa troca é para **gravar**, e são coisas diferentes.
@@ -3267,7 +3267,7 @@ mudanças, todas de superfície:
 ## D-155 — Existe uma fila só, e o playback fala com ela (1.1.x)
 
 O código tinha **duas filas**: `MainWindow::pathQueue_` (painel "Na fila", persistido em
-`queue/items`, com origem e semente) e `amplia::Playlist::queue_`, resíduo de antes do painel.
+`queue/items`, com origem e semente) e `wamp::Playlist::queue_`, resíduo de antes do painel.
 Nada jamais enfileirava na segunda, mas era ela que `updateNextUp()`, `playNext()` e o caminho
 gapless consultavam. Resultado: a fila aparecia e não tocava — o "próximo" seguia a playlist,
 e com a playlist vazia o botão não fazia nada (o early return era `playlist_->empty()`).
@@ -3496,7 +3496,7 @@ seguem como sempre foram (tocar a seleção / pôr na fila).
 `playlist_->add(native)`: uma emenda gapless vinda da estação **acrescentava a faixa ao fim da
 playlist**. Encontrado ao conferir a INI depois de um teste: duas entradas a mais (baseline
 1391 → 1393), a última delas a faixa que estava tocando. Agora, quando o índice é `kNone`, o
-current vai para `amplia::Playlist::kNone`, a lista é reconstruída sem seleção e nada é
+current vai para `wamp::Playlist::kNone`, a lista é reconstruída sem seleção e nada é
 acrescentado. As duas entradas de teste saíram da INI (1391).
 
 ## D-161 — O dataset sai por arquivo, e a herança entra com 70% da confiança
@@ -3822,7 +3822,7 @@ compilam a mesma árvore) e escreve o caminho do Windows ao lado das costuras.
 
 ### O que virou costura
 
-* **Áudio**: `IAudioOutput` (`src/core/include/amplia/audio_output.h`) é a interface de
+* **Áudio**: `IAudioOutput` (`src/core/include/wamp/audio_output.h`) é a interface de
   sempre. `makeDefaultAudioOutput()` (`src/core/src/audio_output_factory.cpp`) escolhe
   `makePipeWireOutput()` no Linux e `makeWASAPIOutput()` no Windows. O WASAPI
   (`src/core/src/wasapi_output.cpp`) usa **modo compartilhado** — em exclusivo, qualquer
@@ -3832,7 +3832,7 @@ compilam a mesma árvore) e escreve o caminho do Windows ao lado das costuras.
   Fora do escopo, documentado: **troca de dispositivo padrão no meio da música** exige
   reabrir o stream; reiniciar o player resolve, e é o mesmo comportamento que o
   PipeWire tem hoje quando o sink some.
-* **Controles de mídia**: `amplia::IMediaServer` (`src/platform/include/amplia/media_server.h`)
+* **Controles de mídia**: `wamp::IMediaServer` (`src/platform/include/wamp/media_server.h`)
   com os `MediaHooks` que a interface já preenchia. `MprisServer` continua no Linux;
   `src/platform/src/smtc_server.cpp` implementa o **SMTC** por C++/WinRT
   (`ISystemMediaTransportControlsInterop::GetForWindow`), com `ButtonPressed` e
@@ -3877,3 +3877,19 @@ login no Windows sem depender desta conversa.
 **Pronto quando:** `.\scripts\build-windows.ps1` gera `dist\Amplia-x.y.z-x86_64-setup.exe`,
 o `.exe` toca a biblioteca do `cassio_arquivos` (mesmo banco, mesmos presets), o SMTC
 mostra título e artista, e a VM limpa abre o app sem Qt instalado.
+
+### Adendo (13/12/2026) — o spike aconteceu
+
+A árvore compilou com MSVC, os dez testes do `ctest` passaram e o `.exe` tocou a
+biblioteca do `cassio_arquivos`; o instalador e o portátil foram gerados e conferidos
+(`setup.exe` 24,2 MB, portátil 31,5 MB, ambos no `SHA256SUMS`). O desenho não mudou; o
+que o spike acrescentou foi a lista de armadilhas reais em `docs/WINDOWS.md` §8 — espaço
+no caminho quebra o link do vcpkg, modo manifesto precisa de `-DVCPKG_INSTALLED_DIR`,
+`/utf-8` no MSVC, `TagEditor` fechando o `FileRef` antes de reler, extensão preservada no
+temporário, BOM UTF-8 nos `.ps1` e Inno Setup por usuário.
+
+Seguem **abertos**: a taxa de amostragem (o `WasapiOutput` aceita a taxa do mix e o motor
+é fixo em 48 kHz — recusar ou reamostrar), a alocação do buffer mono no laço de render
+(pré-alocar em `start()`), a validação visual dos botões do SMTC numa barra de mídia real,
+a CI Windows (a única execução, em `e895311`, falhou no *Configure*) e a assinatura de
+código.

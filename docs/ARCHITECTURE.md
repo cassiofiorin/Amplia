@@ -39,7 +39,7 @@ Consequências de projeto, não de estilo:
 └───────────────────────┬─────────────────────────────┘
                         │ API do core (sem Qt)
 ┌───────────────────────▼─────────────────────────────┐
-│  libamplia (C++20)                                    │
+│  libwamp (C++20)                                    │
 │  PlayerEngine · Playlist · Queue · DSP · Library    │
 │  ScrobbleSink · Config                              │
 └──┬──────────┬──────────┬──────────┬─────────────────┘
@@ -51,6 +51,12 @@ Consequências de projeto, não de estilo:
 Regra de ouro: **o core não conhece Qt**. Ele expõe uma API em C++ puro e emite eventos
 por `std::function`. Isso mantém a possibilidade de um front-end alternativo (ou um CLI)
 e deixa a UI substituível — requisito para o dia em que as skins entrarem.
+
+> **Nota sobre nomes.** O produto se chama **Amplia**, mas o espaço de nomes do C++ e o
+> prefixo dos cabeçalhos continuam `wamp::` e `wamp/` — o nome interno histórico, presente
+> em 119 arquivos. O executável é `amplia` pelo `OUTPUT_NAME`, não pelo espaço de nomes.
+> Renomear o espaço de nomes é decisão à parte; enquanto ela não for tomada, esta
+> documentação cita o código como ele é.
 
 ## 4. Modelo de threads
 
@@ -135,7 +141,7 @@ playcount, "now playing" e scrobble concordem sobre o que aconteceu.
 | Fila de scrobble | JSON | `~/.local/share/amplia/scrobble-queue.json` |
 | Janela/geometria | mesma INI | seção `[Window]` |
 
-Esquema do cache de tags (`amplia/src/library/src/tag_cache.cpp`):
+Esquema do cache de tags (`src/library/src/tag_cache.cpp`):
 
 ```sql
 CREATE TABLE tracks (
@@ -185,7 +191,7 @@ a próxima abertura não herda a altura grande com a lista escondida. A posiçã
 guardada — no Wayland é do compositor e no X11 também seria restaurada pelo gerenciador
 de janelas.
 
-## 8. Controle de mídia (MPRIS2)
+## 8. Controle de mídia (MPRIS2 no Linux, SMTC no Windows)
 
 O player publica `org.mpris.MediaPlayer2.amplia` em `/org/mpris/MediaPlayer2`, com as duas
 interfaces que o protocolo exige:
@@ -211,6 +217,17 @@ interfaces que o protocolo exige:
 - Cada método chama `sd_bus_reply_method_return()`; devolver sem responder derrubava a
   conexão (o chamador ficava pendurado e o barramento derrubava o nome).
 
+### No Windows: SMTC
+
+O contrato virou `wamp::IMediaServer` (`src/platform/include/wamp/media_server.h`) com os
+mesmos `MediaHooks`: a UI publica estado e recebe comandos sem saber quem escuta. No Linux
+quem implementa é o `MprisServer`; no Windows, o `SmtcServer`
+(`src/platform/src/smtc_server.cpp`) usa o **SMTC** por C++/WinRT —
+`ISystemMediaTransportControlsInterop::GetForWindow(HWND)` liga o controle à janela,
+`ButtonPressed` cobre play/pause/próxima/anterior e `PlaybackPositionChangeRequested`
+cobre o arrasto na barra de mídia. O SMTC é mais pobre que o MPRIS (sem propriedades
+livres), mas entrega o essencial: teclas multimídia, barra de mídia e tela de bloqueio.
+
 ## 9. Scrobbling
 
 Interface única, implementações independentes:
@@ -220,7 +237,7 @@ PlayerEngine ──eventos──► ScrobbleController ──► LastFmSink
                                             └──► ListenBrainzSink
 ```
 
-Implementação: `amplia/src/scrobble/` (`amplia::Scrobbler`, QObject + `QNetworkAccessManager`),
+Implementação: `src/scrobble/` (`wamp::Scrobbler`, QObject + `QNetworkAccessManager`),
 sem libcurl — o Qt Network já resolve HTTPS e o runtime do Flatpak o traz.
 
 - **Last.fm**: desktop auth (`auth.getToken` → navegador → `auth.getSession`), session key

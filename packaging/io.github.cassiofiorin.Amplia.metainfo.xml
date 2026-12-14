@@ -81,6 +81,54 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.3.2" date="2026-12-13">
+      <description>
+        <p>Linux packages built from one AppDir.</p>
+        <ul>
+          <li>AppImage, .deb, .rpm and portable tarball, each with Qt, FFmpeg and TagLib inside.</li>
+          <li>Shared analyses: preview before importing and undo an import in one step.</li>
+          <li>Queue with a resizable splitter and its own numbering.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.3.1" date="2026-12-11">
+      <description>
+        <p>Measurement within reach.</p>
+        <ul>
+          <li>Evaluate BPM and key from the library footer, with one documented rule for retries.</li>
+          <li>Level gradient in the meters and the spectrum.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.3.0" date="2026-12-11">
+      <description>
+        <p>Shared analyses.</p>
+        <ul>
+          <li>Export, preview, import and undo BPM/key measurements by work.</li>
+          <li>Local measurements always win over inherited ones.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.1" date="2026-11-29">
+      <description>
+        <p>Fix: the queue plays on Next and on automatic advance.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-11-27">
+      <description>
+        <p>Metadata: MusicBrainz autotag, batch review, album art and usability fixes.</p>
+      </description>
+    </release>
+    <release version="1.0.1" date="2026-11-26">
+      <description>
+        <p>Fix: complete English, slogan in About, CI repaired.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-11-26">
+      <description>
+        <p>First stable release: versioned library schema, station quota and 22 usability fixes.</p>
+      </description>
+    </release>
     <release version="0.9.7" date="2026-11-25">
       <description>
         <p>Last release before 1.0.</p>

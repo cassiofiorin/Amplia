@@ -1,8 +1,15 @@
 # Compartilhamento — análises e perfis
 
-Planejado para as **F5** (dados de análise) e **F6** (perfis). Nada disto está implementado:
-este documento fixa o desenho antes do código, como as decisões de arquitetura fazem em
-[`DECISIONS.md`](DECISIONS.md).
+Escrito para fixar o desenho antes do código, como as decisões de arquitetura fazem em
+[`DECISIONS.md`](DECISIONS.md). O estado mudou desde a primeira versão:
+
+- **Análises (F5, na 1.3.0): implementadas.** `share.h`/`share.cpp` (chave, linha, consenso),
+  `TagCache::shareExport`/`shareImport`/`sharePreview`/`undoShareImport`, o diálogo de
+  pré-visualização, os tetos de leitura e o recibo de desfazer existem e rodam (D-161, D-162,
+  D-163). As seções 1 a 10 descrevem o contrato **em uso**, e os números do arquivo são os que
+  o app grava de fato.
+- **Perfis (F6): planejados.** As seções 11 e 12 fixam `gosto/v1` e a derivação de humor, ainda
+  sem código. A F6 é a porta da 2.0 e depende de adesão (D-171).
 
 A ideia em uma frase: **quem já ouviu uma biblioteca pode poupar o trabalho de quem está
 começando** — o BPM e o tom que o Amplia mediu ao tocar podem ser herdados, e o gosto que a

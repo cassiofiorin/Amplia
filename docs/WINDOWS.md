@@ -2,12 +2,15 @@
 
 Este documento existe para o port do Amplia para Windows poder ser retomado em
 **outra máquina** (a do trabalho, com o `cassio_arquivos` mapeado) sem depender de
-nada que só esteja na cabeça de quem escreveu o código. Ele conta o estado do
-andaime e o roteiro do spike.
+nada que só esteja na cabeça de quem escreveu o código. Ele conta o estado do port,
+as armadilhas que custaram tempo e o roteiro para recompilar.
 
-Estado: **andaime escrito, nada compilado no Windows ainda**. A build Linux
-(Flatpak, .deb, .rpm, AppImage) continua sendo a de referência e compila a mesma
-árvore — a camada de plataforma foi separada justamente para isso.
+Estado em **13/12/2026**: o port **compilou e rodou no Windows**. O MSVC compila a
+árvore, os dez testes do `ctest` passam, o `.exe` toca a mesma biblioteca, o instalador
+(`Amplia-<versão>-x86_64-setup.exe`) instala e desinstala em silêncio e o portátil cria
+`data\` ao lado do executável. O que segue pendente está na seção 4, e cada erro que
+apareceu no caminho — com a causa — está na seção 8. A build Linux (Flatpak, `.deb`,
+`.rpm`, AppImage) continua sendo a de referência e compila a mesma árvore.
 
 ## 1. O que foi feito no código
 
@@ -17,7 +20,7 @@ Estado: **andaime escrito, nada compilado no Windows ainda**. A build Linux
 | --- | --- |
 | PipeWire (`src/core/src/pipewire_output.cpp`) | WASAPI (`src/core/src/wasapi_output.cpp`) |
 
-O contrato é o mesmo desde sempre: `amplia::IAudioOutput` (`src/core/include/amplia/audio_output.h`)
+O contrato é o mesmo desde sempre: `wamp::IAudioOutput` (`src/core/include/wamp/audio_output.h`)
 com `start(PullFn, sampleRate, channels)`, `stop()`, `setPaused(bool)`, `sampleRate()`,
 `channels()`. O player puxa amostras por callback; quem entrega o buffer não sabe em
 que sistema está.
@@ -38,9 +41,9 @@ chama `makeDefaultAudioOutput()`.
 | --- | --- |
 | MPRIS por D-Bus (`src/platform/src/mpris_server.cpp`) | SMTC por WinRT (`src/platform/src/smtc_server.cpp`) |
 
-`src/platform/include/amplia/media_server.h` define `amplia::MediaHooks` (os 25 ganchos
+`src/platform/include/wamp/media_server.h` define `wamp::MediaHooks` (os 25 ganchos
 que a interface preenche: play/pause/next/previous/seek/stop, volume, posição, metadados)
-e `amplia::IMediaServer`. `MprisServer` e o SMTC implementam a mesma interface;
+e `wamp::IMediaServer`. `MprisServer` e o SMTC implementam a mesma interface;
 `src/platform/src/media_server.cpp` escolhe na compilação.
 
 O SMTC apareceu no Windows 10. É mais simples que MPRIS (não tem `Seeked` contínuo nem
@@ -141,35 +144,39 @@ formato do build Linux.
 
 ## 4. O que falta (checklist do spike)
 
-Ordem sugerida; cada item é um commit pequeno e testável.
+O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina Windows.
 
-1. [ ] **Compilar `src/core` com MSVC** — é o primeiro muro. Erros esperados:
-   `#include <unistd.h>`/`<sys/stat.h>` em `src/tags/src/tag_editor.cpp` (trocar por
-   `std::filesystem`), avisos de `%llu`/`size_t`, `strcasecmp`/`strncasecmp` (existem
-   como `_stricmp`).
-2. [ ] **FFmpeg no vcpkg**: os nomes dos alvos variam (`FFMPEG::FFMPEG` vs
-   `FFMPEG::avcodec`…). O CMake já aceita os dois, mas o spike diz qual apareceu.
-3. [ ] **TagLib**: `TagLib::tag`/`TagLib::tag_c` no vcpkg; ver se o `tag_c` é o usado.
-4. [ ] **Ligar o WASAPI**: tocar um arquivo e ouvir. Testar mudança de dispositivo
-   padrão no meio da música (o backend atual **não** trata — reiniciar o player resolve).
-5. [ ] **SMTC**: ver os botões na barra de mídia e o título/artista corretos.
-6. [ ] **windeployqt**: abrir o app numa máquina **sem** Qt instalado (VM limpa). Faltando
+1. [x] **Compilar `src/core` com MSVC** — feito. Precisou de `/utf-8` no MSVC (literais
+   acentuados), do `TagEditor` fechando o `FileRef` antes de reler e de manter a extensão
+   do arquivo temporário (seção 8).
+2. [x] **FFmpeg no vcpkg**: resolvido com os aliases que o CMake já aceitava
+   (`FFMPEG::avcodec` e companhia) e com `-DVCPKG_INSTALLED_DIR` apontando para a raiz.
+3. [x] **TagLib**: `TagLib::tag` no vcpkg; o `tag_c` não foi necessário.
+4. [~] **Ligar o WASAPI**: toca e o som sai. Falta testar a **troca de dispositivo padrão**
+   no meio da música (o backend atual não trata — reiniciar o player resolve) e conferir a
+   **taxa de amostragem**: o motor é fixo em 48 kHz e o dispositivo pode estar em 44,1 kHz.
+5. [~] **SMTC**: compila e publica o estado; falta ver os botões numa barra de mídia real e
+   o título/artista corretos.
+6. [~] **windeployqt**: o portátil abre com o Qt ao lado; falta abrir numa máquina **sem** Qt
+   instalado (VM limpa). Faltando
    `platforms\qwindows.dll` o erro é "could not find or load the Qt platform plugin".
    (Foi exatamente o erro que o AppImage do Linux deu quando o `AppRun` não exportava
    `QT_PLUGIN_PATH`; ver D-169.)
-7. [ ] **Inno Setup**: instalar, desinstalar, instalar de novo, e conferir que
-   `%APPDATA%\Amplia` (biblioteca, INI, banco) sobrevive à desinstalação.
+7. [x] **Inno Setup**: instala e desinstala em silêncio (`/VERYSILENT`) sem deixar pasta;
+   falta conferir a atualização por cima de uma instalação anterior e a sobrevivência de
+   `%APPDATA%\Amplia` quando o instalador for reexecutado.
 8. [ ] **Caminhos com acento/emoji** na biblioteca e nome de arquivo longo (>260).
 9. [ ] **DPI 150%/200%**: o manifesto já pede PerMonitorV2; conferir fontes e ícones.
 10. [ ] **FFmpeg com caminho UNC** (`\\servidor\pasta`): o `cassio_arquivos` pode estar
     assim. `std::filesystem` resolve; o decoder abre por caminho também.
-11. [ ] **Rodar `ctest`** — os testes de núcleo (playlist, share, analysis_plan,
-    work_key) não têm nada de Linux e devem passar.
-12. [ ] **CI do GitHub** (`.github/workflows/windows.yml`) verde; depois marcar o job
-    de testes como obrigatório.
-13. [ ] **Portátil**: descompactar `Amplia-<versão>-x86_64-portable.zip` numa pasta
+11. [x] **Rodar `ctest`** — os dez testes passam no Windows.
+12. [~] **CI do GitHub** (`.github/workflows/windows.yml`): a única execução, em `e895311`,
+    **falhou no Configure**; os consertos vieram depois e não foram empurrados. Empurrar e
+    reexecutar antes de marcar o job de testes como obrigatório.
+13. [x] **Portátil**: descompactar `Amplia-<versão>-x86_64-portable.zip` numa pasta
     qualquer, rodar `amplia.exe` e conferir que `data\amplia.ini` e `data\library.db`
     nascem ao lado (nada em `%APPDATA%`); mover a pasta e conferir que continua funcionando.
+    Falta só o caso de a pasta não permitir gravar.
 
 ## 5. Armadilhas já conhecidas
 
@@ -196,23 +203,43 @@ Ordem sugerida; cada item é um commit pequeno e testável.
 | `src/ui/main_window.cpp:385` | `makeMediaServer(..., winId())` já está condicionado |
 | `CMakeLists.txt` | `if(WIN32)` com os alvos do vcpkg |
 | `packaging/windows/` | `.ico`, `.manifest`, `.rc.in`, `.iss` |
-| `scripts/build-windows.ps1` | roteiro completo (não executado ainda) |
+| `scripts/build-windows.ps1` | executado em 13/12: gera instalador, portátil e `SHA256SUMS` |
 
-## 7. Como retomar depois do login no Windows
+## 7. Como retomar (recompilar e publicar)
 
-```powershell
-git clone https://github.com/cassiofiorin/amplia
-cd amplia
-git log --oneline -5           # conferir que está no commit do spike
-# ambiente da seção 2, depois:
-.\scripts\build-windows.ps1
+A cópia de trabalho no Windows **não é** o repositório do disco compartilhado: ela vive
+em `J:\Amplia\amplia-win`, fora de caminho com espaço (ver seção 8, primeiro achado).
+O repositório canônico é este. Sem GitHub naquelas máquinas, o transporte é um bundle:
+
+```bash
+# na máquina Linux, dentro do repositório
+git bundle create /run/media/system/Cassio_Arquivos/Amplia/amplia.bundle main
 ```
 
-Se o `vcpkg install` demorar, `-SkipVcpkg` reaproveita o que já foi instalado.
+```powershell
+# no Windows, na cópia de trabalho
+git pull /run/media/system/Cassio_Arquivos/Amplia/amplia.bundle main
+```
 
-O primeiro erro de compilação é o dado mais valioso: **cole o bloco completo do erro
-(arquivo:linha + mensagem)** no `docs/WINDOWS.md` ou direto no `ANDAMENTO.md`, para o
-próximo passo não recomeçar do zero.
+O bundle leva o histórico inteiro num arquivo único e o `pull` falha em vez de aplicar
+pela metade se houver conflito. Alternativa mais limpa: transformar a cópia em
+`git worktree` do repositório, para não existirem dois estados.
+
+Depois, na cópia de trabalho:
+
+```powershell
+.\scripts\setup-windows.ps1     # só na primeira vez (ou depois de trocar de máquina)
+.\scripts\build-windows.ps1     # compila, roda ctest e empacota
+.\scripts\verify-windows-build.ps1
+```
+
+Se o `vcpkg install` demorar, `-SkipVcpkg` reaproveita o que já foi instalado. O
+`build-windows.ps1` gera `dist\Amplia-<versão>-x86_64-setup.exe`,
+`dist\Amplia-<versão>-x86_64-portable.zip` e `dist\SHA256SUMS`.
+
+O dado mais valioso de cada rodada é o **log do build**: guarde o bloco completo do erro
+(arquivo:linha + mensagem) e a causa em `docs/WINDOWS.md` (seção 8) ou no
+`ANDAMENTO.md`, para o próximo passo não recomeçar do zero.
 ## 8. Achados do spike Windows (2026-12-13)
 
 * **Espaço no caminho quebra o link do vcpkg.** Compilar um clone em

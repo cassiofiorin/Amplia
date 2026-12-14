@@ -1,9 +1,13 @@
 // Saída de áudio do Windows: WASAPI em modo compartilhado.
 //
-// ATENÇÃO: este arquivo ainda NÃO foi compilado no Windows — faz parte do andaime
-// do port (D-172) e o spike do dualboot valida. O desenho segue o que o projeto já
-// faz no PipeWire: uma thread de áudio puxa N frames do motor e entrega ao
-// dispositivo, no formato float intercalado de `kChannels` canais.
+// Compilado e executado no Windows no spike de 13/12 (D-172): o `.exe` toca a
+// biblioteca pelo mixer compartilhado. O desenho segue o que o projeto já faz no
+// PipeWire: uma thread de áudio puxa N frames do motor e entrega ao dispositivo, no
+// formato float intercalado de `kChannels` canais.
+//
+// Pendências conhecidas: o motor é fixo em 48 kHz e este arquivo aceita a taxa do mix
+// (num dispositivo a 44,1 kHz o som sairia mais grave — recusar ou reamostrar); e o
+// buffer mono de `scratch` deveria ser pré-alocado em `start()`, não no laço de render.
 //
 // Decisões:
 //  * modo **compartilhado** (o Windows mistura com os outros apps, volume do sistema

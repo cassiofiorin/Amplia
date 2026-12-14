@@ -1,10 +1,9 @@
 // SMTC no Windows desktop (C++/WinRT).
 //
-// ATENÇÃO: este arquivo ainda NÃO foi compilado no Windows — faz parte do
-// andaime do port (D-172). A ordem de coisas aqui (interop por HWND, eventos de
-// botão, miniatura) é a documentada pela Microsoft, mas o spike do dualboot é
-// quem valida. O que já está decidido: sem SMTC o app continua funcionando; o
-// player só não aparece no controle de mídia do sistema.
+// Compilado e executado no Windows no spike de 13/12 (D-172). Falta a conferência
+// visual numa barra de mídia real (botões, título/artista) e a miniatura, que segue
+// como TODO. Sem SMTC o app continua funcionando: o player só não aparece no controle
+// de mídia do sistema.
 #include "wamp/smtc_server.h"
 
 #if defined(_WIN32)

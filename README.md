@@ -61,7 +61,8 @@ leitura de tag e o autotag é escrita de tag.
 bundle Flatpak, o AppImage, o `.deb`, o `.rpm` e o portátil `.tar.gz` com tudo dentro — Qt,
 FFmpeg e TagLib —, então eles abrem em qualquer distribuição com glibc 2.36 ou mais nova. O
 alvo original continua sendo o Fedora Atomic/Bazzite, onde Flatpak é o caminho normal; o que
-resta da **F7** é a publicação no Flathub e o port para **Windows**.
+resta da **R2.1** (era F7) é a publicação no Flathub e a publicação do **Windows** — o port
+já compila, roda e empacota desde 13/12 (veja [`docs/WINDOWS.md`](docs/WINDOWS.md)).
 
 | Fase | Entrega | Situação |
 |---|---|---|
@@ -77,15 +78,15 @@ resta da **F7** é a publicação no Flathub e o port para **Windows**.
 | F5 | Atalhos (paridade de teclado com o original) | **concluída** |
 | F6a/b | Idioma (infraestrutura e inglês completo) | **concluída** |
 | F3 | Biblioteca SQLite: árvore, busca, filtros, varredura incremental, estrelas, playcount | **concluída** |
-| F4 | Tags, capa e identidade: autotag por texto no MusicBrainz, gravação de tags e capa | próxima |
-| F4B | Conversão de formatos: MP3, FLAC, Opus e Vorbis, com fila e tags junto (depois da F7) | planejada |
+| F4 | Tags, capa e identidade: autotag por texto no MusicBrainz, gravação de tags e capa | **concluída** |
+| F10 (era F4B) | Conversão de formatos: MP3, FLAC, Opus e Vorbis, com fila e tags junto (depois da R2.1) | planejada |
 | F4C | Avaliação rápida da biblioteca: BPM e tom sem tocar som | **concluída** |
 | F5 | Análises compartilhadas: BPM e tom por obra, exportar, pré-visualizar, importar e desfazer | **concluída** |
-| F6 | Perfis compartilhados: humor, mistura e léxico com nome e autor (condicional à adesão) | aguardando uso |
+| F13 (era F6) | Perfis compartilhados: humor, mistura e léxico com nome e autor (condicional à adesão) | aguardando uso |
 | F6c | Documentação pública (este README bilíngue, `NOTICE`) | **concluída** |
-| F7 | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | **em andamento** — os quatro Linux saem desde a 1.3.2; faltam Flathub e Windows |
-| F8 | Skins clássicas `.wsz` (a comunidade pode assumir) | fim da fila |
-| F9 | Plugins `.so` (DSP/visualização) | adiada |
+| R2.1 (era F7) | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | **em andamento** — os quatro Linux saem desde a 1.3.2 e o Windows compila desde 13/12; faltam Flathub e publicar o `.exe` |
+| F12 (era F8) | Skins clássicas `.wsz` (a comunidade pode assumir) | fim da fila |
+| F11 (era F9) | Plugins `.so` (DSP/visualização) | adiada |
 | F2D.1 | Acoplamento de janelas (só X11) | avaliado, não planejado |
 | RC1 | Primeiro pacote público (`v0.1.0-rc1`) | **publicada** |
 | 0.9.1 | Fila, Humor, Rádio local, Ajuda bilíngue; menu e arrasto na Biblioteca (`v0.9.1`) | publicado |
@@ -105,7 +106,7 @@ resta da **F7** é a publicação no Flathub e o port para **Windows**.
 
 Cada fase concluída sai numa versão com **todos os formatos de empacotamento** disponíveis.
 Desde a 1.3.2 são cinco: Flatpak (o de suporte), AppImage, `.deb`, `.rpm` e o portátil
-`.tar.gz`. O Flathub e o port para Windows são o que resta da F7.
+`.tar.gz`. O Flathub e a publicação do Windows são o que resta da R2.1.
 
 O que já funciona está descrito em [**O que funciona hoje**](#o-que-funciona-hoje), mais
 abaixo. O detalhe de cada decisão está em [`docs/DECISIONS.md`](docs/DECISIONS.md) e o
@@ -783,7 +784,9 @@ tag work and autotag is writing tags — the same code, done once.
 with the Flatpak bundle, an AppImage, a `.deb`, an `.rpm` and a portable `.tar.gz` with
 everything inside — Qt, FFmpeg and TagLib — so they open on any distribution with glibc 2.36
 or newer. The original target is still Fedora Atomic/Bazzite, where Flatpak is the normal
-path; what is left of **F7** is the Flathub listing and the **Windows** port.
+path; what is left of **R2.1** (was F7) is the Flathub listing and **shipping** the Windows
+build — the port itself compiles, runs and packages since 13/12 (see
+[`docs/WINDOWS.md`](docs/WINDOWS.md)).
 
 | Phase | Delivery | Status |
 |---|---|---|
@@ -799,15 +802,15 @@ path; what is left of **F7** is the Flathub listing and the **Windows** port.
 | F5 | Shortcuts (keyboard parity with the original) | **done** |
 | F6a/b | Language (infrastructure and full English) | **done** |
 | F3 | SQLite library: view tree, search, filters, incremental scan, stars, play count | **done** |
-| F4 | Tags, artwork and identity: text-based MusicBrainz autotag, tag writing and artwork | next |
-| F4B | Format conversion: MP3, FLAC, Opus and Vorbis, with a queue and tags carried over (after F7) | planned |
+| F4 | Tags, artwork and identity: text-based MusicBrainz autotag, tag writing and artwork | **done** |
+| F10 (was F4B) | Format conversion: MP3, FLAC, Opus and Vorbis, with a queue and tags carried over (after R2.1) | planned |
 | F4C | Quick library evaluation: BPM and key without playing a sound | **done** |
 | F5 | Shared analysis: BPM and key per work, export, preview, import and undo | **done** |
-| F6 | Shared profiles: mood, blend and lexicon with a name and an author (conditional on adoption) | waiting for use |
+| F13 (was F6) | Shared profiles: mood, blend and lexicon with a name and an author (conditional on adoption) | waiting for use |
 | F6c | Public documentation (this bilingual README, `NOTICE`) | **done** |
-| F7 | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | **in progress** — the four Linux formats ship since 1.3.2; Flathub and Windows remain |
-| F8 | Classic `.wsz` skins (the community may take it) | end of the line |
-| F9 | `.so` plugins (DSP/visualization) | deferred |
+| R2.1 (was F7) | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | **in progress** — the four Linux formats ship since 1.3.2 and Windows compiles since 13/12; Flathub and shipping the `.exe` remain |
+| F12 (was F8) | Classic `.wsz` skins (the community may take it) | end of the line |
+| F11 (was F9) | `.so` plugins (DSP/visualization) | deferred |
 | F2D.1 | Window snapping (X11 only) | evaluated, not planned |
 | RC1 | First public bundle (`v0.1.0-rc1`) | **released** |
 | 0.9.1 | Queue, Humor, Local Radio, bilingual help; library menu and drag (`v0.9.1`) | released |
@@ -827,7 +830,7 @@ path; what is left of **F7** is the Flathub listing and the **Windows** port.
 
 Every finished phase ships a version with **every packaging format** available at the time.
 Since 1.3.2 that is five: Flatpak (the supported one), AppImage, `.deb`, `.rpm` and the
-portable `.tar.gz`. Flathub and the Windows port are what is left of F7.
+portable `.tar.gz`. Flathub and shipping the Windows build are what is left of R2.1.
 
 What already works is described in [**What works today**](#what-works-today). Each decision
 is detailed in [`docs/DECISIONS.md`](docs/DECISIONS.md) and the plan in

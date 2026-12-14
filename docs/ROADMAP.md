@@ -96,8 +96,8 @@ e troca de faixa sem silêncio. Ordem pensada para não refazer trabalho de áud
 2. **MPRIS2** (integração) — **feito**: player, metadata, volume, sorteio, seek, next/previous: `org.mpris.MediaPlayer2.amplia` com `Play/Pause/Next/Previous`,
    `Metadata` (`xesam:title/artist/album`, `mpris:length`) e
    `Position`. Sem D-Bus de entrada (controle remoto) nesta rodada.
-3. **Scrobbling** — **implementado em 2026-11-19**: módulo `amplia/src/scrobble/` com
-   `amplia::Scrobbler` (Qt Network, sem libcurl), regra >30 s e 50%/4 min, fila em JSON com
+3. **Scrobbling** — **implementado em 2026-11-19**: módulo `src/scrobble/` com
+   `wamp::Scrobbler` (Qt Network, sem libcurl), regra >30 s e 50%/4 min, fila em JSON com
    retry em backoff, `track.updateNowPlaying`/`track.scrobble` (Last.fm) e
    `/1/submit-listens` (ListenBrainz). Configuração em `Preferências ▸ Scrobbling`, com
    "Conectar com o Last.fm…" (auth.getToken → navegador → auth.getSession) e teste de token
@@ -650,22 +650,21 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
 - [ ] **R2.1h — uma release só**: a tag `vX.Y.Z` gera Flatpak + AppImage + `.deb` + `.rpm` +
       `.tar.gz` no mesmo workflow, com checksums e notas de versão.
 
-- [~] **R2.1i — Windows**: **andaime escrito (D-172), spike pendente**. Costura pronta
-      (`IMediaServer`/`MediaHooks`, `makeDefaultAudioOutput()`, WASAPI compartilhado com
-      buffer de 30 ms, SMTC por C++/WinRT), CMake com ramo `WIN32` e aliases do vcpkg,
-      ícone/manifesto/recurso de versão, Inno Setup por usuário (sem UAC), `vcpkg.json`,
-      preset `windows`, workflow `windows.yml` e `scripts/build-windows.ps1`. O roteiro
-      de retomada — ambiente, ordem, erros esperados — está em **`docs/WINDOWS.md`**.
-      Falta compilar no MSVC (nada do ramo Windows foi provado ainda) e conferir na
-      máquina do autor, que tem o `cassio_arquivos` mapeado. Detalhes que seguem valendo:
-      Saída de áudio **WASAPI** por trás do
-      `IAudioOutput` (`src/core/include/amplia/audio_output.h`; hoje só existe
-      `makePipeWireOutput()`), build MSVC + CMake + vcpkg (Qt 6, FFmpeg, TagLib, SQLite), sem
-      sd-bus (o MPRIS vira **SMTC**, o controle de mídia do sistema), bandeja pelo
-      `QSystemTrayIcon`, instalador **Inno Setup** e assinatura de código (decisão de custo a
-      parte: o certificado EV é o que evita o aviso do SmartScreen), DPI e fontes conferidos.
-      Estimativa honesta: **4 a 6 semanas** em tempo parcial; o caminho sem SMTC e sem
-      assinatura sai em ~2 semanas, mas entrega um aviso do Windows na primeira execução.
+- [~] **R2.1i — Windows**: **compilou e rodou no Windows em 13/12**. O spike fechou a parte
+      de código: `IMediaServer`/`MediaHooks`, `makeDefaultAudioOutput()`, WASAPI compartilhado
+      com buffer de 30 ms e MMCSS, SMTC por C++/WinRT, CMake com ramo `WIN32` e aliases do
+      vcpkg, icon/manifesto/recurso de versão, Inno Setup por usuário (sem UAC), `vcpkg.json`,
+      preset `windows`, workflow `windows.yml`, `scripts/setup-windows.ps1` (instala o
+      ambiente) e `scripts/build-windows.ps1` (gera instalador, portátil e `SHA256SUMS`).
+      Provado na máquina do autor: o MSVC compila, o `.exe` toca a mesma biblioteca, o
+      instalador instala e desinstala em silêncio e o portátil cria `data\` ao lado. O diário
+      — ambiente, erros e correções — está em **`docs/WINDOWS.md`**.
+      **Falta**: recompilar instalador e portátil depois do chrome próprio (os artefatos de
+      `dist` são de antes dele), validar a taxa de amostragem (o motor é fixo em 48 kHz e o
+      dispositivo pode estar em 44,1 kHz — recusar ou reamostrar, D-172), validar os botões
+      do SMTC numa barra de mídia real, rodar a CI Windows (a única execução, em `e895311`,
+      falhou no *Configure*) e decidir a assinatura de código (certificado EV é o que evita o
+      SmartScreen; sem ele, o aviso na primeira execução é esperado).
 
 **Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS
 fica fora do roadmap: exigiria CoreAudio e outro ciclo de vida de janela, sem público estimado.
