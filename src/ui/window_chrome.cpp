@@ -322,6 +322,19 @@ bool adjustFramelessMaximizedClient(void* windowHandle, unsigned int wParam, voi
   int frameX = 0;
   int frameY = 0;
   maximizedFrameThickness(hwnd, &frameX, &frameY);
+  // A janela maximizada "clássica" é estendida além da área de trabalho; é essa extensão
+  // que precisa ser descontada. A principal (WS_POPUP com WS_THICKFRAME) já é maximizada
+  // exatamente na área de trabalho — nesse caso descontar a borda criaria uma faixa morta
+  // de 8 px em volta do conteúdo.
+  const HMONITOR monitor = MonitorFromRect(rect, MONITOR_DEFAULTTONEAREST);
+  MONITORINFO monitorInfo{};
+  monitorInfo.cbSize = sizeof(monitorInfo);
+  if (monitor != nullptr && GetMonitorInfoW(monitor, &monitorInfo)) {
+    const RECT& work = monitorInfo.rcWork;
+    const bool extended = rect->left < work.left || rect->top < work.top ||
+                          rect->right > work.right || rect->bottom > work.bottom;
+    if (!extended) return false;
+  }
   rect->left += frameX;
   rect->right -= frameX;
   rect->top += frameY;
