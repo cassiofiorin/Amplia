@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
   Compila o Amplia no Windows e monta o instalador (.exe do Inno Setup).
@@ -88,8 +88,19 @@ Copy-Item $exe $DistDir
 # Qt: plugins (platforms, imageformats, styles) e as DLLs base.
 $windeploy = Join-Path $env:CMAKE_PREFIX_PATH "bin\windeployqt.exe"
 if (-not (Test-Path $windeploy)) { throw "windeployqt não encontrado em $windeploy" }
-& $windeploy --release --no-translations --compiler-runtime --dir $DistDir $exe
-if ($LASTEXITCODE -ne 0) { throw "windeployqt falhou" }
+# PowerShell 5.1 transforma stderr de executável nativo em erro terminante com
+# ErrorActionPreference=Stop (o windeployqt avisa de dxcompiler.dll/dxil.dll mesmo
+# quando termina bem). Deixa o aviso passar e decide pelo código de saída.
+$deployErrorAction = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+  & $windeploy --release --no-translations --compiler-runtime --dir $DistDir $exe 2>&1 |
+    ForEach-Object { Write-Host $_ }
+  $deployExit = $LASTEXITCODE
+} finally {
+  $ErrorActionPreference = $deployErrorAction
+}
+if ($deployExit -ne 0) { throw "windeployqt falhou ($deployExit)" }
 
 # vcpkg: traz as DLLs das dependências (ffmpeg, taglib, sqlite3) para o lado do exe.
 $vcpkgBin = Join-Path $vcpkgInstalled "x64-windows\bin"

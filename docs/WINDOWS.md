@@ -275,9 +275,10 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   instalador instala e desinstala em silêncio (`/VERYSILENT`) sem deixar pasta, e
   o portátil abre com o `data\` criado ao lado do exe.
   Em 14/12/2026 os artefatos foram refeitos depois das correções de janela/áudio:
-  instalador com 25.334.862 bytes (`fb5e8a91c7241fbabdbf7d281ff976e0a98a7dd44dbd7b8e221705d41dc9ab7f`)
-  e portátil com 33.023.406 bytes (`76c0c69dcd04f851a4e3dd9830800cba4af09bdf1708b21592a7a452c1b9996d`);
+  instalador com 25.339.987 bytes (`dcb7c6db24d8fc6158e49feefb9add5d7aba098fc9ad3ee089c51668418561d2`)
+  e portátil com 33.023.407 bytes (`9871f4ffdd51e9f92929de8419c5ee6956bba25c3c7e3cb7d98c302bacc9f9a3`);
   os dez testes passam e o `verify-windows-build.ps1` termina sem falhas.
+  (`build-windows.ps1` agora tolera o aviso de stderr do windeployqt no PowerShell 5.1.)
 * **Literais acentuados no MSVC:** sem `/utf-8` o compilador lê o fonte como CP1252 e os
   testes de normalização textual falham (apóstrofo tipográfico, travessão vira hífen).
   O `CMakeLists.txt` agora passa `/utf-8` em `if(MSVC)`.
