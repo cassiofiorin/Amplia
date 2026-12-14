@@ -665,13 +665,14 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       persistência nativa de posição/tamanho e o encaixe magnético da Biblioteca e da playlist
       externa (sem mover o grupo) e os artefatos finais do commit `b3d790c` (hashes em
       `docs/WINDOWS.md`). No commit `268fc54` vieram a correção da moldura do Equalizador ao
-      reabrir, o ícone do app na taskbar, o título rolante e os botões de mídia/capa na
-      miniatura da taskbar.
+      reabrir, o ícone do app na taskbar, o título rolante e os botões de mídia na miniatura
+      da taskbar; o commit `48fdaea` refaz a adição dos botões no `TaskbarButtonCreated` e
+      retira a capa da miniatura (o `SetThumbnailClip` retorna S_OK sem efeito nesta taskbar
+      Windows 11; decisão do autor, m03349).
       **Falta**: validar os botões do SMTC numa barra de mídia real, rodar a CI Windows (a única
       execução, em `e895311`, falhou no *Configure*), testar a troca de dispositivo de áudio em
       tempo real, validar o download/instalação do auto-update contra uma release real,
-      conferir visualmente os botões/capa da miniatura da taskbar num Windows que mostre os
-      previews e decidir a assinatura de código (certificado EV é o que evita o SmartScreen;
+      decidir a assinatura de código (certificado EV é o que evita o SmartScreen;
       sem ele, o aviso na primeira execução é esperado).
 
 **Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS

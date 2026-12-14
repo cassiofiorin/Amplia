@@ -198,18 +198,19 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
     principal e das outras janelas do Amplia, com folga de 12 px, movendo só a janela
     arrastada; a principal continua com o arrasto e o Aero Snap nativos. Testado com o app
     portátil de teste na principal, na Biblioteca e na playlist externa.
-17. [~] **Equalizador, ícone e miniatura da taskbar (Windows)** — commit `268fc54`. O
+17. [x] **Equalizador, ícone e miniatura da taskbar (Windows)** — commits `268fc54` e
+    `48fdaea`. O
     Equalizador voltava com borda branca ao reabrir porque o HWND recriado pelo Qt trazia
     de volta `WS_CAPTION`; `ensureResizeFrame` agora tira a legenda e o filtro de chrome
     reaplica o estilo no `Show`. O logo passou a vir do ícone embutido no executável quando
     o tema não existe. O título da janela rola na taskbar (enquanto toca ou está pausado,
     acima de 24 caracteres), e a barra própria mostra o nome completo. A miniatura ganhou
-    os botões Anterior/Reproduzir-Pausar/Próxima (`ITaskbarList3::ThumbBarAddButtons`) e o
-    recorte na capa do álbum (`SetThumbnailClip`). Testados o Equalizador fechado/reaberto,
-    o logo e o título rolante; a criação dos botões e o recorte retornaram sucesso, mas
-    **não** há previews de miniatura nesta máquina (o hover não abre miniatura nem para
-    outros apps), então o visual deles ainda depende de conferência num Windows que mostre
-    os previews.
+    os botões Anterior/Reproduzir-Pausar/Próxima (`ITaskbarList3::ThumbBarAddButtons`).
+    Testados visualmente o Equalizador fechado/reaberto, o logo, o título rolante e os
+    botões: o preview abre ao passar o mouse no **ícone** do botão da taskbar (não no
+    rótulo) e os três botões aparecem. A capa do álbum na miniatura foi tentada com
+    `SetThumbnailClip`, que retornou S_OK mas não teve efeito na taskbar Windows 11 deste
+    ambiente; conforme decisão do autor (m03349), a capa não foi implementada.
 
 ## 5. Armadilhas já conhecidas
 
@@ -319,7 +320,7 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   `GetCursorPos`/`GetWindowRect`/`SetWindowPos`, encaixe de 12 px nas bordas do monitor e das
   janelas do Amplia, sem mover o grupo. A janela principal mantém o arrasto e o Aero Snap
   nativos.
-* **Chrome recriado e taskbar (14/12, commit `268fc54`):** o Equalizador e as outras
+* **Chrome recriado e taskbar (14/12, commits `268fc54` e `48fdaea`):** o Equalizador e as outras
   auxiliares ainda carregavam `WS_CAPTION`; quando o Qt recriava o HWND ao reexibir (por
   exemplo depois de `setWindowFlag(Qt::Tool)`), a moldura branca voltava. `WS_CAPTION` agora
   sai em `ensureResizeFrame` e o filtro de `Show` reaplica o estilo e reposiciona a `TitleBar`.
@@ -327,10 +328,13 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   fallback. O título da taskbar é atualizado a cada ~400 ms a partir de `updateWindowTitle`,
   com o nome completo guardado na property `ampliaStaticTitle` para a barra própria. Os
   botões de mídia usam `ITaskbarList3` (`THB_ICON|THB_TOOLTIP|THB_FLAGS`) e o `WM_COMMAND`
-  com `THBN_CLICKED`; a capa da miniatura usa `SetThumbnailClip` com as coordenadas da área
-  `DisplayPanel::coverRect()`, convertidas para pixels físicos. Nesta máquina o taskbar está
-  em "nunca combinar" e não abre preview de miniatura para nenhum app; a conferência visual
-  dos botões/capa ficou pendente.
+  com `THBN_CLICKED`. O botão da taskbar só existe depois do primeiro `Show`: a adição
+  precisa ser refeita quando chega a mensagem `TaskbarButtonCreated`
+  (`RegisterWindowMessageW("TaskbarButtonCreated")`), com `forceAdd`, porque
+  `ThumbBarAddButtons`/`ThumbBarUpdateButtons` antes disso retornam S_OK sem efeito. A capa
+  na miniatura via `SetThumbnailClip` retorna S_OK, mas não recorta o preview nesta taskbar
+  Windows 11; foi retirada do código (decisão do autor, m03349). O preview de miniatura
+  abre com o ponteiro no ícone do app, não no texto do botão.
 * **Literais acentuados no MSVC:** sem `/utf-8` o compilador lê o fonte como CP1252 e os
   testes de normalização textual falham (apóstrofo tipográfico, travessão vira hífen).
   O `CMakeLists.txt` agora passa `/utf-8` em `if(MSVC)`.
