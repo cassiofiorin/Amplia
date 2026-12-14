@@ -4403,13 +4403,6 @@ void MainWindow::showEvent(QShowEvent* event) {
     // ciclo da fila de eventos e depois de um instante.
     QTimer::singleShot(0, this, attach);
     QTimer::singleShot(300, this, attach);
-    // A miniatura pode ser criada depois do attach; reaplica o recorte da capa para
-    // não ficar com a miniatura antiga (ou inteira) depois de esconder na bandeja.
-    QTimer::singleShot(350, this, [this] {
-      if (taskbar_ == nullptr) return;
-      taskbarClip_ = QRect();
-      updateTaskbarCover();
-    });
   }
 #endif
   schedulePendingPlaylistOpen();
@@ -4489,6 +4482,16 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
   // hit-test nativo (o arrasto continua no Qt, via startSystemMove da TitleBar).
   if (eventType == QByteArrayLiteral("windows_generic_MSG") && message != nullptr) {
     MSG* msg = static_cast<MSG*>(message);
+    if (taskbar_ != nullptr && msg->message != 0 &&
+        msg->message == wamp::ui::taskbarButtonCreatedMessage()) {
+      // O Explorer só cria o botão depois do primeiro Show (e o recria ao voltar
+      // da bandeja ou reiniciar). ThumbBarAddButtons antes disso retorna S_OK sem
+      // efeito; é aqui que os botões entram de fato.
+      taskbar_->attach(this, tr("Faixa anterior"), tr("Reproduzir"), tr("Pausar"),
+                       tr("Próxima faixa"), true);
+      *result = 0;
+      return true;
+    }
     if (msg->message == WM_COMMAND && taskbar_ != nullptr) {
       const int button = taskbar_->clickedButton(static_cast<unsigned int>(msg->wParam));
       if (button != 0) {
@@ -7058,27 +7061,6 @@ void MainWindow::updateWindowTitle() {
   if (windowTitle() != shown) setWindowTitle(shown);
 }
 
-void MainWindow::updateTaskbarCover() {
-  if (taskbar_ == nullptr || display_ == nullptr) return;
-  if (isMinimized()) {
-    // O Windows pode recusar o recorte enquanto a janela está minimizada; zera para
-    // reaplicar quando ela voltar.
-    taskbarClip_ = QRect();
-    return;
-  }
-  QRect clip;
-  if (!artPath_.empty() && display_->hasAlbumArt()) {
-    const QRect cover = display_->coverRect();
-    if (!cover.isNull()) clip = QRect(display_->mapTo(this, cover.topLeft()), cover.size());
-  }
-  if (clip == taskbarClip_) return;
-  taskbarClip_ = clip;
-  const qreal scale = devicePixelRatioF();
-  const QRect deviceClip(qRound(clip.x() * scale), qRound(clip.y() * scale),
-                         qRound(clip.width() * scale), qRound(clip.height() * scale));
-  taskbar_->setThumbnailClip(deviceClip);
-}
-
 void MainWindow::refresh() {
   // A faixa em reprodução é referência em três lugares: playlist, Biblioteca e Ir para a
   // faixa. A marca sai daqui para não depender de cada caminho que troca de faixa.
@@ -7120,7 +7102,6 @@ void MainWindow::refresh() {
 
   updateWindowTitle();
   if (taskbar_ != nullptr) taskbar_->setPlaying(state == wamp::PlaybackState::Playing);
-  updateTaskbarCover();
 
   if (mpris_) {
     mpris_->refreshStatus();

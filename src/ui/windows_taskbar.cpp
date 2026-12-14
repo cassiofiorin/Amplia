@@ -68,6 +68,15 @@ void fillButton(THUMBBUTTON& button, UINT id, HICON icon, const QString& tip) {
 }  // namespace
 #endif
 
+unsigned int taskbarButtonCreatedMessage() {
+#if defined(Q_OS_WIN)
+  static const UINT message = RegisterWindowMessageW(L"TaskbarButtonCreated");
+  return message;
+#else
+  return 0;
+#endif
+}
+
 WindowsTaskbar::WindowsTaskbar() : impl_(std::make_unique<Impl>()) {}
 
 WindowsTaskbar::~WindowsTaskbar() {
@@ -81,7 +90,7 @@ WindowsTaskbar::~WindowsTaskbar() {
 }
 
 void WindowsTaskbar::attach(QWidget* window, const QString& previousTip, const QString& playTip,
-                            const QString& pauseTip, const QString& nextTip) {
+                            const QString& pauseTip, const QString& nextTip, bool forceAdd) {
 #if defined(Q_OS_WIN)
   if (window == nullptr) return;
   const HWND hwnd = reinterpret_cast<HWND>(window->winId());
@@ -115,6 +124,7 @@ void WindowsTaskbar::attach(QWidget* window, const QString& previousTip, const Q
     fillButton(buttons[2], Next, impl_->nextIcon, impl_->nextTip);
   };
 
+  if (forceAdd) impl_->buttonsAdded = false;
   if (impl_->buttonsAdded && impl_->hwnd == hwnd) {
     // O botão da taskbar é recriado quando a janela é escondida (ex.: bandeja) e
     // reaparece; a barra de miniaturas fica presa ao botão antigo. Atualizar primeiro
@@ -151,21 +161,6 @@ void WindowsTaskbar::setPlaying(bool playing) {
   impl_->taskbar->ThumbBarUpdateButtons(impl_->hwnd, 3, buttons);
 #else
   Q_UNUSED(playing);
-#endif
-}
-
-void WindowsTaskbar::setThumbnailClip(const QRect& clientRect) {
-#if defined(Q_OS_WIN)
-  if (impl_->taskbar == nullptr || impl_->hwnd == nullptr) return;
-  if (clientRect.isNull()) {
-    impl_->taskbar->SetThumbnailClip(impl_->hwnd, nullptr);
-    return;
-  }
-  RECT rect{clientRect.left(), clientRect.top(), clientRect.right() + 1,
-            clientRect.bottom() + 1};
-  impl_->taskbar->SetThumbnailClip(impl_->hwnd, &rect);
-#else
-  Q_UNUSED(clientRect);
 #endif
 }
 
