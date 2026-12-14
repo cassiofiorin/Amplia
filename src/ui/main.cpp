@@ -9,8 +9,13 @@
 #include <QStringList>
 #include <QTimer>
 #include <QSettings>
+#include <QThread>
 
 #include <memory>
+
+#if defined(Q_OS_WIN)
+#include <windows.h>
+#endif
 
 #include "check_style.h"
 #include "main_window.h"
@@ -26,6 +31,21 @@ namespace {
 // socket abstrato no Linux, então não depende de arquivo no disco nem do /tmp do
 // sandbox do Flatpak.
 constexpr auto kInstanceName = "io.github.cassiofiorin.Amplia.instance";
+
+#if defined(Q_OS_WIN)
+// QLocalServer no Windows cria um named pipe com PIPE_UNLIMITED_INSTANCES, então dois
+// listen() no mesmo nome não se excluem. O mutex mantém um único dono da instância
+// enquanto o processo principal estiver vivo.
+struct UniqueMutexHandle {
+  HANDLE value = nullptr;
+  UniqueMutexHandle() = default;
+  ~UniqueMutexHandle() {
+    if (value) CloseHandle(value);
+  }
+  UniqueMutexHandle(const UniqueMutexHandle&) = delete;
+  UniqueMutexHandle& operator=(const UniqueMutexHandle&) = delete;
+};
+#endif
 
 }  // namespace
 
@@ -99,21 +119,60 @@ int main(int argc, char** argv) {
 #endif
   QApplication::setWindowIcon(appIcon);
 
-  // Já existe um Amplia tocando? Manda os arquivos para ele e sai — sem segunda janela,
-  // sem segundo dono do nome MPRIS.
-  {
+  // Manda flags/arquivos para a instância que já está aberta. O socket é restrito ao
+  // usuário atual: outro processo local não pode injetar caminhos nem abrir Preferências.
+  const QString instanceName = QString::fromLatin1(kInstanceName);
+  const auto sendToRunningInstance = [&] {
     QLocalSocket probe;
-    probe.connectToServer(QString::fromLatin1(kInstanceName));
-    if (probe.waitForConnected(300)) {
-      QByteArray payload;
-      if (showPlaylist) payload += QByteArrayLiteral("\x1fplaylist\n");
-      if (showPreferences) payload += QByteArrayLiteral("\x1fpreferences\n");
-      for (const QString& file : files) payload += file.toUtf8() + '\n';
-      probe.write(payload);  // só flags/arquivos; vazio = trazer a janela existente para a frente
-      probe.flush();
-      probe.waitForBytesWritten(300);
-      probe.disconnectFromServer();
-      return 0;
+    probe.connectToServer(instanceName);
+    if (!probe.waitForConnected(300)) return false;
+    QByteArray payload;
+    if (showPlaylist) payload += QByteArrayLiteral("\x1fplaylist\n");
+    if (showPreferences) payload += QByteArrayLiteral("\x1fpreferences\n");
+    for (const QString& file : files) payload += file.toUtf8() + '\n';
+    probe.write(payload);  // vazio = trazer a janela existente para a frente
+    probe.flush();
+    probe.waitForBytesWritten(300);
+    probe.disconnectFromServer();
+    return true;
+  };
+
+  // Toma o nome da instância ANTES de criar a janela. No Windows o mutex nomeado define
+  // o dono; nos demais sistemas, o listen exclusivo. Quem não é dono entrega os
+  // argumentos e sai. A janela do vencedor pode ainda não existir neste instante — as
+  // conexões ficam na fila do servidor até o event loop.
+#if defined(Q_OS_WIN)
+  UniqueMutexHandle instanceMutex;
+  SetLastError(0);
+  instanceMutex.value =
+      CreateMutexW(nullptr, FALSE, L"Local\\io.github.cassiofiorin.Amplia.instance");
+  if (instanceMutex.value != nullptr && GetLastError() == ERROR_ALREADY_EXISTS) {
+    // A primeira instância pode ainda estar criando a janela/servidor: espera ele
+    // responder antes de desistir.
+    bool sent = false;
+    for (int attempt = 0; attempt < 10 && !sent; ++attempt) {
+      sent = sendToRunningInstance();
+      if (!sent) QThread::msleep(100);
+    }
+    if (sent) return 0;
+    qWarning("amplia: instância única já existe, mas não respondeu");
+    return 1;
+  }
+  if (instanceMutex.value == nullptr) {
+    qWarning("amplia: não foi possível criar o mutex da instância única");
+  }
+#endif
+  QLocalServer server;
+  server.setSocketOptions(QLocalServer::UserAccessOption);
+  if (!server.listen(instanceName)) {
+    if (sendToRunningInstance()) return 0;
+    // Fechar à força (flatpak kill, SIGKILL, encerrar pelo Gerenciador de Tarefas)
+    // deixa o endpoint para trás. Como a sonda não achou ninguém vivo, ele é resto:
+    // apaga e escuta de novo.
+    QLocalServer::removeServer(instanceName);
+    if (!server.listen(instanceName)) {
+      qWarning("amplia: instância única indisponível (%s); abrir duas vai duplicar o player",
+               qPrintable(server.errorString()));
     }
   }
 
@@ -131,22 +190,8 @@ int main(int argc, char** argv) {
     *current = std::move(fresh);
     previous->deleteLater();
   });
-  (*current)->show();
-
-  // Escape de depuração: exercita o caminho de "Reiniciar agora" sem clicar no diálogo.
-  if (AMPLIA_TEST_HOOK("AMPLIA_RESTART_TEST")) {
-    QTimer::singleShot(1200, &app, [&app, current] {
-      QSettings settings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
-      settings.setValue(QStringLiteral("general/language"),
-                        qEnvironmentVariable("AMPLIA_RESTART_TEST"));
-      settings.sync();
-      if (*current) (*current)->restartForLanguage();
-    });
-  }
-
   // Servidor da instância única: cada conexão traz caminhos (um por linha) que
   // entram na playlist da janela que já está aberta.
-  QLocalServer server;
   QObject::connect(&server, &QLocalServer::newConnection, &server, [&server, current] {
     while (QLocalSocket* socket = server.nextPendingConnection()) {
       // Um buffer por conexão: várias instâncias abrindo arquivos ao mesmo tempo
@@ -156,11 +201,12 @@ int main(int argc, char** argv) {
                        [socket, pending] { pending->append(socket->readAll()); });
       QObject::connect(socket, &QLocalSocket::disconnected, socket, [socket, current, pending] {
         pending->append(socket->readAll());
+        QByteArray payload = *pending;
         QStringList incoming;
         bool openPlaylist = false;
         bool openPreferences = false;
         const QStringList lines =
-            QString::fromUtf8(*pending).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+            QString::fromUtf8(payload).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
         for (const QString& line : lines) {
           if (line == QStringLiteral("\x1fplaylist")) {
             openPlaylist = true;
@@ -187,16 +233,18 @@ int main(int argc, char** argv) {
       });
     }
   });
-  if (!server.listen(QString::fromLatin1(kInstanceName))) {
-    // Fechar à força (`flatpak kill`, SIGKILL) deixa o arquivo do socket para trás: o
-    // listen seguinte falha com "Address already in use" mesmo sem ninguém escutando, e a
-    // instância única para de proteger. A sonda acima já não achou ninguém vivo — então o
-    // arquivo é resto: apaga e escuta de novo.
-    QLocalServer::removeServer(QString::fromLatin1(kInstanceName));
-    if (!server.listen(QString::fromLatin1(kInstanceName))) {
-      qWarning("amplia: instância única indisponível (%s); abrir duas vai duplicar o player",
-               qPrintable(server.errorString()));
-    }
+
+  (*current)->show();
+
+  // Escape de depuração: exercita o caminho de "Reiniciar agora" sem clicar no diálogo.
+  if (AMPLIA_TEST_HOOK("AMPLIA_RESTART_TEST")) {
+    QTimer::singleShot(1200, &app, [&app, current] {
+      QSettings settings(wamp::ui::settingsFileForTests(), QSettings::IniFormat);
+      settings.setValue(QStringLiteral("general/language"),
+                        qEnvironmentVariable("AMPLIA_RESTART_TEST"));
+      settings.sync();
+      if (*current) (*current)->restartForLanguage();
+    });
   }
 
   // Pasta na linha de comando entra pela varredura; arquivo toca direto.
