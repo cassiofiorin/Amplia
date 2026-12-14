@@ -128,6 +128,13 @@ QString safeFileName(QString value) {
 bool writeScript(const QString& path, const QString& text) {
   QFile file(path);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+  // O PowerShell 5.1 lê .ps1 sem BOM como ANSI; com BOM ele respeita o UTF-8. Sem
+  // isso, caminhos com acento (por exemplo %LOCALAPPDATA% de usuário com nome
+  // acentuado) quebram o ajudante na primeira linha.
+  if (path.endsWith(QStringLiteral(".ps1"), Qt::CaseInsensitive)) {
+    const QByteArray bom("\xEF\xBB\xBF");
+    if (file.write(bom) != bom.size()) return false;
+  }
   const QByteArray bytes = text.toUtf8();
   return file.write(bytes) == bytes.size();
 }
@@ -644,9 +651,11 @@ bool confirmUpdateInstall(QWidget* parent, const QString& version, const QString
   QObject::connect(yes, &QPushButton::clicked, &dialog, &QDialog::accept);
   later->setFocus(Qt::OtherFocusReason);
   if (dialog.exec() != QDialog::Accepted) return false;
-  const bool started = startUpdateInstaller(version, path, error);
-  if (started) clearPendingUpdate();
-  return started;
+  // A pendência fica gravada até a nova versão rodar: se o ajudante não iniciar
+  // ou falhar, o app volta na versão antiga e pode oferecer a instalação de novo.
+  // Depois de uma atualização bem-sucedida, pendingUpdate() descarta a versão
+  // antiga porque ela deixa de ser mais nova que a atual.
+  return startUpdateInstaller(version, path, error);
 }
 
 bool startUpdateInstaller(const QString& version, const QString& file, QString* error) {
@@ -745,33 +754,49 @@ try {
       Remove-Item -LiteralPath $backupDir -Recurse -Force
     }
     New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
-    Copy-Item -Path (Join-Path $appDir '*') -Destination $backupDir -Recurse -Force
+    Get-ChildItem -LiteralPath $appDir -Force | Copy-Item -Destination $backupDir -Recurse -Force
     $temp = Join-Path ([IO.Path]::GetTempPath()) ("amplia-update-" + [guid]::NewGuid().ToString('N'))
     Expand-Archive -LiteralPath $file -DestinationPath $temp -Force
-    Copy-Item -Path (Join-Path $temp '*') -Destination $appDir -Recurse -Force
+    Get-ChildItem -LiteralPath $temp -Force | Copy-Item -Destination $appDir -Recurse -Force
     Remove-Item -LiteralPath $temp -Recurse -Force
   } else {
     $setup = Start-Process -FilePath $file -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
     if ($setup.ExitCode -ne 0) { throw ("installer exited with " + $setup.ExitCode) }
   }
-  Start-Process -FilePath $exe
-  Write-Log "update $version installed"
 } catch {
-  Write-Log ("failed: " + $_.Exception.Message)
+  $failureMessage = $_.Exception.Message
+  try { Write-Log ("failed: " + $failureMessage) } catch {}
   if (($portable -eq '1') -and ($backupDir -ne '') -and (Test-Path -LiteralPath $backupDir)) {
     try {
       Get-ChildItem -LiteralPath $appDir -Force | Remove-Item -Recurse -Force
-      Copy-Item -Path (Join-Path $backupDir '*') -Destination $appDir -Recurse -Force
+      Get-ChildItem -LiteralPath $backupDir -Force | Copy-Item -Destination $appDir -Recurse -Force
     } catch {
-      Write-Log ("restore failed: " + $_.Exception.Message)
+      try { Write-Log ("restore failed: " + $_.Exception.Message) } catch {}
     }
   } elseif (($backupExe -ne '') -and (Test-Path -LiteralPath $backupExe) -and (Test-Path -LiteralPath $exe)) {
-    try { Copy-Item -LiteralPath $backupExe -Destination $exe -Force } catch { Write-Log ("restore failed: " + $_.Exception.Message) }
+    try {
+      Copy-Item -LiteralPath $backupExe -Destination $exe -Force
+    } catch {
+      try { Write-Log ("restore failed: " + $_.Exception.Message) } catch {}
+    }
   }
+  # A restauração do portátil devolve o diretório inteiro, inclusive o log antigo;
+  # registra a falha depois dela para o diagnóstico não desaparecer.
+  try { Write-Log ("failed: " + $failureMessage) } catch {}
   if (Test-Path -LiteralPath $exe) {
-    try { Start-Process -FilePath $exe } catch { Write-Log ("reopen failed: " + $_.Exception.Message) }
+    try { Start-Process -FilePath $exe } catch { try { Write-Log ("reopen failed: " + $_.Exception.Message) } catch {} }
   }
   exit 1
+}
+# Chegou aqui: a instalação deu certo. Reabrir e registrar são best-effort; uma
+# falha de log ou de reabertura não pode desfazer uma atualização já concluída.
+try { Start-Process -FilePath $exe } catch { try { Write-Log ("reopen failed: " + $_.Exception.Message) } catch {} }
+try { Write-Log "update $version installed" } catch {}
+if (($backupDir -ne '') -and (Test-Path -LiteralPath $backupDir)) {
+  try { Remove-Item -LiteralPath $backupDir -Recurse -Force } catch { try { Write-Log ("backup cleanup failed: " + $_.Exception.Message) } catch {} }
+}
+if (($backupExe -ne '') -and (Test-Path -LiteralPath $backupExe)) {
+  try { Remove-Item -LiteralPath $backupExe -Force } catch { try { Write-Log ("backup cleanup failed: " + $_.Exception.Message) } catch {} }
 }
 )ps1");
   script.replace(QStringLiteral("@PID@"), QString::number(QCoreApplication::applicationPid()));

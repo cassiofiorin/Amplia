@@ -40,6 +40,35 @@ function Need($name, $value, $hint) {
   if (-not $value) { throw "$name não definido. $hint" }
 }
 
+function Get-SignTool {
+  $cmd = Get-Command signtool.exe -ErrorAction SilentlyContinue
+  if ($cmd) { return $cmd.Source }
+  $pf86 = ${env:ProgramFiles(x86)}
+  if ($pf86) {
+    $kits = Join-Path $pf86 'Windows Kits\10\bin'
+    if (Test-Path $kits) {
+      $candidate = Get-ChildItem $kits -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+        Sort-Object FullName -Descending | Select-Object -First 1
+      if ($candidate) { return $candidate.FullName }
+    }
+  }
+  return $null
+}
+
+function Sign-File([string]$path) {
+  if (-not $env:AMPLIA_SIGN_CERT) { return }
+  $signtool = Get-SignTool
+  if (-not $signtool) { throw "signtool.exe não encontrado; instale o Windows SDK" }
+  $signArgs = @('sign', '/fd', 'SHA256', '/a', '/f', $env:AMPLIA_SIGN_CERT)
+  if ($env:AMPLIA_SIGN_PASS) { $signArgs += @('/p', $env:AMPLIA_SIGN_PASS) }
+  $timestamp = $env:AMPLIA_SIGN_TIMESTAMP_URL
+  if (-not $timestamp) { $timestamp = 'http://timestamp.digicert.com' }
+  $signArgs += @('/tr', $timestamp, '/td', 'SHA256', $path)
+  & $signtool @signArgs
+  if ($LASTEXITCODE -ne 0) { throw "signtool falhou para $path" }
+}
+
 Need "VCPKG_ROOT" $env:VCPKG_ROOT "Clone o vcpkg e rode `$env:VCPKG_ROOT = 'C:\vcpkg'`."
 Need "Qt6" $env:CMAKE_PREFIX_PATH "Aponte CMAKE_PREFIX_PATH para a pasta do Qt (ex.: C:\Qt\6.8.0\msvc2022_64)."
 
@@ -117,8 +146,7 @@ Get-ChildItem $DistDir -Filter "*-test.exe" | Remove-Item -Force
 # Assinatura: quando houver certificado, é aqui (signtool). Sem ele, o SmartScreen
 # mostra "editor desconhecido" — aviso conhecido da 1.4.0 (ver docs/EMPACOTAMENTO.md).
 if ($env:AMPLIA_SIGN_CERT) {
-  $signtool = "signtool.exe"
-  & $signtool sign /fd SHA256 /a /f "$env:AMPLIA_SIGN_CERT" /p "$env:AMPLIA_SIGN_PASS" (Join-Path $DistDir "amplia.exe")
+  Sign-File (Join-Path $DistDir "amplia.exe")
 }
 
 if (-not $SkipInstaller) {
@@ -141,6 +169,7 @@ if (-not $SkipInstaller) {
   $isccPath = if ($iscc -is [System.Management.Automation.CommandInfo]) { $iscc.Source } else { $iscc.FullName }
   & $isccPath "/DMyAppVersion=$version" "/DSourceDir=$root\$DistDir" "packaging\windows\amplia.iss"
   if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+  Sign-File (Join-Path $root "dist\Amplia-$version-x86_64-setup.exe")
   Write-Host "pronto: dist\Amplia-$version-x86_64-setup.exe" -ForegroundColor Green
 }
 

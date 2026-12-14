@@ -19,7 +19,9 @@ on:
       - 'src/**'
       - 'packaging/windows/**'
       - 'CMakeLists.txt'
+      - 'CMakePresets.json'
       - 'vcpkg.json'
+      - 'scripts/build-windows.ps1'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
 
@@ -55,6 +57,7 @@ jobs:
           cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows `
+            -DVCPKG_INSTALLED_DIR="${{ github.workspace }}/vcpkg_installed" `
             -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
           if ($LASTEXITCODE -ne 0) { throw "configure falhou" }
 
@@ -67,14 +70,15 @@ jobs:
       - name: Testes
         shell: pwsh
         run: |
+          $env:PATH = "$env:QT_ROOT_DIR\bin;$env:PATH"
           ctest --test-dir build/windows -C RelWithDebInfo --output-on-failure
-          # Teste falhando aparece no log; por ora não derruba o spike (o objetivo é
-          # ver o que o MSVC acusa). Na 1.4.0 vira gate obrigatório.
+          if ($LASTEXITCODE -ne 0) { throw "testes falharam" }
 
       - name: Instalador
         shell: pwsh
         run: |
           choco install innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw "innosetup falhou" }
           ./scripts/build-windows.ps1 -SkipVcpkg -SkipInstaller:$false
         env:
           CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
@@ -85,5 +89,6 @@ jobs:
           name: windows-installer
           path: |
             dist/Amplia-*-x86_64-setup.exe
+            dist/Amplia-*-x86_64-portable.zip
             dist/SHA256SUMS
           if-no-files-found: warn

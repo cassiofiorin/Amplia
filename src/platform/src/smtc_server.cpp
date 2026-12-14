@@ -217,9 +217,13 @@ class SmtcServer final : public IMediaServer {
     music.Title(toHstring(info.title.empty() ? info.path : info.title));
     music.Artist(toHstring(info.artist));
     music.AlbumTitle(toHstring(info.album));
+    // Sem capa na faixa atual, limpa a anterior; caso contrário o SMTC continua
+    // mostrando a arte da faixa passada.
+    winrt::Windows::Storage::Streams::RandomAccessStreamReference thumbnail{nullptr};
     if (hooks_.artPath) {
-      if (auto art = thumbnailFor(hooks_.artPath())) updater.Thumbnail(art);
+      thumbnail = thumbnailFor(hooks_.artPath());
     }
+    updater.Thumbnail(thumbnail);
     updater.Update();
   }
 

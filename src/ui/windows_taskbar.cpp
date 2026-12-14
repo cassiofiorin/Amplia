@@ -29,7 +29,7 @@ struct WindowsTaskbar::Impl {
 #if defined(Q_OS_WIN)
   HWND hwnd = nullptr;
   ITaskbarList3* taskbar = nullptr;
-  bool comInitialized = false;
+  int comRefs = 0;
   bool buttonsAdded = false;
   bool playing = false;
   HICON previousIcon = nullptr;
@@ -85,7 +85,10 @@ WindowsTaskbar::~WindowsTaskbar() {
   for (HICON icon : {impl_->previousIcon, impl_->playIcon, impl_->pauseIcon, impl_->nextIcon}) {
     if (icon != nullptr) DestroyIcon(icon);
   }
-  if (impl_->comInitialized) CoUninitialize();
+  while (impl_->comRefs > 0) {
+    CoUninitialize();
+    --impl_->comRefs;
+  }
 #endif
 }
 
@@ -96,9 +99,20 @@ void WindowsTaskbar::attach(QWidget* window, const QString& previousTip, const Q
   const HWND hwnd = reinterpret_cast<HWND>(window->winId());
   if (hwnd == nullptr) return;
 
+  if (forceAdd && impl_->taskbar != nullptr) {
+    // O Explorer recriou o botão da taskbar (reinício ou saída da bandeja). Um
+    // objeto ITaskbarList3 antigo pode continuar devolvendo S_OK sem falar com a
+    // nova barra; recriá-lo é mais seguro que reaproveitá-lo.
+    impl_->taskbar->Release();
+    impl_->taskbar = nullptr;
+    impl_->buttonsAdded = false;
+  }
+
   if (impl_->taskbar == nullptr) {
-    const HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    impl_->comInitialized = SUCCEEDED(init);
+    if (impl_->comRefs == 0) {
+      const HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+      if (SUCCEEDED(init)) ++impl_->comRefs;
+    }
     if (FAILED(CoCreateInstance(CLSID_TaskbarList, nullptr, CLSCTX_INPROC_SERVER,
                                 IID_ITaskbarList3, reinterpret_cast<void**>(&impl_->taskbar)))) {
       impl_->taskbar = nullptr;

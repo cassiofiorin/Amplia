@@ -22,10 +22,18 @@ QString applicationDataDir() {
 /// "não é portátil" ficava congelado no static de portable()).
 QString executableDir() {
 #ifdef _WIN32
-  wchar_t buffer[MAX_PATH];
-  const DWORD length = GetModuleFileNameW(nullptr, buffer, MAX_PATH);
-  if (length > 0) {
-    return QFileInfo(QString::fromWCharArray(buffer, static_cast<int>(length))).absolutePath();
+  // O caminho do exe pode passar de MAX_PATH (nomes longos/perfis antigos).
+  // GetModuleFileNameW devolve ERROR_INSUFFICIENT_BUFFER e trunca; cresce o buffer.
+  std::wstring buffer(MAX_PATH, L'\0');
+  for (;;) {
+    const DWORD length = GetModuleFileNameW(nullptr, buffer.data(),
+                                            static_cast<DWORD>(buffer.size()));
+    if (length == 0) break;
+    if (length < buffer.size()) {
+      return QFileInfo(QString::fromWCharArray(buffer.data(), static_cast<int>(length))).absolutePath();
+    }
+    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) break;
+    buffer.resize(buffer.size() * 2);
   }
 #endif
   return QCoreApplication::applicationDirPath();
