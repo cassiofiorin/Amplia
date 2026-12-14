@@ -130,9 +130,15 @@ int main(int argc, char** argv) {
     if (showPlaylist) payload += QByteArrayLiteral("\x1fplaylist\n");
     if (showPreferences) payload += QByteArrayLiteral("\x1fpreferences\n");
     for (const QString& file : files) payload += file.toUtf8() + '\n';
-    probe.write(payload);  // vazio = trazer a janela existente para a frente
-    probe.flush();
-    probe.waitForBytesWritten(300);
+    if (!payload.isEmpty()) {
+      const qint64 written = probe.write(payload);
+      if (written != payload.size()) return false;
+      probe.flush();
+      // `waitForBytesWritten` só faz sentido se ainda houver bytes pendentes; quando o
+      // write já entregou tudo ao SO, ele pode retornar false sem haver erro.
+      if (probe.bytesToWrite() > 0 && !probe.waitForBytesWritten(300)) return false;
+      if (probe.bytesToWrite() > 0) return false;
+    }
     probe.disconnectFromServer();
     return true;
   };
