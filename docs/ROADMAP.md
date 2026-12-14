@@ -675,10 +675,18 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       o desconto da borda maximizada a quando o Windows estende a janela além da área de
       trabalho (na principal, cliente final 2560x1032 em 2560x1032); o upgrade de `97b23bf`
       para `486058e` foi ensaiado em `%TEMP%` preservando INI e biblioteca.
+      Nos commits `33a92ab` e `6f8f611` entraram a geometria lógica versionada (DPI), o vão
+      vertical de 8 px e o compacto natural de 283 px, o limite do painel integrado à área
+      útil, a taskbar de largura fixa (40 U+00A0 no título nativo), o ajudante com BOM,
+      pendência preservada, rollback restrito à falha, limpeza de backups e log mantido, o
+      gate de `ctest` e o zip portátil no CI, a assinatura de exe/setup via `signtool` e a
+      recriação do `ITaskbarList3`; `ctest` 11/11, `verify-windows-build.ps1` sem falhas e
+      ajudante de sucesso/falha ensaiado em portátil. Hashes em `docs/WINDOWS.md`.
       **Falta**: validar os botões do SMTC numa barra de mídia real, rodar a CI Windows (a única
       execução, em `e895311`, falhou no *Configure*), testar a troca de dispositivo de áudio em
       tempo real, validar o download/instalação do auto-update contra uma release real,
-      testar DPI 100–200%, multimonitor e VM limpa, e decidir a assinatura de código
+      testar DPI real 100–200% (o 100–200% foi simulado com `QT_SCALE_FACTOR`), multimonitor
+      e VM limpa, e decidir a assinatura de código
       (certificado EV é o que evita o SmartScreen; sem ele, o aviso na primeira execução é
       esperado).
 

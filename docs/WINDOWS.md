@@ -236,6 +236,36 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
     instalação/desinstalação e portátil. A Biblioteca auxiliar não foi aberta no teste visual
     automatizado; o condicional cobre os dois casos. Auto-update real, SMTC em barra real,
     CI Windows, DPI/multimonitor e assinatura continuam pendentes.
+19. [x] **Layout compacto em DPI, taskbar fixa e robustez do ajudante** — commits `33a92ab`
+    e `6f8f611`. A geometria nativa do Windows passou a ser salva em pixels lógicos (DIP),
+    com `window/rectVersion`, `window/playlistRectVersion` e `window/libraryRectVersion` = 2;
+    os retângulos legados em físicos são convertidos pelo DPR da tela (ou pela razão
+    retângulo/tamanho salvo). A largura/altura da Biblioteca também é salva em lógico. O
+    layout central usa vão de 8 px e, no Windows, o compacto natural soma o chrome, o mínimo
+    do layout central e a barra de status: antes o `QMainWindow::sizeHint` sem a barra deixava
+    274 px e o transporte encostava no display. A altura do painel da lista integrada também
+    é limitada à área útil do monitor. Testado: janela 514x283 a 100%, 771x425 a 150% e, em
+    cópia da INI do autor, 612x1030 (painel 747), acima da taskbar. O botão da taskbar usa 40
+    U+00A0 no título nativo (o Qt acrescenta o nome do app) para ficar no tamanho máximo fixo
+    em idle/playing; a barra própria continua sem o preenchimento. No ajudante: BOM UTF-8 no
+    `.ps1`, pendência preservada até a versão nova rodar, rollback só em falha de instalação,
+    limpeza de `.bak-*` no sucesso, `Get-ChildItem -LiteralPath` e log de falha mantido depois
+    da restauração. Testes E2E: sucesso com zip falso (log `update 9.9.9 installed`, sem
+    `.bak`) e falha com zip inválido (app reabre, `.bak` permanece e `update.log` registra
+    `failed: ...`). CI: gate de `ctest`, `-DVCPKG_INSTALLED_DIR`, zip portátil no artefato e
+    paths de PR. Assinatura: `signtool` é procurado nos Windows Kits, com checagem de erro,
+    timestamp opcional e assinatura também do setup; segue sem certificado para teste. A
+    taskbar recria `ITaskbarList3` no `TaskbarButtonCreated` e libera o COM; o SMTC limpa a
+    miniatura quando a faixa não tem capa; `executableDir` aceita caminhos acima de
+    `MAX_PATH`. Validação final: `ctest` 11/11, `verify-windows-build.ps1` sem falhas e build
+    oficial com o setup 25.392.366 bytes
+    (`266bbe274d93a1e0917ce0d8d21c1c0ecc1c1a68307b91b83e302eafd03c1b3c`) e portátil
+    33.096.059 bytes
+    (`fce0657bebd6296eac0aa7dd3b900819b37ba632bedb970a943f5dc70541c327`).
+    **Ainda não validado**: download/instalação contra uma release real (a v1.3.2 publicada
+    não tem asset Windows; publicar continua fora deste escopo), CI Windows remota,
+    assinatura com certificado, DPI real/multimonitor e o comportamento da taskbar em outros
+    temas/configurações.
 
 ## 5. Armadilhas já conhecidas
 
@@ -340,6 +370,11 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   os onze testes passam, o `verify-windows-build.ps1 -Root ...` termina sem falhas e o
   upgrade de `97b23bf` para `486058e` em `%TEMP%` preservou o INI e os 14 arquivos da
   biblioteca.
+  Em 14/12/2026, os artefatos finais dos commits `33a92ab` e `6f8f611` têm:
+  instalador com 25.392.366 bytes
+  (`266bbe274d93a1e0917ce0d8d21c1c0ecc1c1a68307b91b83e302eafd03c1b3c`) e portátil com
+  33.096.059 bytes (`fce0657bebd6296eac0aa7dd3b900819b37ba632bedb970a943f5dc70541c327`);
+  `ctest` 11/11, `verify-windows-build.ps1` sem falhas e `AMPLIA_GIT` do build em `6f8f611`.
   (`build-windows.ps1` agora tolera o aviso de stderr do windeployqt no PowerShell 5.1;
   o verificador precisa de `-Root` quando chamado por `powershell -File`.)
 * **Geometria no frameless e encaixe das auxiliares:** no Windows o
@@ -382,6 +417,15 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   restaura e reabre em falha. A instância única sem arquivos levanta a janela existente e
   aceita as flags de playlist/preferências; argumentos Unicode passam por
   `QCoreApplication::arguments`.
+* **DPI, vão vertical e taskbar fixa (14/12, commits `33a92ab` e `6f8f611`):** guardar o
+  `GetWindowRect` físico e reaplicá-lo no Qt lógico misturava pixels ao reabrir em outro DPI.
+  Os retângulos agora são gravados em DIP com versão 2 e os antigos são convertidos pelo DPR
+  da tela. Antes de mostrar, o `QMainWindow::sizeHint` não somava a barra de status; o
+  compacto natural passou a somar chrome + mínimo do layout central + status (274 → 283 px
+  em 100%, vão de 8 px no topo, entre display/transporte e embaixo). A taskbar Windows 11
+  dimensiona o botão pelo título; 40 U+00A0 no título nativo fazem o botão ficar no máximo
+  fixo sem aparecer na barra própria (`ampliaStaticTitle` continua sem padding). O modo
+  `integrada` encolhe o painel para o rodapé não ficar escondido atrás da taskbar.
 * **Literais acentuados no MSVC:** sem `/utf-8` o compilador lê o fonte como CP1252 e os
   testes de normalização textual falham (apóstrofo tipográfico, travessão vira hífen).
   O `CMakeLists.txt` agora passa `/utf-8` em `if(MSVC)`.
