@@ -278,6 +278,14 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   não reconhecido". O `ref` agora fecha antes da releitura. O temporário da gravação
   segura também mantém a extensão do original (`copia.wamp-tmp.mp3`), porque o TagLib
   decide o formato pelo sufixo do nome.
+* **DLL do TagLib no vcpkg:** o pacote entrega `tag.dll`/`tag_c.dll` (não
+  `taglib*.dll`); `scripts/verify-windows-build.ps1` passou a conferir esses nomes.
+* **`ctest` no Windows:** os testes que usam Qt/rede precisam de
+  `C:\Qt\6.8.3\msvc2022_64\bin` e `vcpkg_installed\x64-windows\bin` no `PATH`; sem
+  isso `musicbrainz_parse` e `tag_journal` saem com `0xc0000135` (DLL não encontrada).
+* **Build script com saída mesclada:** em PowerShell 5.1 com
+  `$ErrorActionPreference='Stop'`, `*>&1` transforma o aviso do `windeployqt` em erro
+  e interrompe o build; rode sem mesclar o stderr (ou use `Start-Transcript`).
 * **Suíte de testes no Windows:** `tests/tag_fixed_at_test.cpp` e
   `tests/share_preview_test.cpp` removem banco/áudio com `error_code` depois de fechar
   o `TagCache` (arquivo travado não sai no Windows); `tests/work_key_test.cpp` só

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Confere o que o build-windows.ps1 deixou: staging, DLLs, instalador e hashes.
 
@@ -71,7 +71,7 @@ if (Test-Path $exe) {
     $expected = @(
         '*Qt6Core*.dll', '*Qt6Gui*.dll', '*Qt6Widgets*.dll', '*Qt6Network*.dll',
         '*avcodec-*.dll', '*avformat-*.dll', '*avutil-*.dll',
-        '*sqlite3*.dll', '*taglib*.dll'
+        '*sqlite3*.dll', 'tag.dll', 'tag_c.dll'
     )
     foreach ($pattern in $expected) {
         $found = @(Get-ChildItem $staging -Filter $pattern -File)
