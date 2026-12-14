@@ -67,7 +67,9 @@ class DisplayPanel final : public QWidget {
   QRect digitRect(int index) const;
 
  signals:
-  /// Pedido de posição, de 0 a 1 da duração (clique ou arrasto na barra).
+  /// Pedido de posição em ms. Clique na barra emite na hora; durante o arrasto o
+  /// display mostra a prévia e o seek final só é emitido ao soltar (evita rajada de
+  /// seeks e chiado no WASAPI).
   void seekRequested(qint64 positionMs);
   /// Clique no relógio: alterna decorrido/restante.
   void timeClicked();
@@ -99,6 +101,8 @@ class DisplayPanel final : public QWidget {
                bool active, const QFontMetrics& metrics);
   void drawGlyph(QPainter& painter, const QRect& area) const;
   void seekTo(const QPoint& pos);
+  qint64 msAt(const QPoint& pos) const;
+  qint64 displayPositionMs() const;
   void resizeEvent(QResizeEvent* event) override;
 
   wamp::PlaybackState state_ = wamp::PlaybackState::Idle;
@@ -119,6 +123,8 @@ class DisplayPanel final : public QWidget {
   QPixmap albumArt_;
   bool remaining_ = false;
   bool dragging_ = false;
+  qint64 dragStartMs_ = -1;
+  qint64 dragPreviewMs_ = -1;
 };
 
 }  // namespace wamp::ui

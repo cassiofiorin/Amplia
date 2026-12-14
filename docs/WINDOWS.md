@@ -25,11 +25,14 @@ com `start(PullFn, sampleRate, channels)`, `stop()`, `setPaused(bool)`, `sampleR
 `channels()`. O player puxa amostras por callback; quem entrega o buffer não sabe em
 que sistema está.
 
-`WasapiOutput` usa **modo compartilhado** (o dispositivo decide o formato e o mixer do
-Windows cuida do resto — exclusivo ficaria melhor, mas quebra quando outro app está
-tocando), `AUDCLNT_STREAMFLAGS_EVENTCALLBACK`, buffer de 30 ms, `AvSetMmThreadCharacteristics(L"Pro Audio")`
-e escreve **silêncio** quando pausado (é o que faz o medidor cair a zero em vez de
-congelar).
+`WasapiOutput` usa **modo compartilhado** (exclusivo ficaria melhor, mas quebra quando
+outro app está tocando), `AUDCLNT_STREAMFLAGS_EVENTCALLBACK`, buffer de 30 ms,
+`AvSetMmThreadCharacteristics(L"Pro Audio")` e escreve **silêncio** quando pausado (é o
+que faz o medidor cair a zero em vez de congelar). O stream é aberto no formato do
+motor (float32, 48 kHz, estéreo) com `AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM` e
+`SRC_DEFAULT_QUALITY`; o Windows converte para o mix do dispositivo. Antes a saída
+abria na taxa do mix e, num dispositivo a 44,1 kHz, o som saía desafinado e deslocava
+as bandas do EQ.
 
 `src/core/src/audio_output_factory.cpp` escolhe no configure: `makeWASAPIOutput()`
 no Windows, `makePipeWireOutput()` no resto. `src/core/src/player_engine.cpp:301`
@@ -152,9 +155,10 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
 2. [x] **FFmpeg no vcpkg**: resolvido com os aliases que o CMake já aceitava
    (`FFMPEG::avcodec` e companhia) e com `-DVCPKG_INSTALLED_DIR` apontando para a raiz.
 3. [x] **TagLib**: `TagLib::tag` no vcpkg; o `tag_c` não foi necessário.
-4. [~] **Ligar o WASAPI**: toca e o som sai. Falta testar a **troca de dispositivo padrão**
-   no meio da música (o backend atual não trata — reiniciar o player resolve) e conferir a
-   **taxa de amostragem**: o motor é fixo em 48 kHz e o dispositivo pode estar em 44,1 kHz.
+4. [~] **Ligar o WASAPI**: toca e o som sai. A taxa de amostragem foi resolvida em
+   14/12 (stream em 48 kHz float estéreo com `AUTOCONVERTPCM`). Falta testar a **troca de
+   dispositivo padrão** no meio da música (o backend atual não trata — reiniciar o player
+   resolve).
 5. [~] **SMTC**: compila e publica o estado; falta ver os botões numa barra de mídia real e
    o título/artista corretos.
 6. [~] **windeployqt**: o portátil abre com o Qt ao lado; falta abrir numa máquina **sem** Qt
@@ -270,6 +274,10 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   `dist\Amplia-1.3.2-x86_64-portable.zip` (31,5 MB), mais `dist\SHA256SUMS`. O
   instalador instala e desinstala em silêncio (`/VERYSILENT`) sem deixar pasta, e
   o portátil abre com o `data\` criado ao lado do exe.
+  Em 14/12/2026 os artefatos foram refeitos depois das correções de janela/áudio:
+  instalador com 25.334.862 bytes (`fb5e8a91c7241fbabdbf7d281ff976e0a98a7dd44dbd7b8e221705d41dc9ab7f`)
+  e portátil com 33.023.406 bytes (`76c0c69dcd04f851a4e3dd9830800cba4af09bdf1708b21592a7a452c1b9996d`);
+  os dez testes passam e o `verify-windows-build.ps1` termina sem falhas.
 * **Literais acentuados no MSVC:** sem `/utf-8` o compilador lê o fonte como CP1252 e os
   testes de normalização textual falham (apóstrofo tipográfico, travessão vira hífen).
   O `CMakeLists.txt` agora passa `/utf-8` em `if(MSVC)`.

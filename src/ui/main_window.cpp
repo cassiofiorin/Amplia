@@ -367,6 +367,22 @@ constexpr int kPlaylistHeight = 300;
 /// Piso da janela compacta: display (120) + transporte + barra de status + margens.
 constexpr int kCompactFloor = 274;
 
+#if defined(Q_OS_WIN)
+/// A janela frameless nasce com WS_POPUP; sem WS_THICKFRAME o Windows não entra no
+/// redimensionamento nativo, mesmo devolvendo HTLEFT/HTRIGHT no WM_NCHITTEST. O
+/// WS_THICKFRAME é acrescentado depois do handle existir; o WM_NCCALCSIZE devolve 0
+/// para o cliente continuar ocupando a janela inteira (sem moldura nativa).
+void applyFramelessResizeFrame(HWND hwnd) {
+  if (hwnd == nullptr) return;
+  const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+  const LONG_PTR wanted = style | WS_THICKFRAME;
+  if (wanted == style) return;
+  SetWindowLongPtrW(hwnd, GWL_STYLE, wanted);
+  SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+               SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+#endif
+
 /// Anúncio de "ouvindo agora" só depois de alguns segundos tocando: faixa que nem chegou a
 /// tocar não aparece no perfil.
 constexpr std::int64_t kNowPlayingDelayMs = 5000;
@@ -1096,7 +1112,6 @@ void MainWindow::buildUi() {
   visualTimer_->setInterval(1000 / std::max(1, visualFps_));
   connect(visualTimer_, &QTimer::timeout, this, &MainWindow::updateVisual);
   visualTimer_->start();
-  layout->addWidget(display_);
 
   connect(display_, &wamp::ui::DisplayPanel::seekRequested, this, [this](qint64 ms) {
     engine_->seek(ms);
@@ -1129,7 +1144,8 @@ void MainWindow::buildUi() {
   auto* sideWidget = new QWidget(central);
   sideWidget->setFixedWidth(28);
   auto* sideButtons = new QVBoxLayout(sideWidget);
-  sideButtons->setSpacing(4);
+  // Cinco botões de 28 px: 5*28 + 4*3 = 152 px, cabendo nos 154 px do display.
+  sideButtons->setSpacing(3);
   sideButtons->setContentsMargins(0, 0, 0, 0);
 
   shuffleButton_ = roundButton(wamp::ui::paintShuffle, 28);
@@ -1283,8 +1299,7 @@ void MainWindow::buildUi() {
   row->addWidget(volumeSlider_, 1);
 
   // A coluna de estado fica ao lado do display e centralizada nele (é o que agrada o
-  // olho); o transporte ocupa a largura inteira logo abaixo. Quatro botões de 28 px com
-  // 4 de respiro dão 124 px, que cabem nos 154 do display.
+  // olho); o transporte ocupa a largura inteira logo abaixo.
   auto* displayRow = new QHBoxLayout();
   displayRow->setSpacing(6);
   displayRow->addWidget(display_, 1);
@@ -4244,6 +4259,9 @@ void MainWindow::schedulePendingPlaylistOpen() {
 
 void MainWindow::showEvent(QShowEvent* event) {
   QMainWindow::showEvent(event);
+#if defined(Q_OS_WIN)
+  applyFramelessResizeFrame(reinterpret_cast<HWND>(winId()));
+#endif
   schedulePendingPlaylistOpen();
 }
 
@@ -4320,6 +4338,12 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
   // hit-test nativo (o arrasto continua no Qt, via startSystemMove da TitleBar).
   if (eventType == QByteArrayLiteral("windows_generic_MSG") && message != nullptr) {
     MSG* msg = static_cast<MSG*>(message);
+    if (msg->message == WM_NCCALCSIZE) {
+      // Com WS_THICKFRAME, o DefWindowProc reservaria uma borda não-cliente. A janela
+      // continua sem moldura: o cliente ocupa o retângulo inteiro.
+      *result = 0;
+      return true;
+    }
     if (msg->message == WM_NCHITTEST && !isMaximized() && !isFullScreen()) {
       RECT frame;
       if (GetWindowRect(reinterpret_cast<HWND>(winId()), &frame) != 0) {
@@ -4548,14 +4572,20 @@ void MainWindow::loadSettings() {
   // maior reabriria a janela com um vão em branco (aconteceu: 1008 salvo depois de uma
   // sessão que esticou a janela com a playlist aberta).
   const int naturalCompact = std::max(kCompactFloor, sizeHint().height());
+  // Um compactHeight salvo por uma versão sem o chrome próprio pode ser MENOR que a
+  // altura natural atual (ex.: 274 antes do title bar de 30 px). Nunca aceitar menos que
+  // o natural: isso espremia display/transporte e desenhava os botões errados.
+  auto clampCompact = [naturalCompact](int height) {
+    return std::clamp(height, naturalCompact, naturalCompact + 8);
+  };
   compactHeight_ = std::clamp(
       std::max(settings.value(QStringLiteral("window/collapsedHeight"), compactHeight_).toInt(),
                compactHeight_),
-      kCompactFloor, naturalCompact + 8);
+      naturalCompact, naturalCompact + 8);
   if (savedCompact >= kCompactFloor) {
     // Caminho normal: a altura compacta é guardada explicitamente. Derivar do tamanho total
     // a cada abertura fazia o valor derivar com o tempo (painel e janela se realimentavam).
-    compactHeight_ = std::clamp(savedCompact, kCompactFloor, naturalCompact + 8);
+    compactHeight_ = clampCompact(savedCompact);
     if (savedSize.isValid() && savedSize.width() >= 400) {
       width = std::clamp(savedSize.width(), 400, 4000);
     }
@@ -4565,7 +4595,7 @@ void MainWindow::loadSettings() {
     const bool panelOpen = settings.value(QStringLiteral("playlist/visible"), false).toBool();
     const int panelHeight = settings.value(QStringLiteral("window/panelHeight"), 300).toInt();
     compactHeight_ = std::clamp(savedSize.height() - (panelOpen ? std::max(160, panelHeight) : 0),
-                                kCompactFloor, naturalCompact + 8);
+                                naturalCompact, naturalCompact + 8);
   }
   resize(width, compactHeight_);
 
@@ -4613,9 +4643,6 @@ void MainWindow::loadSettings() {
     // "tamanho do player" (1010 px) e, no XWayland, a janela era empurrada para y=0 por
     // não caber na tela — a posição "voltava para o centro" a cada abertura.
     width = this->width();
-    const int naturalCompact = std::max(kCompactFloor, compactHeight_);
-    compactHeight_ = std::clamp(settings.value(QStringLiteral("window/compactHeight"), compactHeight_).toInt(),
-                                kCompactFloor, naturalCompact);
     // Fechada, a altura é o compacto — a geometria restaurada pode trazer o tamanho de uma
     // sessão com a lista aberta.
     if (!settings.value(QStringLiteral("playlist/visible"), false).toBool()) {

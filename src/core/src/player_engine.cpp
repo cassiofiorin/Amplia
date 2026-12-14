@@ -49,6 +49,12 @@ struct PlayerEngine::Impl {
   std::unique_ptr<IAudioOutput> output;
   std::unique_ptr<IDecoder> decoder;
   FloatRing ring{kRingFrames, kChannels};
+  // A UI limpa o ring em seek/load/stop enquanto a thread de controle ainda pode estar
+  // devolvendo um bloco decodificado antes do seek. Serializa escrita x limpeza e usa a
+  // geração para descartar esse bloco velho (sem isso o seek podia tocar áudio da posição
+  // anterior e soar como chiado).
+  std::mutex ringMutex;
+  std::atomic<std::uint64_t> seekGeneration{0};
   // O EQ roda aqui, na thread de controle, antes do ring: a thread de áudio continua
   // só copiando amostras.
   Equalizer equalizer;
@@ -245,12 +251,14 @@ struct PlayerEngine::Impl {
         if (!running) return;
       }
 
-      if (!prebuffered) {
-        if (ring.availableFrames() < kPrebufferFrames && !eof.load()) {
-          // ainda enchendo: decode abaixo cuida disso
-        } else {
+      {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (state.load() != PlaybackState::Playing) continue;
+        if (!prebuffered && (ring.availableFrames() >= kPrebufferFrames || eof.load())) {
+          // Acordar a saída sob o mesmo mutex de seek/load/stop evita liberar o áudio
+          // enquanto o ring está sendo limpo.
           prebuffered = true;
-          if (output && state.load() == PlaybackState::Playing) output->setPaused(false);
+          if (output) output->setPaused(false);
         }
       }
 
@@ -273,19 +281,29 @@ struct PlayerEngine::Impl {
       }
 
       int got = 0;
+      std::uint64_t generation = 0;
       {
         std::lock_guard<std::mutex> lock(decoderMutex);
         if (decoder == nullptr) continue;
+        generation = seekGeneration.load(std::memory_order_acquire);
         got = decoder->read(chunk.data(), kChunkFrames);
       }
 
       if (got > 0) {
+        if (generation != seekGeneration.load(std::memory_order_acquire)) continue;
         equalizer.process(chunk.data(), got, kChannels);
         analyzer.push(chunk.data(), got, kChannels);
         // A análise de BPM/tonalidade pega carona no mesmo bloco: não abre o arquivo
         // de novo e só vale para o que o ouvinte realmente escutou.
         analysis.push(chunk.data(), got, kChannels);
-        ring.write(chunk.data(), static_cast<std::size_t>(got));
+        {
+          std::lock_guard<std::mutex> ringLock(ringMutex);
+          if (generation != seekGeneration.load(std::memory_order_acquire)) {
+            equalizer.reset();
+            continue;
+          }
+          ring.write(chunk.data(), static_cast<std::size_t>(got));
+        }
       } else if (got == 0) {
         if (!beginNextTrack()) eof.store(true);
       } else {
@@ -340,7 +358,11 @@ bool PlayerEngine::load(const std::string& path) {
     std::lock_guard<std::mutex> lock(impl_->mutex);
     impl_->state.store(PlaybackState::Loading);
     if (impl_->output) impl_->output->setPaused(true);
-    impl_->ring.clear();
+    impl_->seekGeneration.fetch_add(1, std::memory_order_acq_rel);
+    {
+      std::lock_guard<std::mutex> ringLock(impl_->ringMutex);
+      impl_->ring.clear();
+    }
     impl_->equalizer.reset();
     impl_->analyzer.reset();  // sem isso o espectro congela no último bloco tocado
     impl_->analysis.reset();
@@ -442,7 +464,11 @@ void PlayerEngine::stop() {
     std::lock_guard<std::mutex> lock(impl_->mutex);
     impl_->state.store(PlaybackState::Idle);
     if (impl_->output) impl_->output->setPaused(true);
-    impl_->ring.clear();
+    impl_->seekGeneration.fetch_add(1, std::memory_order_acq_rel);
+    {
+      std::lock_guard<std::mutex> ringLock(impl_->ringMutex);
+      impl_->ring.clear();
+    }
     impl_->equalizer.reset();
     impl_->analyzer.reset();  // sem isso o espectro congela no último bloco tocado
     impl_->analysis.reset();
@@ -470,7 +496,11 @@ void PlayerEngine::seek(std::int64_t positionMs) {
     playing = impl_->state.load() == PlaybackState::Playing;
     visibleTrack = impl_->track.path;
     if (impl_->output) impl_->output->setPaused(true);
-    impl_->ring.clear();
+    impl_->seekGeneration.fetch_add(1, std::memory_order_acq_rel);
+    {
+      std::lock_guard<std::mutex> ringLock(impl_->ringMutex);
+      impl_->ring.clear();
+    }
     impl_->eof.store(false);
     impl_->prebuffered = false;
   }

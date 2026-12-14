@@ -1,7 +1,7 @@
 # Estado do projeto
 
 Documento de acompanhamento — existe para você não precisar perguntar em que fase estamos.
-Atualizado em **14/12/2026, 00:35** (versão **1.3.2** publicada; port do Windows compilando,
+Atualizado em **14/12/2026, 12:05** (versão **1.3.2** publicada; port do Windows compilando,
 rodando e empacotando, ainda sem publicação).
 
 ## Onde estamos agora
@@ -9,7 +9,7 @@ rodando e empacotando, ainda sem publicação).
 | | |
 |---|---|
 | **Fase** | F0–F4C e **F5 fechadas**; fase **R** (revisão/alcance) aberta — R2.1 em andamento |
-| **Em execução** | **R2.1i Windows**: compila com MSVC, os dez testes passam, o `.exe` toca a biblioteca do `cassio_arquivos` e o instalador e o portátil são gerados. Falta: refazer instalador/portátil depois do chrome da janela, taxa de amostragem, botões do SMTC numa barra real, CI Windows (a única execução falhou no *Configure*) e assinatura. Ver `docs/WINDOWS.md` |
+| **Em execução** | **R2.1i Windows**: compila com MSVC, os dez testes passam, o `.exe` toca a biblioteca do `cassio_arquivos` e o instalador e o portátil são gerados. Em 14/12 foram corrigidos o redimensionamento da janela sem moldura, o layout compacto após o chrome próprio, o seek arrastado (deixa de emitir um seek por pixel) e a taxa do WASAPI. Instalador e portátil refeitos com essas correções. Falta: botões do SMTC numa barra real, CI Windows (a única execução falhou no *Configure*), troca de dispositivo de áudio em tempo real e assinatura. Ver `docs/WINDOWS.md` |
 | **Feito nesta rodada (13–14/12)** | port do Windows validado (D-172 e adendo); ambiente e build num script só (`scripts/setup-windows.ps1`, `build-windows.ps1`, `verify-windows-build.ps1`); documentação sincronizada com o código: namespace `wamp` (a doc dizia `amplia::`), `libwamp` no diagrama, §8 do `ARCHITECTURE` com o SMTC, `metainfo` com as releases que faltavam, R2.1i reescrita, `WINDOWS.md` com o estado real |
 | **Feito na 1.3.2** | os quatro pacotes Linux saem do mesmo AppDir, com Qt, FFmpeg, TagLib, SQLite, systemd e PipeWire dentro: AppImage, `.deb` e `.rpm` (nfpm) e portátil `.tar.gz`; base Debian 12 pelo FFmpeg 5 e pela glibc 2.36; shim de `clock_cast` para GCC 12; `docs/EMPACOTAMENTO.md` com os sintomas já vistos |
 | **Feito na 1.3.1** | a fila divide a altura com a playlist num divisor arrastável, com cinco linhas visíveis de piso e a rolagem para o resto (D-165); `Alt+clique` na playlist enfileira e, de novo, tira da fila (D-166); critério único da avaliação (D-164): duas tentativas contadas no lote e ao tocar, estado 3 "não medir" com botão no Alt+3, motivo na lista das não medidas, e o critério escrito na janela de avaliação; o "i" virou link "Como a medição funciona" com caixa explicativa; botão "Avaliar BPM e tom" no rodapé da Biblioteca enquanto faltar medir (item 40); "i" ao lado da contagem na Rádio local e no Humor, com o texto encurtado e a explicação no tooltip (item 41); degradê de nível no espectro como no medidor (37.1); rodapé da Biblioteca separando medidas e herdadas; gapless não acrescenta faixa da estação à playlist (adendo da D-160); `Alt+clique` numa linha da fila tira a faixa |

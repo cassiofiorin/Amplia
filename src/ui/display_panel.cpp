@@ -248,11 +248,21 @@ QRect DisplayPanel::tagRect(int index) const {
   return tagRect_[index];
 }
 
-void DisplayPanel::seekTo(const QPoint& pos) {
-  if (durationMs_ <= 0) return;
+qint64 DisplayPanel::msAt(const QPoint& pos) const {
+  if (durationMs_ <= 0) return -1;
   const QRect bar = barRect();
-  const double fraction = std::clamp(static_cast<double>(pos.x() - bar.left()) / std::max(1, bar.width()), 0.0, 1.0);
-  emit seekRequested(static_cast<qint64>(fraction * durationMs_));
+  const double fraction =
+      std::clamp(static_cast<double>(pos.x() - bar.left()) / std::max(1, bar.width()), 0.0, 1.0);
+  return static_cast<qint64>(fraction * durationMs_);
+}
+
+qint64 DisplayPanel::displayPositionMs() const {
+  return dragPreviewMs_ >= 0 ? dragPreviewMs_ : positionMs_;
+}
+
+void DisplayPanel::seekTo(const QPoint& pos) {
+  const qint64 ms = msAt(pos);
+  if (ms >= 0) emit seekRequested(ms);
 }
 
 void DisplayPanel::mousePressEvent(QMouseEvent* event) {
@@ -274,7 +284,10 @@ void DisplayPanel::mousePressEvent(QMouseEvent* event) {
       return;
     }
     dragging_ = true;
-    seekTo(event->pos());
+    dragPreviewMs_ = msAt(event->pos());
+    dragStartMs_ = dragPreviewMs_;
+    if (dragPreviewMs_ >= 0) emit seekRequested(dragPreviewMs_);
+    update();
     return;
   }
   QWidget::mousePressEvent(event);
@@ -282,7 +295,10 @@ void DisplayPanel::mousePressEvent(QMouseEvent* event) {
 
 void DisplayPanel::mouseMoveEvent(QMouseEvent* event) {
   if (dragging_) {
-    seekTo(event->pos());
+    // Prévia visual local; o motor só é acionado ao soltar. Disparar um seek por pixel
+    // reiniciava prebuffer/pausa do WASAPI dezenas de vezes por segundo e gerava chiado.
+    dragPreviewMs_ = msAt(event->pos());
+    update();
     return;
   }
   QWidget::mouseMoveEvent(event);
@@ -290,8 +306,16 @@ void DisplayPanel::mouseMoveEvent(QMouseEvent* event) {
 
 void DisplayPanel::mouseReleaseEvent(QMouseEvent* event) {
   if (dragging_) {
-    seekTo(event->pos());
+    const qint64 finalMs = dragPreviewMs_ >= 0 ? dragPreviewMs_ : msAt(event->pos());
+    const qint64 startMs = dragStartMs_;
     dragging_ = false;
+    dragPreviewMs_ = -1;
+    dragStartMs_ = -1;
+    if (finalMs >= 0 && finalMs != startMs) {
+      positionMs_ = finalMs;
+      emit seekRequested(finalMs);
+    }
+    update();
     return;
   }
   QWidget::mouseReleaseEvent(event);
@@ -303,9 +327,9 @@ QSize DisplayPanel::minimumSizeHint() const { return QSize(340, 150); }
 
 QString DisplayPanel::timeText() const {
   if (remaining_ && durationMs_ > 0) {
-    return formatClock(std::max<qint64>(0, durationMs_ - positionMs_));
+    return formatClock(std::max<qint64>(0, durationMs_ - displayPositionMs()));
   }
-  return formatClock(positionMs_);
+  return formatClock(displayPositionMs());
 }
 
 QRect DisplayPanel::digitRect(int index) const {
@@ -663,7 +687,7 @@ void DisplayPanel::paintEvent(QPaintEvent* /*event*/) {
   painter.setBrush(QColor(0x27, 0x33, 0x24));
   painter.drawRoundedRect(bar, 2, 2);
   if (durationMs_ > 0) {
-    const double fraction = std::clamp(static_cast<double>(positionMs_) / durationMs_, 0.0, 1.0);
+    const double fraction = std::clamp(static_cast<double>(displayPositionMs()) / durationMs_, 0.0, 1.0);
     QRect filled = bar;
     filled.setWidth(static_cast<int>(bar.width() * fraction));
     painter.setBrush(th().displayLit);

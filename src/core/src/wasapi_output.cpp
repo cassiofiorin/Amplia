@@ -5,19 +5,20 @@
 // PipeWire: uma thread de áudio puxa N frames do motor e entrega ao dispositivo, no
 // formato float intercalado de `kChannels` canais.
 //
-// Pendências conhecidas: o motor é fixo em 48 kHz e este arquivo aceita a taxa do mix
-// (num dispositivo a 44,1 kHz o som sairia mais grave — recusar ou reamostrar); e o
-// buffer mono de `scratch` deveria ser pré-alocado em `start()`, não no laço de render.
+// Pendência conhecida: o buffer mono de `scratch` deveria ser pré-alocado em `start()`,
+// não no laço de render (hoje o motor é sempre estéreo, então o ramo não é usado).
 //
 // Decisões:
 //  * modo **compartilhado** (o Windows mistura com os outros apps, volume do sistema
 //    continua valendo) — exclusivo fica fora porque muda o volume de todos;
-//  * formato do **mix do dispositivo** (quase sempre float32 estereofônico); se o
-//    dispositivo não aceitar float, a saída recusa abrir com erro claro em vez de
-//    converter no escuro;
+//  * o stream é aberto no formato do motor (float32, 48 kHz, estéreo) e o audio engine
+//    converte para o mix do dispositivo com AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM. Antes a
+//    saída usava a taxa do mix; num dispositivo a 44,1 kHz isso desafinava o som e
+//    deslocava as bandas do EQ;
 //  * modo evento (AUDCLNT_STREAMFLAGS_EVENTCALLBACK) com buffer de ~30 ms, que dá
 //    folga sem trocar latência por estabilidade.
 #include "wamp/audio_output.h"
+#include "wamp/types.h"
 
 #if defined(_WIN32)
 
@@ -25,9 +26,15 @@
 
 #include <audioclient.h>
 #include <avrt.h>
-#include <ksmedia.h>
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
+
+#ifndef AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
+#define AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM 0x80000000
+#endif
+#ifndef AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY
+#define AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY 0x08000000
+#endif
 
 #include <atomic>
 #include <cstring>
@@ -40,13 +47,6 @@ using Microsoft::WRL::ComPtr;
 
 constexpr REFERENCE_TIME kBufferHundredNs = 300000;  // 30 ms
 constexpr int kPullChannels = 2;  // o motor entrega sempre 2 canais intercalados
-
-bool isFloatFormat(const WAVEFORMATEX* format) {
-  if (format->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) return true;
-  if (format->wFormatTag != WAVE_FORMAT_EXTENSIBLE) return false;
-  const auto* ext = reinterpret_cast<const WAVEFORMATEXTENSIBLE*>(format);
-  return IsEqualGUID(ext->SubFormat, KSDATAFORMAT_SUBTYPE_IEEE_FLOAT) != 0;
-}
 
 class WasapiOutput final : public IAudioOutput {
  public:
@@ -90,34 +90,25 @@ class WasapiOutput final : public IAudioOutput {
       return false;
     }
 
-    WAVEFORMATEX* mix = nullptr;
-    hr = client_->GetMixFormat(&mix);
-    if (FAILED(hr) || mix == nullptr) {
-      fail(error, "GetMixFormat", hr);
-      releaseCom();
-      return false;
-    }
-    mixFormat_ = mix;  // CoTaskMemFree no releaseCom()
+    WAVEFORMATEX format{};
+    format.wFormatTag = WAVE_FORMAT_IEEE_FLOAT;
+    format.nChannels = static_cast<WORD>(kChannels);
+    format.nSamplesPerSec = static_cast<DWORD>(kSampleRate);
+    format.wBitsPerSample = 32;
+    format.nBlockAlign = static_cast<WORD>(format.nChannels * format.wBitsPerSample / 8);
+    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+    format.cbSize = 0;
 
-    if (!isFloatFormat(mixFormat_)) {
-      if (error != nullptr) *error = "WASAPI: o dispositivo não usa float (formato do mix não suportado)";
-      releaseCom();
-      return false;
-    }
-    if (mixFormat_->nChannels < 1 || mixFormat_->nChannels > 2) {
-      if (error != nullptr) *error = "WASAPI: só 1 ou 2 canais são suportados";
-      releaseCom();
-      return false;
-    }
-
-    sampleRate_ = static_cast<int>(mixFormat_->nSamplesPerSec);
-    channels_ = static_cast<int>(mixFormat_->nChannels);
+    sampleRate_ = kSampleRate;
+    channels_ = kChannels;
 
     hr = client_->Initialize(AUDCLNT_SHAREMODE_SHARED,
-                             AUDCLNT_STREAMFLAGS_EVENTCALLBACK, kBufferHundredNs, 0,
-                             mixFormat_, nullptr);
+                             AUDCLNT_STREAMFLAGS_EVENTCALLBACK |
+                                 AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM |
+                                 AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+                             kBufferHundredNs, 0, &format, nullptr);
     if (FAILED(hr)) {
-      fail(error, "IAudioClient::Initialize", hr);
+      fail(error, "IAudioClient::Initialize (48 kHz, AUTOCONVERTPCM)", hr);
       releaseCom();
       return false;
     }
@@ -213,10 +204,6 @@ class WasapiOutput final : public IAudioOutput {
   }
 
   void releaseCom() {
-    if (mixFormat_ != nullptr) {
-      CoTaskMemFree(mixFormat_);
-      mixFormat_ = nullptr;
-    }
     if (event_ != nullptr) {
       CloseHandle(event_);
       event_ = nullptr;
@@ -240,7 +227,6 @@ class WasapiOutput final : public IAudioOutput {
   PullFn pull_;
   ComPtr<IAudioClient> client_;
   ComPtr<IAudioRenderClient> render_;
-  WAVEFORMATEX* mixFormat_ = nullptr;
   HANDLE event_ = nullptr;
   std::thread thread_;
   UINT32 bufferFrames_ = 0;
