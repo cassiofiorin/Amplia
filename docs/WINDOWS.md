@@ -211,9 +211,13 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
     rótulo) e os três botões aparecem. A capa do álbum na miniatura foi tentada com
     `SetThumbnailClip`, que retornou S_OK mas não teve efeito na taskbar Windows 11 deste
     ambiente; conforme decisão do autor (m03349), a capa não foi implementada.
-18. [x] **Correções de robustez da revisão do Windows** — commit `6e50a8b`. A área cliente
-    maximizada sem moldura passou a descontar a borda invisível no `WM_NCCALCSIZE` (DPI
-    incluído) e o hit-test de borda usa `GetCursorPos`. A taskbar chama `HrInit` e só recria
+18. [x] **Correções de robustez da revisão do Windows** — commits `6e50a8b` e `486058e`. A
+    área cliente maximizada sem moldura passou a descontar a borda invisível no
+    `WM_NCCALCSIZE` (DPI incluído) somente quando o Windows estende a janela além da área
+    de trabalho; a janela principal, com `WS_POPUP`, já maximiza na área exata (testado:
+    cliente 2560x1032 em 2560x1032). O primeiro ajuste incondicional de `6e50a8b` criava uma
+    faixa morta de 8 px na principal e foi restringido em `486058e`. O hit-test de borda usa
+    `GetCursorPos`. A taskbar chama `HrInit` e só recria
     os ícones ausentes. O remux distingue erro de leitura de EOF, troca o arquivo com
     `MoveFileExW` e confere também albumartist, gênero, comentário, compositor, publisher,
     disco e BPM. Playlists `.b4s/.wpl`/`.pls` usam parsers numéricos seguros e fazem
@@ -227,10 +231,11 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
     maximizada/minimizada e `library/reopen|visible` são salvos mesmo com a principal
     maximizada. WASAPI inicializa e libera o COM na thread de render; callbacks do SMTC
     são devolvidos à thread do Qt e invalidados no `stop()`. Validação: `ctest` 11/11,
-    `lupdate`/`lrelease` 890, `verify-windows-build.ps1` sem falhas, upgrade de `97b23bf`
-    para `6e50a8b` em `%TEMP%` preservando INI e os 14 arquivos da biblioteca,
-    instalação/desinstalação e portátil. Auto-update real, SMTC em barra real, CI Windows,
-    DPI/multimonitor e assinatura continuam pendentes.
+    `lrelease` 890/0 unfinished, `verify-windows-build.ps1` sem falhas, upgrade de `97b23bf`
+    para `486058e` em `%TEMP%` preservando INI e os 14 arquivos da biblioteca,
+    instalação/desinstalação e portátil. A Biblioteca auxiliar não foi aberta no teste visual
+    automatizado; o condicional cobre os dois casos. Auto-update real, SMTC em barra real,
+    CI Windows, DPI/multimonitor e assinatura continuam pendentes.
 
 ## 5. Armadilhas já conhecidas
 
@@ -328,11 +333,12 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   instalador com 25.353.450 bytes (`30f810f9259fb1b7592b8d9528d7b367ddca079515c963fa7b2b32c4a1b28ab7`)
   e portátil com 33.055.239 bytes (`8c6c0eb3d9d6cb13539bc9ece9284d82dd071da734011f7a18daaef8aa59f3d7`);
   os dez testes passam e o `verify-windows-build.ps1 -Root ...` termina sem falhas.
-  Em 14/12/2026, os artefatos do commit `6e50a8b` têm: instalador com 25.383.024 bytes
-  (`4243321247405d6d5fe623d3349e0e8a8c8d0d47e0ece0d762886358cdda3934`) e portátil com
-  33.092.129 bytes (`5dd9615077acecc91255f215dca366c0d87fabe09f5b90cba71ef931959e57e7`);
+  Em 14/12/2026, os artefatos finais do commit `486058e` (que inclui `6e50a8b`) têm:
+  instalador com 25.386.676 bytes
+  (`2deffee8f6e6741e20de0d3be4557b24645ce5e2238614fa3b44963ce1b995c6`) e portátil com
+  33.092.880 bytes (`5dd2a7974246e7e5aef5532dc713b672042e13ec401676cdfee6d26605f81287`);
   os onze testes passam, o `verify-windows-build.ps1 -Root ...` termina sem falhas e o
-  upgrade de `97b23bf` para `6e50a8b` em `%TEMP%` preservou o INI e os 14 arquivos da
+  upgrade de `97b23bf` para `486058e` em `%TEMP%` preservou o INI e os 14 arquivos da
   biblioteca.
   (`build-windows.ps1` agora tolera o aviso de stderr do windeployqt no PowerShell 5.1;
   o verificador precisa de `-Root` quando chamado por `powershell -File`.)
@@ -361,11 +367,15 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   na miniatura via `SetThumbnailClip` retorna S_OK, mas não recorta o preview nesta taskbar
   Windows 11; foi retirada do código (decisão do autor, m03349). O preview de miniatura
   abre com o ponteiro no ícone do app, não no texto do botão.
-* **Moldura maximizada e robustez (14/12, commit `6e50a8b`):** com `WS_THICKFRAME`, o Windows
-  estende a janela maximizada cerca de 8 px além da área de trabalho; `WM_NCCALCSIZE`
-  devolvendo 0 deixava a barra e o conteúdo cortados. `adjustFramelessMaximizedClient`
-  desconta a borda (`GetSystemMetricsForDpi`, com fallback) na principal e nas auxiliares,
-  e o hit-test de borda passou a usar `GetCursorPos`. `ITaskbarList3` exige `HrInit`, e
+* **Moldura maximizada e robustez (14/12, commits `6e50a8b` e `486058e`):** com
+  `WS_THICKFRAME`, o Windows pode estender a janela maximizada cerca de 8 px além da área de
+  trabalho; `WM_NCCALCSIZE` devolvendo 0 deixava a barra e o conteúdo cortados.
+  `adjustFramelessMaximizedClient` desconta a borda (`GetSystemMetricsForDpi`, com fallback)
+  somente quando o retângulo proposto excede `rcWork` do monitor. A janela principal, com
+  `WS_POPUP`+`WS_THICKFRAME`, já maximiza em `0,0 2560x1032`, então o desconto incondicional
+  inicial de `6e50a8b` abria uma faixa morta de 8 px e foi restringido em `486058e` (cliente
+  final 2560x1032). O hit-test de borda passou a usar `GetCursorPos`. `ITaskbarList3` exige
+  `HrInit`, e
   `std::rename` não substitui arquivo existente no Windows: o remux agora usa `MoveFileExW`.
   Playlists gravam/leem `file:///C:/...` e UNC; parsers numéricos não lançam. A pendência de
   update guarda SHA-256/tamanho e é limpa quando a versão instalada já é a nova; o ajudante
