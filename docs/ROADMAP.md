@@ -669,11 +669,16 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       da taskbar; o commit `48fdaea` refaz a adição dos botões no `TaskbarButtonCreated` e
       retira a capa da miniatura (o `SetThumbnailClip` retorna S_OK sem efeito nesta taskbar
       Windows 11; decisão do autor, m03349).
+      No commit `6e50a8b` entraram as correções de robustez da revisão do Windows
+      (moldura maximizada e hit-test, taskbar, remux, playlists, auto-update, instância
+      única/argumentos, geometria e WASAPI/SMTC); o upgrade de `97b23bf` para `6e50a8b`
+      foi ensaiado em `%TEMP%` preservando INI e biblioteca.
       **Falta**: validar os botões do SMTC numa barra de mídia real, rodar a CI Windows (a única
       execução, em `e895311`, falhou no *Configure*), testar a troca de dispositivo de áudio em
       tempo real, validar o download/instalação do auto-update contra uma release real,
-      decidir a assinatura de código (certificado EV é o que evita o SmartScreen;
-      sem ele, o aviso na primeira execução é esperado).
+      testar DPI 100–200%, multimonitor e VM limpa, e decidir a assinatura de código
+      (certificado EV é o que evita o SmartScreen; sem ele, o aviso na primeira execução é
+      esperado).
 
 **Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS
 fica fora do roadmap: exigiria CoreAudio e outro ciclo de vida de janela, sem público estimado.
