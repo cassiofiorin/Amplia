@@ -164,3 +164,16 @@ foreach ($a in $artifacts) {
   "{0}  {1}" -f $hash, $a.Name | Add-Content "dist\SHA256SUMS"
 }
 Write-Host "artefatos em dist\ e hashes em dist\SHA256SUMS" -ForegroundColor Green
+
+# Atalho da Area de Trabalho: remove o anterior e cria um novo apontando para o
+# executavel recem-gerado. Fica no fim para nao ser removido por instalacao de teste.
+$desktop = [Environment]::GetFolderPath('Desktop')
+$shortcutPath = Join-Path $desktop 'Amplia.lnk'
+if (Test-Path $shortcutPath) { Remove-Item $shortcutPath -Force }
+$shell = New-Object -ComObject WScript.Shell
+$shortcut = $shell.CreateShortcut($shortcutPath)
+$shortcut.TargetPath = Join-Path $root 'dist\windows\Amplia\amplia.exe'
+$shortcut.WorkingDirectory = Split-Path $shortcut.TargetPath
+$shortcut.IconLocation = ($shortcut.TargetPath + ',0')
+$shortcut.Save()
+Write-Host "atalho: $shortcutPath" -ForegroundColor Green

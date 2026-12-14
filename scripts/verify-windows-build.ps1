@@ -135,6 +135,20 @@ if (-not $SkipInstall) {
     }
 }
 
+# O instalador de teste pode apagar o atalho da Area de Trabalho ao desinstalar.
+# Reconstroi sempre no fim, apontando para o staging verificado.
+$desktop = [Environment]::GetFolderPath('Desktop')
+$shortcutPath = Join-Path $desktop 'Amplia.lnk'
+if (Test-Path $shortcutPath) { Remove-Item $shortcutPath -Force }
+$shell = New-Object -ComObject WScript.Shell
+$shortcut = $shell.CreateShortcut($shortcutPath)
+$shortcut.TargetPath = $exe
+$shortcut.WorkingDirectory = Split-Path $exe
+$shortcut.IconLocation = ($exe + ',0')
+$shortcut.Save()
+Write-Host "`n[4] atalho da Area de Trabalho"
+Write-Host "  ok    $shortcutPath -> $exe" -ForegroundColor Green
+
 # 4. resumo
 Write-Host "`nresumo: $($failures.Count) falha(s)"
 if ($failures.Count -gt 0) {
