@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QFileInfo>
+#include <QFileIconProvider>
 #include <QDebug>
 #include <QIcon>
 #include <QLocalServer>
@@ -83,8 +84,17 @@ int main(int argc, char** argv) {
   }
   // Com arquivos na linha de comando a sessão anterior não é restaurada: o que veio
   // de fora é a intenção do usuário.
-  // Qt usa o ícone instalado (share/icons) para a janela e para a bandeja.
-  QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("io.github.cassiofiorin.Amplia")));
+  // No Linux o ícone vem do tema instalado (share/icons); no Windows não existe esse
+  // tema, então o logo embutido no executável é a fonte para janela, taskbar e bandeja.
+  QIcon appIcon = QIcon::fromTheme(QStringLiteral("io.github.cassiofiorin.Amplia"));
+#if defined(Q_OS_WIN)
+  if (appIcon.isNull()) {
+    const QIcon executableIcon =
+        QFileIconProvider().icon(QFileInfo(QCoreApplication::applicationFilePath()));
+    if (!executableIcon.isNull()) appIcon = executableIcon;
+  }
+#endif
+  QApplication::setWindowIcon(appIcon);
 
   // Já existe um Amplia tocando? Manda os arquivos para ele e sai — sem segunda janela,
   // sem segundo dono do nome MPRIS.

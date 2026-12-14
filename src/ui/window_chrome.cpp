@@ -53,8 +53,10 @@ void ensureResizeFrame(QWidget* w, bool allowMaximize) {
   const HWND hwnd = reinterpret_cast<HWND>(w->winId());
   if (hwnd == nullptr) return;
   const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+  // WS_CAPTION pertence à moldura nativa: quando o Qt recria o HWND (setWindowFlag/
+  // show depois de esconder), ela volta e desenha a borda branca ao redor do chrome.
   LONG_PTR wanted = style | WS_THICKFRAME;
-  wanted &= ~WS_MINIMIZEBOX;
+  wanted &= ~(WS_MINIMIZEBOX | WS_CAPTION);
   if (allowMaximize) {
     wanted |= WS_MAXIMIZEBOX;
   } else {
@@ -175,9 +177,21 @@ class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
   bool eventFilter(QObject* watched, QEvent* event) override {
     auto* w = qobject_cast<QWidget*>(watched);
     if (w == nullptr || !w->isWindow()) return false;
-    if (event->type() == QEvent::Show && !w->property("ampliaAuxChrome").toBool() &&
-        wantsChrome(w)) {
-      installChrome(w);
+    if (event->type() == QEvent::Show) {
+      if (!w->property("ampliaAuxChrome").toBool() && wantsChrome(w)) {
+        installChrome(w);
+      } else if (w->property("ampliaAuxChrome").toBool()) {
+        // O Qt pode recriar o HWND ao alternar Qt::Tool ou reexibir um diálogo; reaplica
+        // o estilo sem moldura e o lugar da barra própria.
+        const bool dialog = qobject_cast<QDialog*>(w) != nullptr;
+        ensureResizeFrame(w, !dialog);
+        if (auto* bar = w->findChild<TitleBar*>(QStringLiteral("ampliaTitleBar"),
+                                                Qt::FindDirectChildrenOnly)) {
+          bar->setGeometry(0, 0, w->width(), kChromeHeight);
+          bar->show();
+          bar->raise();
+        }
+      }
     } else if (event->type() == QEvent::Resize &&
                w->property("ampliaAuxChrome").toBool()) {
       if (auto* bar = w->findChild<TitleBar*>(QStringLiteral("ampliaTitleBar"),

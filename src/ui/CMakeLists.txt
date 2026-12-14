@@ -6,6 +6,8 @@ add_executable(wamp
   title_bar.h
   window_chrome.cpp
   window_chrome.h
+  windows_taskbar.cpp
+  windows_taskbar.h
   batch_analysis.cpp
   batch_analysis_dialog.cpp
   unmeasured_dialog.cpp
@@ -81,6 +83,8 @@ if(WIN32)
     @ONLY)
   target_sources(wamp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/amplia.rc")
   set_target_properties(wamp PROPERTIES WIN32_EXECUTABLE TRUE)
+  # ITaskbarList3 (botões/capa na miniatura da barra de tarefas) e a criação dos ícones.
+  target_link_libraries(wamp PRIVATE shell32 ole32)
 # O .rc já embute o manifesto (DPI/visão); o linker do MSVC geraria outro e o
 # CVTRES recusa o duplicado (CVT1100) na hora de montar o exe.
 if(MSVC)

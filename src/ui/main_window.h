@@ -56,6 +56,7 @@ class JumpDialog;
 class FileInfoDialog;
 class HelpDialog;
 class TitleBar;
+class WindowsTaskbar;
 }
 
 namespace wamp {
@@ -261,6 +262,8 @@ class MainWindow final : public QMainWindow {
   void onPlaybackTick();
   /// Título da janela = faixa tocando (o painel do KDE mostra o título da janela).
   void updateWindowTitle();
+  /// Recorte da miniatura da barra de tarefas (capa do álbum), no Windows.
+  void updateTaskbarCover();
   /// Capa embutida → arquivo em ~/.cache para o `mpris:artUrl` do applet.
   void updateArtwork(const wamp::TrackInfo& track);
   /// Põe no display a capa do álbum da faixa atual (nula enquanto o cache carrega).
@@ -440,6 +443,13 @@ class MainWindow final : public QMainWindow {
   bool installingUpdate_ = false;
 
   wamp::ui::DisplayPanel* display_ = nullptr;
+  /// Botões de mídia e capa na miniatura da barra de tarefas do Windows.
+  std::unique_ptr<wamp::ui::WindowsTaskbar> taskbar_;
+  QRect taskbarClip_;
+  /// Rolagem do título na taskbar (só Windows): base, deslocamento e divisão do tempo.
+  QString marqueeBase_;
+  int marqueeOffset_ = 0;
+  int marqueeTick_ = 0;
   /// Chrome próprio: no Windows a janela é frameless e esta barra ocupa o lugar do título.
   wamp::ui::TitleBar* titleBar_ = nullptr;
   wamp::ui::RoundButton* playButton_ = nullptr;

@@ -15,6 +15,7 @@
 #include "icons.h"
 #include "title_bar.h"
 #include "window_chrome.h"
+#include "windows_taskbar.h"
 
 #include "paths.h"
 
@@ -444,6 +445,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
 #endif
   wireShortcuts();
   resize(460, 236);
+  taskbar_ = std::make_unique<wamp::ui::WindowsTaskbar>();
 
   // Callbacks do engine chegam da thread de controle: tudo é reenviado para a thread
   // da interface antes de tocar em widgets.
@@ -4389,6 +4391,26 @@ void MainWindow::showEvent(QShowEvent* event) {
   QMainWindow::showEvent(event);
 #if defined(Q_OS_WIN)
   applyFramelessResizeFrame(reinterpret_cast<HWND>(winId()));
+  if (taskbar_ != nullptr) {
+    auto attach = [this] {
+      if (taskbar_ != nullptr) {
+        taskbar_->attach(this, tr("Faixa anterior"), tr("Reproduzir"), tr("Pausar"),
+                         tr("Próxima faixa"));
+      }
+    };
+    attach();
+    // O botão da taskbar pode nascer um pouco depois do Show; tenta de novo no próximo
+    // ciclo da fila de eventos e depois de um instante.
+    QTimer::singleShot(0, this, attach);
+    QTimer::singleShot(300, this, attach);
+    // A miniatura pode ser criada depois do attach; reaplica o recorte da capa para
+    // não ficar com a miniatura antiga (ou inteira) depois de esconder na bandeja.
+    QTimer::singleShot(350, this, [this] {
+      if (taskbar_ == nullptr) return;
+      taskbarClip_ = QRect();
+      updateTaskbarCover();
+    });
+  }
 #endif
   schedulePendingPlaylistOpen();
 }
@@ -4467,6 +4489,20 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
   // hit-test nativo (o arrasto continua no Qt, via startSystemMove da TitleBar).
   if (eventType == QByteArrayLiteral("windows_generic_MSG") && message != nullptr) {
     MSG* msg = static_cast<MSG*>(message);
+    if (msg->message == WM_COMMAND && taskbar_ != nullptr) {
+      const int button = taskbar_->clickedButton(static_cast<unsigned int>(msg->wParam));
+      if (button != 0) {
+        if (button == wamp::ui::WindowsTaskbar::Previous) {
+          playPrevious();
+        } else if (button == wamp::ui::WindowsTaskbar::PlayPause) {
+          togglePlayPause();
+        } else {
+          playNext();
+        }
+        *result = 0;
+        return true;
+      }
+    }
     if (msg->message == WM_NCCALCSIZE) {
       // Com WS_THICKFRAME, o DefWindowProc reservaria uma borda não-cliente. A janela
       // continua sem moldura: o cliente ocupa o retângulo inteiro.
@@ -6983,14 +7019,64 @@ void MainWindow::refreshPanelArt() {
 
 void MainWindow::updateWindowTitle() {
   const wamp::TrackInfo track = engine_->track();
+  const wamp::PlaybackState state = engine_->state();
   QString title = QStringLiteral("Amplia");
   // Tocando (ou pausado) mostra a faixa: o painel de tarefas e o applet do KDE usam o
   // título da janela. Parado/ocioso volta ao nome do app.
-  if (!track.path.empty() && engine_->state() != wamp::PlaybackState::Idle) {
+  if (!track.path.empty() && state != wamp::PlaybackState::Idle) {
     const QString display = QString::fromStdString(track.displayTitle());
     if (!display.isEmpty()) title = tr("%1 — Amplia").arg(display);
   }
-  if (windowTitle() != title) setWindowTitle(title);
+  // A barra própria desenha sempre o nome completo; o título da janela é o que a
+  // taskbar lê, e no Windows ele rola quando não cabe.
+  setProperty("ampliaStaticTitle", title);
+  QString shown = title;
+#if defined(Q_OS_WIN)
+  if ((state == wamp::PlaybackState::Playing || state == wamp::PlaybackState::Paused) &&
+      title.size() > 24) {
+    if (marqueeBase_ != title) {
+      marqueeBase_ = title;
+      marqueeOffset_ = 0;
+      marqueeTick_ = 0;
+    }
+    // O refresh roda a cada 200 ms; avança um caractere a cada dois passos (~2,5/s).
+    if (++marqueeTick_ >= 2) {
+      marqueeTick_ = 0;
+      const QString cycle = title + QStringLiteral("     ");
+      marqueeOffset_ = (marqueeOffset_ + 1) % cycle.size();
+    }
+    if (marqueeOffset_ > 0) {
+      const QString cycle = title + QStringLiteral("     ");
+      shown = cycle.mid(marqueeOffset_) + cycle.left(marqueeOffset_);
+    }
+  } else {
+    marqueeBase_.clear();
+    marqueeOffset_ = 0;
+    marqueeTick_ = 0;
+  }
+#endif
+  if (windowTitle() != shown) setWindowTitle(shown);
+}
+
+void MainWindow::updateTaskbarCover() {
+  if (taskbar_ == nullptr || display_ == nullptr) return;
+  if (isMinimized()) {
+    // O Windows pode recusar o recorte enquanto a janela está minimizada; zera para
+    // reaplicar quando ela voltar.
+    taskbarClip_ = QRect();
+    return;
+  }
+  QRect clip;
+  if (!artPath_.empty() && display_->hasAlbumArt()) {
+    const QRect cover = display_->coverRect();
+    if (!cover.isNull()) clip = QRect(display_->mapTo(this, cover.topLeft()), cover.size());
+  }
+  if (clip == taskbarClip_) return;
+  taskbarClip_ = clip;
+  const qreal scale = devicePixelRatioF();
+  const QRect deviceClip(qRound(clip.x() * scale), qRound(clip.y() * scale),
+                         qRound(clip.width() * scale), qRound(clip.height() * scale));
+  taskbar_->setThumbnailClip(deviceClip);
 }
 
 void MainWindow::refresh() {
@@ -7033,6 +7119,8 @@ void MainWindow::refresh() {
   }
 
   updateWindowTitle();
+  if (taskbar_ != nullptr) taskbar_->setPlaying(state == wamp::PlaybackState::Playing);
+  updateTaskbarCover();
 
   if (mpris_) {
     mpris_->refreshStatus();

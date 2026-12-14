@@ -46,6 +46,7 @@ class DisplayPanel final : public QWidget {
 
   /// Área da capa, ou um retângulo nulo quando ela está escondida pela largura.
   QRect coverRect() const;
+  bool hasAlbumArt() const;
 
   /// Alterna o relógio entre decorrido e restante (como clicar no tempo do original).
   void setShowRemaining(bool remaining);

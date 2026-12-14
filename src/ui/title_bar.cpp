@@ -189,8 +189,15 @@ void TitleBar::paintEvent(QPaintEvent* /*event*/) {
   painter.setFont(titleFont);
   painter.setPen(th.windowText);
   const QRect textRect(x, 0, std::max(0, rightEdge - x), height());
+  // No Windows o título da janela pode estar rolando para a taskbar; a barra própria
+  // continua mostrando o nome completo guardado em `ampliaStaticTitle`.
+  const QWidget* owner = window();
+  QString title = owner != nullptr ? owner->windowTitle() : QString();
+  if (owner != nullptr && owner->property("ampliaStaticTitle").isValid()) {
+    title = owner->property("ampliaStaticTitle").toString();
+  }
   painter.drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft,
-                   window() != nullptr ? window()->windowTitle() : QString());
+                   title);
 }
 
 void TitleBar::mousePressEvent(QMouseEvent* event) {

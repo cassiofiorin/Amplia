@@ -236,6 +236,8 @@ QRect DisplayPanel::coverRect() const {
   return QRect(baseLeft, area.top() + 2, side, area.height() - 4);
 }
 
+bool DisplayPanel::hasAlbumArt() const { return !albumArt_.isNull(); }
+
 void DisplayPanel::setAlbumArt(const QPixmap& art) {
   albumArt_ = art;
   update();
