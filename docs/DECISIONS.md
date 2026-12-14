@@ -3895,8 +3895,24 @@ no caminho quebra o link do vcpkg, modo manifesto precisa de `-DVCPKG_INSTALLED_
 `/utf-8` no MSVC, `TagEditor` fechando o `FileRef` antes de reler, extensão preservada no
 temporário, BOM UTF-8 nos `.ps1` e Inno Setup por usuário.
 
-Seguem **abertos**: a taxa de amostragem (o `WasapiOutput` aceita a taxa do mix e o motor
-é fixo em 48 kHz — recusar ou reamostrar), a alocação do buffer mono no laço de render
-(pré-alocar em `start()`), a validação visual dos botões do SMTC numa barra de mídia real,
-a CI Windows (a única execução, em `e895311`, falhou no *Configure*) e a assinatura de
-código.
+Naquele momento seguiam **abertos**: a taxa de amostragem (o `WasapiOutput` aceita a taxa
+do mix e o motor é fixo em 48 kHz — recusar ou reamostrar), a alocação do buffer mono no
+laço de render (pré-alocar em `start()`), a validação visual dos botões do SMTC numa
+barra de mídia real, a CI Windows (a única execução, em `e895311`, falhou no *Configure*)
+e a assinatura de código.
+
+### Adendo (14/12/2026) — build final e o que ficou aberto
+
+A build final local é o commit `537131e`: `ctest` 11/11, o `.exe` toca a biblioteca, os
+artefatos de instalador e portátil são gerados e conferidos (tamanhos e SHA-256 em
+`docs/WINDOWS.md` §8), o instalador instala/desinstala em silêncio e o portátil cria
+`data\` ao lado do executável. A taxa de amostragem foi resolvida em 14/12 com o stream em
+48 kHz float estéreo e `AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM`; o estado detalhado está em
+`docs/WINDOWS.md` §4 e em `docs/ANDAMENTO.md`.
+
+Seguem abertos: a publicação da release Windows (ainda não publicada), a validação visual
+do SMTC numa barra de mídia real, a CI Windows em runner real, o
+auto-update contra uma release real, a VM limpa, o DPI/multimonitor físico, a troca de
+dispositivo de áudio em tempo real (o backend atual não trata — reiniciar o player
+resolve) e o buffer mono de `scratch` (pré-alocar em `start()`; hoje o motor é sempre
+estéreo). A assinatura de código foi descartada por decisão do autor (m06862).

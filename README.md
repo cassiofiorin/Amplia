@@ -62,7 +62,8 @@ bundle Flatpak, o AppImage, o `.deb`, o `.rpm` e o portátil `.tar.gz` com tudo 
 FFmpeg e TagLib —, então eles abrem em qualquer distribuição com glibc 2.36 ou mais nova. O
 alvo original continua sendo o Fedora Atomic/Bazzite, onde Flatpak é o caminho normal; o que
 resta da **R2.1** (era F7) é a publicação no Flathub e a publicação do **Windows** — o port
-já compila, roda e empacota desde 13/12 (veja [`docs/WINDOWS.md`](docs/WINDOWS.md)).
+já compila, roda e empacota desde 13/12; a build final é o commit `537131e` (hashes em
+[`docs/WINDOWS.md`](docs/WINDOWS.md)).
 
 | Fase | Entrega | Situação |
 |---|---|---|
@@ -84,7 +85,7 @@ já compila, roda e empacota desde 13/12 (veja [`docs/WINDOWS.md`](docs/WINDOWS.
 | F5 | Análises compartilhadas: BPM e tom por obra, exportar, pré-visualizar, importar e desfazer | **concluída** |
 | F13 (era F6) | Perfis compartilhados: humor, mistura e léxico com nome e autor (condicional à adesão) | aguardando uso |
 | F6c | Documentação pública (este README bilíngue, `NOTICE`) | **concluída** |
-| R2.1 (era F7) | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | **em andamento** — os quatro Linux saem desde a 1.3.2 e o Windows compila desde 13/12; faltam Flathub e publicar o `.exe` |
+| R2.1 (era F7) | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Flathub e Windows | **em andamento** — os quatro Linux saem desde a 1.3.2 e o Windows compila desde 13/12 (build final `537131e`); faltam Flathub e publicar o `.exe` |
 | F12 (era F8) | Skins clássicas `.wsz` (a comunidade pode assumir) | fim da fila |
 | F11 (era F9) | Plugins `.so` (DSP/visualização) | adiada |
 | F2D.1 | Acoplamento de janelas (só X11) | avaliado, não planejado |
@@ -106,7 +107,8 @@ já compila, roda e empacota desde 13/12 (veja [`docs/WINDOWS.md`](docs/WINDOWS.
 
 Cada fase concluída sai numa versão com **todos os formatos de empacotamento** disponíveis.
 Desde a 1.3.2 são cinco: Flatpak (o de suporte), AppImage, `.deb`, `.rpm` e o portátil
-`.tar.gz`. O Flathub e a publicação do Windows são o que resta da R2.1.
+`.tar.gz`. O Flathub e a publicação do Windows (build final `537131e`, pronta para publicar)
+são o que resta da R2.1.
 
 O que já funciona está descrito em [**O que funciona hoje**](#o-que-funciona-hoje), mais
 abaixo. O detalhe de cada decisão está em [`docs/DECISIONS.md`](docs/DECISIONS.md) e o
@@ -785,8 +787,8 @@ with the Flatpak bundle, an AppImage, a `.deb`, an `.rpm` and a portable `.tar.g
 everything inside — Qt, FFmpeg and TagLib — so they open on any distribution with glibc 2.36
 or newer. The original target is still Fedora Atomic/Bazzite, where Flatpak is the normal
 path; what is left of **R2.1** (was F7) is the Flathub listing and **shipping** the Windows
-build — the port itself compiles, runs and packages since 13/12 (see
-[`docs/WINDOWS.md`](docs/WINDOWS.md)).
+build — the port itself compiles, runs and packages since 13/12, with final build `537131e`
+(hashes in [`docs/WINDOWS.md`](docs/WINDOWS.md)).
 
 | Phase | Delivery | Status |
 |---|---|---|
@@ -808,7 +810,7 @@ build — the port itself compiles, runs and packages since 13/12 (see
 | F5 | Shared analysis: BPM and key per work, export, preview, import and undo | **done** |
 | F13 (was F6) | Shared profiles: mood, blend and lexicon with a name and an author (conditional on adoption) | waiting for use |
 | F6c | Public documentation (this bilingual README, `NOTICE`) | **done** |
-| R2.1 (was F7) | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | **in progress** — the four Linux formats ship since 1.3.2 and Windows compiles since 13/12; Flathub and shipping the `.exe` remain |
+| R2.1 (was F7) | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Flathub and Windows | **in progress** — the four Linux formats ship since 1.3.2 and Windows compiles since 13/12 (final build `537131e`); Flathub and shipping the `.exe` remain |
 | F12 (was F8) | Classic `.wsz` skins (the community may take it) | end of the line |
 | F11 (was F9) | `.so` plugins (DSP/visualization) | deferred |
 | F2D.1 | Window snapping (X11 only) | evaluated, not planned |
@@ -830,7 +832,8 @@ build — the port itself compiles, runs and packages since 13/12 (see
 
 Every finished phase ships a version with **every packaging format** available at the time.
 Since 1.3.2 that is five: Flatpak (the supported one), AppImage, `.deb`, `.rpm` and the
-portable `.tar.gz`. Flathub and shipping the Windows build are what is left of R2.1.
+portable `.tar.gz`. Flathub and shipping the Windows build (final build `537131e`, ready to
+ship) are what is left of R2.1.
 
 What already works is described in [**What works today**](#what-works-today). Each decision
 is detailed in [`docs/DECISIONS.md`](docs/DECISIONS.md) and the plan in

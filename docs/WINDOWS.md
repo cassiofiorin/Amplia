@@ -5,12 +5,16 @@ Este documento existe para o port do Amplia para Windows poder ser retomado em
 nada que só esteja na cabeça de quem escreveu o código. Ele conta o estado do port,
 as armadilhas que custaram tempo e o roteiro para recompilar.
 
-Estado em **13/12/2026**: o port **compilou e rodou no Windows**. O MSVC compila a
-árvore, os dez testes do `ctest` passam, o `.exe` toca a mesma biblioteca, o instalador
+Estado em **14/12/2026**: o port **compila, roda e empacota no Windows**. O MSVC compila a
+árvore, os onze testes do `ctest` passam, o `.exe` toca a mesma biblioteca, o instalador
 (`Amplia-<versão>-x86_64-setup.exe`) instala e desinstala em silêncio e o portátil cria
-`data\` ao lado do executável. O que segue pendente está na seção 4, e cada erro que
-apareceu no caminho — com a causa — está na seção 8. A build Linux (Flatpak, `.deb`,
-`.rpm`, AppImage) continua sendo a de referência e compila a mesma árvore.
+`data\` ao lado do executável. A build final é o commit `537131e` (setup e portátil com
+hashes na seção 8); o que resta está na seção 4: validação externa (release Windows
+publicada, CI em runner real, auto-update contra release real, VM limpa, DPI/multimonitor
+físico e SMTC em barra real) e duas pendências conhecidas do WASAPI (troca de dispositivo
+em tempo real e buffer mono pré-alocado). Cada erro que apareceu no caminho — com a causa —
+está na seção 8. A build Linux (Flatpak, `.deb`, `.rpm`, AppImage) continua sendo a de
+referência e compila a mesma árvore.
 
 ## 1. O que foi feito no código
 
@@ -148,7 +152,8 @@ formato do build Linux.
 
 ## 4. O que falta (checklist do spike)
 
-O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina Windows.
+O que foi provado no spike e nas builds de 14/12 está marcado; o que resta é validação
+externa, pendência conhecida do WASAPI ou decisão futura.
 
 1. [x] **Compilar `src/core` com MSVC** — feito. Precisou de `/utf-8` no MSVC (literais
    acentuados), do `TagEditor` fechando o `FileRef` antes de reler e de manter a extensão
@@ -159,7 +164,8 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
 4. [~] **Ligar o WASAPI**: toca e o som sai. A taxa de amostragem foi resolvida em
    14/12 (stream em 48 kHz float estéreo com `AUTOCONVERTPCM`). Falta testar a **troca de
    dispositivo padrão** no meio da música (o backend atual não trata — reiniciar o player
-   resolve).
+   resolve) e pré-alocar o buffer mono de `scratch` em `start()` (hoje o motor é sempre
+   estéreo, então o ramo não é usado).
 5. [~] **SMTC**: compila e publica o estado; falta ver os botões numa barra de mídia real e
    o título/artista corretos.
 6. [~] **windeployqt**: o portátil abre com o Qt ao lado; falta abrir numa máquina **sem** Qt
@@ -268,7 +274,7 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
     DPI real/multimonitor e o comportamento da taskbar em outros temas/configurações.
     A assinatura foi descartada por decisão do autor (m06862); o release sai sem ela.
 
-20. [x] **Instância única e servidor local no Windows** — commit `b5b9b8a`. A corrida entre
+20. [x] **Instância única e servidor local no Windows** — commits `b5b9b8a` e `537131e`. A corrida entre
     duas aberturas foi fechada com mutex nomeado (`Local\io.github.cassiofiorin.Amplia.instance`)
     e `listen` antes de criar/mostrar a janela; o `QLocalServer` recebeu
     `QLocalServer::UserAccessOption` e um `UniqueMutexHandle` fecha o handle no fim. O Windows
@@ -276,10 +282,20 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
     uma instância; a segunda tenta `--preferences`/`--playlist` e sai. Validação: 5 rodadas
     simultâneas resultaram em 1 processo; uma segunda com `--preferences` deixou a principal
     com “Preferências - Amplia”; `ctest` 11/11; `verify-windows-build.ps1` 0 falhas. Artefatos
-    finais do commit `b5b9b8a`: setup 25.391.629 bytes
+    do commit `b5b9b8a`: setup 25.391.629 bytes
     (`525b1e127a8f20fdf5dd4c590eaf836edd27d3226f0804055899cc08b8271889`) e portátil
     33.096.410 bytes
     (`86604aa795781c65b19a473b52dc2b823b3f3b4404be9933c53f21daad392992`).
+    O commit `537131e` (14/12) passou a conferir a entrega dos dados na instância única:
+    `probe.write(payload)` precisa escrever o payload inteiro, `waitForBytesWritten(300)`
+    só roda quando há bytes pendentes e `bytesToWrite()` precisa estar zerado antes de
+    desconectar; em falha a sonda devolve false (no Windows, depois das 10 tentativas, sai
+    com erro em vez de 0). O payload vazio continua só trazendo a janela existente.
+    Validação do `537131e`: `ctest` 11/11 e `verify-windows-build.ps1` 0 falhas. Artefatos
+    finais do commit `537131e`: setup 25.384.938 bytes
+    (`6e0513c57a4f3e4d8469aa8ae7a638f3f9ac6c585e09baaa0cd628ddb7705767`) e portátil
+    33.096.468 bytes
+    (`02a3abd595a907784544cc089c613eeb629583d2bd50db7ac0ab2f3bcbd9911d`).
     **Pendente**: release Windows publicada, auto-update real, CI Windows, DPI/multimonitor
     físico/VM limpa e SMTC em barra real; assinatura descartada.
 
@@ -398,6 +414,11 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   (`525b1e127a8f20fdf5dd4c590eaf836edd27d3226f0804055899cc08b8271889`) e portátil com
   33.096.410 bytes (`86604aa795781c65b19a473b52dc2b823b3f3b4404be9933c53f21daad392992`);
   `ctest` 11/11, `verify-windows-build.ps1` sem falhas e `AMPLIA_GIT` do build em `b5b9b8a`.
+  Em 14/12/2026, os artefatos finais do commit `537131e` têm:
+  instalador com 25.384.938 bytes
+  (`6e0513c57a4f3e4d8469aa8ae7a638f3f9ac6c585e09baaa0cd628ddb7705767`) e portátil com
+  33.096.468 bytes (`02a3abd595a907784544cc089c613eeb629583d2bd50db7ac0ab2f3bcbd9911d`);
+  `ctest` 11/11, `verify-windows-build.ps1` sem falhas e `AMPLIA_GIT` do build em `537131e`.
 * **Geometria no frameless e encaixe das auxiliares:** no Windows o
   `saveGeometry`/`restoreGeometry` da janela sem moldura deslocava a posição em ~31 px na
   reabertura (a moldura nativa de redimensionamento entrava na conta). A gravação e a

@@ -685,6 +685,14 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       O commit `b5b9b8a` fechou a corrida da instância única no Windows com mutex nomeado,
       `listen` antes da janela e `QLocalServer::UserAccessOption`; testado com 5 rodadas
       simultâneas (1 processo) e `--preferences`, `ctest` 11/11 e verify sem falhas.
+      O commit `537131e` (14/12) passou a conferir a entrega dos dados da segunda instância
+      (write completo, `waitForBytesWritten` só com bytes pendentes e `bytesToWrite()`
+      zerado antes de desconectar; em falha a sonda devolve false, e no Windows o processo
+      sai com erro depois das tentativas). A build final do `537131e` tem setup
+      25.384.938 bytes (`6e0513c57a4f3e4d8469aa8ae7a638f3f9ac6c585e09baaa0cd628ddb7705767`)
+      e portátil 33.096.468 bytes
+      (`02a3abd595a907784544cc089c613eeb629583d2bd50db7ac0ab2f3bcbd9911d`), com hashes em
+      `docs/WINDOWS.md`; `ctest` 11/11 e `verify-windows-build.ps1` 0 falhas.
       **Falta**: validar os botões do SMTC numa barra de mídia real, rodar a CI Windows (a única
       execução, em `e895311`, falhou no *Configure*), testar a troca de dispositivo de áudio em
       tempo real, validar o download/instalação do auto-update contra uma release real,
