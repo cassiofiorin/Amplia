@@ -24,6 +24,11 @@ void prepareAuxiliaryChrome(QWidget* window);
 /// janelas irmãs). Devolve `rect` sem mudanças quando nenhum alvo está dentro do limiar.
 QRect snapAuxiliaryWindowRect(QWidget* moving, const QRect& rect);
 
+/// Trata o WM_NCCALCSIZE de uma janela sem moldura. Quando a janela está maximizada, o
+/// Windows estende o retângulo externo por cima da borda invisível; sem descontar essa
+/// borda o cliente (e a barra de título própria) fica cortado. Fora do Windows não faz nada.
+bool adjustFramelessMaximizedClient(void* windowHandle, unsigned int wParam, void* lParam);
+
 }  // namespace wamp::ui
 
 #endif

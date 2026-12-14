@@ -38,6 +38,7 @@
 
 #include <atomic>
 #include <cstring>
+#include <future>
 #include <thread>
 
 namespace wamp {
@@ -57,36 +58,78 @@ class WasapiOutput final : public IAudioOutput {
     pull_ = std::move(pull);
     paused_.store(false);
     quit_.store(false);
+    errorText_.clear();
+    sampleRate_ = 0;
+    channels_ = 0;
 
-    HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) {
-      fail(error, "CoInitializeEx", hr);
+    // Os objetos COM do WASAPI (inclusive o IAudioClient) pertencem ao apartment
+    // MTA da thread que os criou. Criar tudo na thread de render e só então devolver
+    // o resultado evita usar interfaces de um apartment (ou de uma thread já morta) a
+    // partir da thread da interface.
+    std::promise<bool> ready;
+    auto readyFuture = ready.get_future();
+    try {
+      thread_ = std::thread([this, ready = std::move(ready)]() mutable {
+        const bool ok = initializeAudio();
+        ready.set_value(ok);
+        if (ok) renderLoop();
+        cleanupAudio();
+      });
+    } catch (const std::exception&) {
+      if (error != nullptr) *error = "WASAPI: não foi possível criar a thread de áudio";
       return false;
     }
-    comReady_ = SUCCEEDED(hr);
+
+    const bool ok = readyFuture.get();
+    if (!ok) {
+      if (thread_.joinable()) thread_.join();
+      closeEvent();
+      if (error != nullptr) *error = errorText_;
+      return false;
+    }
+    return true;
+  }
+
+  void stop() override {
+    quit_.store(true);
+    if (event_ != nullptr) SetEvent(event_);
+    if (thread_.joinable()) thread_.join();
+    closeEvent();
+  }
+
+  void setPaused(bool paused) override { paused_.store(paused); }
+
+  int sampleRate() const override { return sampleRate_; }
+  int channels() const override { return channels_; }
+
+ private:
+  bool initializeAudio() {
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (FAILED(hr)) {
+      fail(&errorText_, "CoInitializeEx", hr);
+      return false;
+    }
+    comReady_ = true;
 
     ComPtr<IMMDeviceEnumerator> enumerator;
     hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
                           IID_PPV_ARGS(enumerator.GetAddressOf()));
     if (FAILED(hr)) {
-      fail(error, "CoCreateInstance(MMDeviceEnumerator)", hr);
-      releaseCom();
+      fail(&errorText_, "CoCreateInstance(MMDeviceEnumerator)", hr);
       return false;
     }
 
     ComPtr<IMMDevice> device;
     hr = enumerator->GetDefaultAudioEndpoint(eRender, eConsole, device.GetAddressOf());
     if (FAILED(hr)) {
-      fail(error, "GetDefaultAudioEndpoint", hr);
-      releaseCom();
+      fail(&errorText_, "GetDefaultAudioEndpoint", hr);
       return false;
     }
 
     hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
                           reinterpret_cast<void**>(client_.GetAddressOf()));
     if (FAILED(hr)) {
-      fail(error, "Activate(IAudioClient)", hr);
-      releaseCom();
+      fail(&errorText_, "Activate(IAudioClient)", hr);
       return false;
     }
 
@@ -108,63 +151,41 @@ class WasapiOutput final : public IAudioOutput {
                                  AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
                              kBufferHundredNs, 0, &format, nullptr);
     if (FAILED(hr)) {
-      fail(error, "IAudioClient::Initialize (48 kHz, AUTOCONVERTPCM)", hr);
-      releaseCom();
+      fail(&errorText_, "IAudioClient::Initialize (48 kHz, AUTOCONVERTPCM)", hr);
       return false;
     }
 
     event_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (event_ == nullptr) {
-      if (error != nullptr) *error = "WASAPI: CreateEventW falhou";
-      releaseCom();
+      errorText_ = "WASAPI: CreateEventW falhou";
       return false;
     }
     hr = client_->SetEventHandle(event_);
     if (FAILED(hr)) {
-      fail(error, "SetEventHandle", hr);
-      releaseCom();
+      fail(&errorText_, "SetEventHandle", hr);
       return false;
     }
 
     hr = client_->GetBufferSize(&bufferFrames_);
     if (FAILED(hr)) {
-      fail(error, "GetBufferSize", hr);
-      releaseCom();
+      fail(&errorText_, "GetBufferSize", hr);
       return false;
     }
 
     hr = client_->GetService(IID_PPV_ARGS(render_.GetAddressOf()));
     if (FAILED(hr)) {
-      fail(error, "GetService(IAudioRenderClient)", hr);
-      releaseCom();
+      fail(&errorText_, "GetService(IAudioRenderClient)", hr);
       return false;
     }
 
     hr = client_->Start();
     if (FAILED(hr)) {
-      fail(error, "IAudioClient::Start", hr);
-      releaseCom();
+      fail(&errorText_, "IAudioClient::Start", hr);
       return false;
     }
-
-    thread_ = std::thread([this] { renderLoop(); });
     return true;
   }
 
-  void stop() override {
-    quit_.store(true);
-    if (event_ != nullptr) SetEvent(event_);
-    if (thread_.joinable()) thread_.join();
-    if (client_ != nullptr) client_->Stop();
-    releaseCom();
-  }
-
-  void setPaused(bool paused) override { paused_.store(paused); }
-
-  int sampleRate() const override { return sampleRate_; }
-  int channels() const override { return channels_; }
-
- private:
   void renderLoop() {
     DWORD taskIndex = 0;
     HANDLE mmcss = AvSetMmThreadCharacteristicsW(L"Pro Audio", &taskIndex);
@@ -203,11 +224,8 @@ class WasapiOutput final : public IAudioOutput {
     if (mmcss != nullptr) AvRevertMmThreadCharacteristics(mmcss);
   }
 
-  void releaseCom() {
-    if (event_ != nullptr) {
-      CloseHandle(event_);
-      event_ = nullptr;
-    }
+  void cleanupAudio() {
+    if (client_ != nullptr) client_->Stop();
     render_.Reset();
     client_.Reset();
     if (comReady_) {
@@ -215,6 +233,13 @@ class WasapiOutput final : public IAudioOutput {
       comReady_ = false;
     }
     bufferFrames_ = 0;
+  }
+
+  void closeEvent() {
+    if (event_ != nullptr) {
+      CloseHandle(event_);
+      event_ = nullptr;
+    }
   }
 
   static void fail(std::string* out, const char* what, HRESULT hr) {
@@ -233,6 +258,7 @@ class WasapiOutput final : public IAudioOutput {
   int sampleRate_ = 0;
   int channels_ = 0;
   bool comReady_ = false;
+  std::string errorText_;
   std::atomic<bool> quit_{false};
   std::atomic<bool> paused_{false};
 };

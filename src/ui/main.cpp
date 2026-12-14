@@ -72,8 +72,11 @@ int main(int argc, char** argv) {
   QStringList files;
   bool showPlaylist = false;
   bool showPreferences = false;
-  for (int i = 1; i < argc; ++i) {
-    const QString arg = QString::fromLocal8Bit(argv[i]);
+  // `argv` chega em ANSI na linha de comando do Windows; `arguments()` já converte com a
+  // página de código certa (inclui acentos e caminhos Unicode).
+  const QStringList arguments = QCoreApplication::arguments();
+  for (int i = 1; i < arguments.size(); ++i) {
+    const QString& arg = arguments.at(i);
     if (arg == QLatin1String("--playlist")) {
       showPlaylist = true;
     } else if (arg == QLatin1String("--preferences")) {
@@ -103,8 +106,10 @@ int main(int argc, char** argv) {
     probe.connectToServer(QString::fromLatin1(kInstanceName));
     if (probe.waitForConnected(300)) {
       QByteArray payload;
+      if (showPlaylist) payload += QByteArrayLiteral("\x1fplaylist\n");
+      if (showPreferences) payload += QByteArrayLiteral("\x1fpreferences\n");
       for (const QString& file : files) payload += file.toUtf8() + '\n';
-      probe.write(payload);
+      probe.write(payload);  // só flags/arquivos; vazio = trazer a janela existente para a frente
       probe.flush();
       probe.waitForBytesWritten(300);
       probe.disconnectFromServer();
@@ -142,23 +147,42 @@ int main(int argc, char** argv) {
   // Servidor da instância única: cada conexão traz caminhos (um por linha) que
   // entram na playlist da janela que já está aberta.
   QLocalServer server;
-  auto pending = std::make_shared<QByteArray>();
-  QObject::connect(&server, &QLocalServer::newConnection, &server, [&server, current, pending] {
+  QObject::connect(&server, &QLocalServer::newConnection, &server, [&server, current] {
     while (QLocalSocket* socket = server.nextPendingConnection()) {
-      pending->clear();
+      // Um buffer por conexão: várias instâncias abrindo arquivos ao mesmo tempo
+      // não podem misturar o que cada socket mandou.
+      auto pending = std::make_shared<QByteArray>();
       QObject::connect(socket, &QLocalSocket::readyRead, socket,
                        [socket, pending] { pending->append(socket->readAll()); });
       QObject::connect(socket, &QLocalSocket::disconnected, socket, [socket, current, pending] {
-        const QStringList incoming =
+        pending->append(socket->readAll());
+        QStringList incoming;
+        bool openPlaylist = false;
+        bool openPreferences = false;
+        const QStringList lines =
             QString::fromUtf8(*pending).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        if (incoming.isEmpty() || !*current) {
+        for (const QString& line : lines) {
+          if (line == QStringLiteral("\x1fplaylist")) {
+            openPlaylist = true;
+          } else if (line == QStringLiteral("\x1fpreferences")) {
+            openPreferences = true;
+          } else {
+            incoming << line;
+          }
+        }
+        if (!*current) {
           socket->deleteLater();
           return;
         }
-        (*current)->addFiles(incoming);
-        (*current)->show();
+        if (!incoming.isEmpty()) (*current)->addFiles(incoming);
+        if ((*current)->isMinimized()) (*current)->showNormal();
+        else (*current)->show();
         (*current)->raise();
         (*current)->activateWindow();
+        if (openPlaylist) (*current)->showPlaylist(true);
+        if (openPreferences) {
+          QMetaObject::invokeMethod(current->get(), "openPreferences", Qt::QueuedConnection);
+        }
         socket->deleteLater();
       });
     }

@@ -33,6 +33,30 @@ namespace {
 constexpr int kChromeHeight = 30;
 constexpr int kResizeEdge = 6;
 
+// A espessura da borda invisível usada pelo Windows em janelas maximizadas. Em vez de
+// chamar GetSystemMetricsForDpi/GetDpiForWindow direto (SDK antigo não declara), resolve
+// as funções em tempo de execução e cai para as métricas clássicas se não existirem.
+void maximizedFrameThickness(HWND hwnd, int* frameX, int* frameY) {
+  UINT dpi = 96;
+  int x = GetSystemMetrics(SM_CXFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER);
+  int y = GetSystemMetrics(SM_CYFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER);
+  if (HMODULE user32 = GetModuleHandleW(L"user32.dll")) {
+    using GetDpiForWindowFn = UINT(WINAPI*)(HWND);
+    using GetMetricsForDpiFn = int(WINAPI*)(int, UINT);
+    auto getDpi = reinterpret_cast<GetDpiForWindowFn>(
+        GetProcAddress(user32, "GetDpiForWindow"));
+    auto getMetrics = reinterpret_cast<GetMetricsForDpiFn>(
+        GetProcAddress(user32, "GetSystemMetricsForDpi"));
+    if (getDpi != nullptr) dpi = getDpi(hwnd);
+    if (getMetrics != nullptr) {
+      x = getMetrics(SM_CXFRAME, dpi) + getMetrics(SM_CXPADDEDBORDER, dpi);
+      y = getMetrics(SM_CYFRAME, dpi) + getMetrics(SM_CXPADDEDBORDER, dpi);
+    }
+  }
+  if (frameX != nullptr) *frameX = x;
+  if (frameY != nullptr) *frameY = y;
+}
+
 bool wantsChrome(QWidget* w) {
   if (w == nullptr || !w->isWindow()) return false;
   if (qobject_cast<QMainWindow*>(w) != nullptr) return false;
@@ -209,6 +233,9 @@ class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
     if (w == nullptr || !w->isWindow() || !w->property("ampliaAuxChrome").toBool()) return false;
 
     if (msg->message == WM_NCCALCSIZE) {
+      adjustFramelessMaximizedClient(reinterpret_cast<void*>(msg->hwnd),
+                                     static_cast<unsigned int>(msg->wParam),
+                                     reinterpret_cast<void*>(msg->lParam));
       *result = 0;
       return true;
     }
@@ -231,9 +258,11 @@ class ChromeFilter final : public QObject, public QAbstractNativeEventFilter {
     }
     if (msg->message == WM_NCHITTEST && !w->isMaximized() && !w->isFullScreen()) {
       RECT frame;
-      if (GetWindowRect(reinterpret_cast<HWND>(w->winId()), &frame) != 0) {
-        const int x = static_cast<short>(LOWORD(msg->lParam));
-        const int y = static_cast<short>(HIWORD(msg->lParam));
+      POINT cursor{};
+      if (GetWindowRect(reinterpret_cast<HWND>(w->winId()), &frame) != 0 &&
+          GetCursorPos(&cursor) != 0) {
+        const int x = cursor.x;
+        const int y = cursor.y;
         const int edge = static_cast<int>(std::lround(kResizeEdge * w->devicePixelRatioF()));
         const bool left = x < frame.left + edge;
         const bool right = x >= frame.right - edge;
@@ -276,6 +305,33 @@ void prepareAuxiliaryChrome(QWidget* window) {
   installChrome(window);
 #else
   Q_UNUSED(window);
+#endif
+}
+
+bool adjustFramelessMaximizedClient(void* windowHandle, unsigned int wParam, void* lParam) {
+#if defined(Q_OS_WIN)
+  const HWND hwnd = static_cast<HWND>(windowHandle);
+  if (hwnd == nullptr || lParam == nullptr || !IsZoomed(hwnd)) return false;
+  RECT* rect = nullptr;
+  if (wParam != 0) {
+    rect = &reinterpret_cast<NCCALCSIZE_PARAMS*>(lParam)->rgrc[0];
+  } else {
+    rect = reinterpret_cast<RECT*>(lParam);
+  }
+  if (rect == nullptr) return false;
+  int frameX = 0;
+  int frameY = 0;
+  maximizedFrameThickness(hwnd, &frameX, &frameY);
+  rect->left += frameX;
+  rect->right -= frameX;
+  rect->top += frameY;
+  rect->bottom -= frameY;
+  return true;
+#else
+  Q_UNUSED(windowHandle);
+  Q_UNUSED(wParam);
+  Q_UNUSED(lParam);
+  return false;
 #endif
 }
 

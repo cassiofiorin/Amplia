@@ -175,9 +175,17 @@ bool pendingUpdate(QString* version, QString* path) {
   QSettings settings(settingsFileForTests(), QSettings::IniFormat);
   const QString storedVersion = settings.value(QStringLiteral("update/pendingVersion")).toString();
   const QString storedPath = settings.value(QStringLiteral("update/pendingPath")).toString();
-  if (storedVersion.isEmpty() || storedPath.isEmpty() || !QFileInfo::exists(storedPath)) {
+  const QFileInfo pendingInfo(storedPath);
+  // Depois de atualizar, a versão instalada deixa de ser mais nova que a pendência: a
+  // chave precisa morrer aqui, senão a nova versão oferece para sempre instalar a antiga
+  // (e, se o usuário tiver atualizado por fora, até rebaixa o app).
+  const bool stale = storedVersion.isEmpty() ||
+                     !isNewerVersion(storedVersion, QStringLiteral(AMPLIA_VERSION));
+  if (stale || storedPath.isEmpty() || !pendingInfo.exists() || !pendingInfo.isFile()) {
     settings.remove(QStringLiteral("update/pendingVersion"));
     settings.remove(QStringLiteral("update/pendingPath"));
+    settings.remove(QStringLiteral("update/pendingSha256"));
+    settings.remove(QStringLiteral("update/pendingSize"));
     return false;
   }
   if (version != nullptr) *version = storedVersion;
@@ -189,6 +197,8 @@ void clearPendingUpdate() {
   QSettings settings(settingsFileForTests(), QSettings::IniFormat);
   settings.remove(QStringLiteral("update/pendingVersion"));
   settings.remove(QStringLiteral("update/pendingPath"));
+  settings.remove(QStringLiteral("update/pendingSha256"));
+  settings.remove(QStringLiteral("update/pendingSize"));
 }
 
 UpdateChecker::UpdateChecker(QObject* parent)
@@ -384,6 +394,8 @@ void UpdateDialog::savePending(const QString& version, const QString& path) {
   QSettings settings(settingsFileForTests(), QSettings::IniFormat);
   settings.setValue(QStringLiteral("update/pendingVersion"), version);
   settings.setValue(QStringLiteral("update/pendingPath"), path);
+  settings.setValue(QStringLiteral("update/pendingSha256"), expectedSha256_);
+  settings.setValue(QStringLiteral("update/pendingSize"), chosenAsset_.size);
   settings.sync();
   pendingVersion_ = version;
   pendingPath_ = path;
@@ -630,14 +642,58 @@ bool confirmUpdateInstall(QWidget* parent, const QString& version, const QString
   layout->addLayout(buttons);
   QObject::connect(later, &QPushButton::clicked, &dialog, &QDialog::reject);
   QObject::connect(yes, &QPushButton::clicked, &dialog, &QDialog::accept);
+  later->setFocus(Qt::OtherFocusReason);
   if (dialog.exec() != QDialog::Accepted) return false;
-  return startUpdateInstaller(version, path, error);
+  const bool started = startUpdateInstaller(version, path, error);
+  if (started) clearPendingUpdate();
+  return started;
 }
 
 bool startUpdateInstaller(const QString& version, const QString& file, QString* error) {
   if (error != nullptr) error->clear();
-  if (!QFileInfo::exists(file)) {
+  const QFileInfo fileInfo(file);
+  if (!fileInfo.exists() || !fileInfo.isFile()) {
     if (error != nullptr) *error = QCoreApplication::translate("UpdateDialog", "O arquivo da atualização não existe mais.");
+    return false;
+  }
+  // O arquivo pode ter sido trocado no cache entre o download e o clique em Instalar.
+  // Confere de novo, com o hash guardado quando o download terminou.
+  QSettings pendingSettings(settingsFileForTests(), QSettings::IniFormat);
+  const QString expectedHash =
+      pendingSettings.value(QStringLiteral("update/pendingSha256")).toString().trimmed().toLower();
+  const qint64 expectedSize =
+      pendingSettings.value(QStringLiteral("update/pendingSize"), -1).toLongLong();
+  if (expectedHash.size() != 64) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate(
+          "UpdateDialog",
+          "A atualização baixada não tem verificação registrada; baixe-a novamente.");
+    }
+    return false;
+  }
+  QFile pendingFile(file);
+  if (!pendingFile.open(QIODevice::ReadOnly)) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate("UpdateDialog",
+                                           "Não foi possível reler o arquivo da atualização.");
+    }
+    return false;
+  }
+  if (expectedSize > 0 && pendingFile.size() != expectedSize) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate(
+          "UpdateDialog", "O arquivo da atualização tem tamanho diferente do baixado; baixe-o novamente.");
+    }
+    return false;
+  }
+  QCryptographicHash hash(QCryptographicHash::Sha256);
+  hash.addData(&pendingFile);
+  pendingFile.close();
+  if (QString::fromLatin1(hash.result().toHex()).compare(expectedHash, Qt::CaseInsensitive) != 0) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate(
+          "UpdateDialog", "O arquivo da atualização mudou depois do download; baixe-o novamente.");
+    }
     return false;
   }
   QString cache = wamp::paths::cacheDir();
@@ -659,10 +715,12 @@ $pidToWait = @PID@
 $log = @LOG@
 $file = @FILE@
 $version = @VERSION@
+$safeVersion = @SAFEVERSION@
 $portable = @PORTABLE@
 $appDir = @APPDIR@
 $exe = @EXE@
-$backup = ''
+$backupExe = ''
+$backupDir = ''
 function Write-Log([string]$message) {
   $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
   Add-Content -LiteralPath $log -Value ("{0} {1}" -f $stamp, $message)
@@ -677,24 +735,41 @@ try {
     exit 1
   }
   if (Test-Path -LiteralPath $exe) {
-    $backup = "$exe.bak-$version"
-    Copy-Item -LiteralPath $exe -Destination $backup -Force
+    $backupExe = "$exe.bak-$safeVersion"
+    Copy-Item -LiteralPath $exe -Destination $backupExe -Force
   }
   if ($portable -eq '1') {
+    # Backup completo do portátil: o zip cobre DLLs, plugins e temas, não só o exe.
+    $backupDir = "$appDir.bak-$safeVersion"
+    if (Test-Path -LiteralPath $backupDir) {
+      Remove-Item -LiteralPath $backupDir -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+    Copy-Item -Path (Join-Path $appDir '*') -Destination $backupDir -Recurse -Force
     $temp = Join-Path ([IO.Path]::GetTempPath()) ("amplia-update-" + [guid]::NewGuid().ToString('N'))
     Expand-Archive -LiteralPath $file -DestinationPath $temp -Force
     Copy-Item -Path (Join-Path $temp '*') -Destination $appDir -Recurse -Force
     Remove-Item -LiteralPath $temp -Recurse -Force
   } else {
-    $setup = Start-Process -FilePath $file -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+    $setup = Start-Process -FilePath $file -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
     if ($setup.ExitCode -ne 0) { throw ("installer exited with " + $setup.ExitCode) }
   }
   Start-Process -FilePath $exe
   Write-Log "update $version installed"
 } catch {
   Write-Log ("failed: " + $_.Exception.Message)
-  if (($backup -ne '') -and (Test-Path -LiteralPath $backup) -and (Test-Path -LiteralPath $exe)) {
-    try { Copy-Item -LiteralPath $backup -Destination $exe -Force } catch { Write-Log ("restore failed: " + $_.Exception.Message) }
+  if (($portable -eq '1') -and ($backupDir -ne '') -and (Test-Path -LiteralPath $backupDir)) {
+    try {
+      Get-ChildItem -LiteralPath $appDir -Force | Remove-Item -Recurse -Force
+      Copy-Item -Path (Join-Path $backupDir '*') -Destination $appDir -Recurse -Force
+    } catch {
+      Write-Log ("restore failed: " + $_.Exception.Message)
+    }
+  } elseif (($backupExe -ne '') -and (Test-Path -LiteralPath $backupExe) -and (Test-Path -LiteralPath $exe)) {
+    try { Copy-Item -LiteralPath $backupExe -Destination $exe -Force } catch { Write-Log ("restore failed: " + $_.Exception.Message) }
+  }
+  if (Test-Path -LiteralPath $exe) {
+    try { Start-Process -FilePath $exe } catch { Write-Log ("reopen failed: " + $_.Exception.Message) }
   }
   exit 1
 }
@@ -703,6 +778,7 @@ try {
   script.replace(QStringLiteral("@LOG@"), psQuote(log));
   script.replace(QStringLiteral("@FILE@"), psQuote(file));
   script.replace(QStringLiteral("@VERSION@"), psQuote(version));
+  script.replace(QStringLiteral("@SAFEVERSION@"), psQuote(safeVersion));
   script.replace(QStringLiteral("@PORTABLE@"), psQuote(zip ? QStringLiteral("1")
                                                            : QStringLiteral("0")));
   script.replace(QStringLiteral("@APPDIR@"),

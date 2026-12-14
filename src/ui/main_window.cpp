@@ -149,6 +149,37 @@ bool windowPositionSupported() {
   return !platform.contains(QLatin1String("wayland"), Qt::CaseInsensitive);
 }
 
+/// Um monitor desligado ou uma resolução menor pode deixar o retângulo salvo fora da
+/// área visível. Mantém a barra de título e pelo menos 80 px da largura na tela em que
+/// a janela aparece; o resto (posição exata, multi-monitor) fica como o usuário deixou.
+QRect keepOnScreen(const QRect& rect) {
+  if (!rect.isValid()) return rect;
+  QScreen* target = nullptr;
+  qint64 bestArea = 0;
+  for (QScreen* screen : QGuiApplication::screens()) {
+    const QRect intersection = screen->availableGeometry().intersected(rect);
+    const qint64 area =
+        static_cast<qint64>(std::max(0, intersection.width())) * std::max(0, intersection.height());
+    if (area > bestArea) {
+      bestArea = area;
+      target = screen;
+    }
+  }
+  if (target == nullptr) target = QGuiApplication::primaryScreen();
+  if (target == nullptr) return rect;
+  const QRect available = target->availableGeometry();
+  QRect out = rect;
+  const int visibleWidth = std::min(80, std::max(1, out.width()));
+  if (out.right() < available.left() + visibleWidth) out.moveLeft(available.left());
+  if (out.left() > available.right() - visibleWidth + 1) {
+    out.moveLeft(available.right() - visibleWidth - out.width() + 2);
+  }
+  if (out.top() < available.top() || out.top() > available.bottom() - 30) {
+    out.moveTop(available.top());
+  }
+  return out;
+}
+
 using wamp::ui::isAudioFile;
 using wamp::ui::isPlaylistFile;
 
@@ -4508,7 +4539,11 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
     }
     if (msg->message == WM_NCCALCSIZE) {
       // Com WS_THICKFRAME, o DefWindowProc reservaria uma borda não-cliente. A janela
-      // continua sem moldura: o cliente ocupa o retângulo inteiro.
+      // continua sem moldura; maximizada, porém, o retângulo externo é estendido pelo
+      // Windows e essa borda precisa ser descontada para o conteúdo não sair da tela.
+      wamp::ui::adjustFramelessMaximizedClient(reinterpret_cast<void*>(msg->hwnd),
+                                               static_cast<unsigned int>(msg->wParam),
+                                               reinterpret_cast<void*>(msg->lParam));
       *result = 0;
       return true;
     }
@@ -4522,9 +4557,11 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
     }
     if (msg->message == WM_NCHITTEST && !isMaximized() && !isFullScreen()) {
       RECT frame;
-      if (GetWindowRect(reinterpret_cast<HWND>(winId()), &frame) != 0) {
-        const int x = static_cast<short>(LOWORD(msg->lParam));
-        const int y = static_cast<short>(HIWORD(msg->lParam));
+      POINT cursor{};
+      if (GetWindowRect(reinterpret_cast<HWND>(winId()), &frame) != 0 &&
+          GetCursorPos(&cursor) != 0) {
+        const int x = cursor.x;
+        const int y = cursor.y;
         // A faixa acompanha a escala de DPI: 6 px lógicos viram 6 * dpr px nativos.
         const int edge = static_cast<int>(std::lround(6.0 * devicePixelRatioF()));
         const bool left = x < frame.left + edge;
@@ -4827,6 +4864,7 @@ void MainWindow::loadSettings() {
       targetRect.setHeight(targetHeight);
       if (targetRect.width() < minimumWidth()) targetRect.setWidth(minimumWidth());
       if (targetRect.height() < minimumHeight()) targetRect.setHeight(minimumHeight());
+      targetRect = keepOnScreen(targetRect);
       // O Qt precisa conhecer o tamanho escolhido antes de mostrar a janela; caso contrário
       // `show()` reaplica o tamanho de construção e o SetWindowPos nativo só posiciona.
       resize(targetRect.size());
@@ -4896,10 +4934,11 @@ void MainWindow::loadSettings() {
           settings.value(QStringLiteral("window/playlistRect")).toRect();
       const QByteArray savedPlaylistGeometry =
           settings.value(QStringLiteral("window/playlistGeometry")).toByteArray();
-      if (savedPlaylistRect.isValid()) {
+      const QRect playlistRect = keepOnScreen(savedPlaylistRect);
+      if (playlistRect.isValid()) {
         wamp::ui::prepareAuxiliaryChrome(playlistWindow_);
-        playlistWindow_->resize(savedPlaylistRect.size());
-        applyNativeWindowRect(playlistWindow_, savedPlaylistRect);
+        playlistWindow_->resize(playlistRect.size());
+        applyNativeWindowRect(playlistWindow_, playlistRect);
       } else if (!savedPlaylistGeometry.isEmpty()) {
         // Migração: o blob antigo já foi salvo com o chrome dos 30 px; preparar o chrome
         // antes do restore evita somar a barra de novo a cada abertura.
@@ -5030,7 +5069,8 @@ void MainWindow::saveSettings() {
     settings.setValue(QStringLiteral("playlist/queueSplit"), parts);
   }
   settings.setValue(QStringLiteral("window/easyMove"), easyMove_);
-  if (playlistWindow_ != nullptr && playlistWindow_->isVisible()) {
+  if (playlistWindow_ != nullptr && playlistWindow_->isVisible() &&
+      !playlistWindow_->isMinimized() && !playlistWindow_->isMaximized()) {
     settings.setValue(QStringLiteral("window/playlistWidth"), playlistWindow_->width());
     settings.setValue(QStringLiteral("window/playlistHeight"), playlistWindow_->height());
   }
@@ -5052,12 +5092,14 @@ void MainWindow::saveSettings() {
     settings.setValue(QStringLiteral("window/compactHeight"), compactHeight_);
     settings.setValue(QStringLiteral("window/size"), size());
     settings.setValue(QStringLiteral("window/panelHeight"), integratedHeight_);
+  }
+  // Biblioteca não é "tamanho da janela principal": as preferências precisam sobreviver
+  // mesmo quando o app é fechado com a principal maximizada ou em tela cheia.
   settings.setValue(QStringLiteral("library/reopen"), libraryReopen_);
   // Sem esta chave o "lembrar estado" não tinha o que lembrar: a abertura seguinte nunca
   // encontrava a Biblioteca marcada como visível.
   settings.setValue(QStringLiteral("library/visible"),
                     library_ != nullptr && library_->isVisible());
-  }
   geomLog(QStringLiteral("saveSettings: plataforma=%1 posiçãoSuportada=%2 maximizada=%3")
               .arg(QGuiApplication::platformName())
               .arg(windowPositionSupported() ? 1 : 0)
@@ -5132,7 +5174,11 @@ void MainWindow::saveSettings() {
     }
 #endif
   }
-  settings.setValue(QStringLiteral("window/width"), width());
+  // Maximizada, a largura é a da tela, não a escolhida pelo usuário. Guardá-la fazia a
+  // primeira abertura seguinte nascer com uma janela larga demais.
+  if (!isMaximized() && !isFullScreen()) {
+    settings.setValue(QStringLiteral("window/width"), width());
+  }
   settings.setValue(QStringLiteral("window/collapsedHeight"), compactHeight_);
   settings.setValue(QStringLiteral("window/closeToTray"), closeToTray_);
   settings.setValue(QStringLiteral("playlist/visible"), playlistOpen);
@@ -5725,12 +5771,13 @@ void MainWindow::openLibrary() {
 #if defined(Q_OS_WIN)
     QSettings savedSettings(settingsFile(), QSettings::IniFormat);
     const QRect savedRect = savedSettings.value(QStringLiteral("window/libraryRect")).toRect();
+    const QRect libraryRect = keepOnScreen(savedRect);
     const QByteArray saved =
         savedSettings.value(QStringLiteral("window/libraryGeometry")).toByteArray();
-    if (savedRect.isValid()) {
+    if (libraryRect.isValid()) {
       wamp::ui::prepareAuxiliaryChrome(library_.get());
-      library_->resize(savedRect.size());
-      applyNativeWindowRect(library_.get(), savedRect);
+      library_->resize(libraryRect.size());
+      applyNativeWindowRect(library_.get(), libraryRect);
     } else if (!saved.isEmpty()) {
       // Migração: prepara o chrome antes de restaurar o blob antigo, que já incluía os 30 px.
       wamp::ui::prepareAuxiliaryChrome(library_.get());

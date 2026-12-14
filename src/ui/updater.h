@@ -42,7 +42,8 @@ QString normalizeVersion(QString tag);
 /// Comparação numérica por componentes (1.3.10 > 1.3.9), não comparação de texto.
 bool isNewerVersion(const QString& candidate, const QString& current);
 
-/// Atualização baixada e pendente (chaves update/pendingVersion e update/pendingPath).
+/// Atualização baixada e pendente. O hash e o tamanho também ficam guardados para
+/// conferir o arquivo outra vez imediatamente antes de instalar.
 bool pendingUpdate(QString* version, QString* path);
 void clearPendingUpdate();
 

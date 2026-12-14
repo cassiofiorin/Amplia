@@ -104,18 +104,21 @@ void WindowsTaskbar::attach(QWidget* window, const QString& previousTip, const Q
       impl_->taskbar = nullptr;
       return;
     }
+    if (FAILED(impl_->taskbar->HrInit())) {
+      impl_->taskbar->Release();
+      impl_->taskbar = nullptr;
+      return;
+    }
   }
 
   impl_->previousTip = previousTip;
   impl_->playTip = playTip;
   impl_->pauseTip = pauseTip;
   impl_->nextTip = nextTip;
-  if (impl_->previousIcon == nullptr) {
-    impl_->previousIcon = makeIcon(previousIcon(), 32);
-    impl_->playIcon = makeIcon(playIcon(), 32);
-    impl_->pauseIcon = makeIcon(pauseIcon(), 32);
-    impl_->nextIcon = makeIcon(nextIcon(), 32);
-  }
+  if (impl_->previousIcon == nullptr) impl_->previousIcon = makeIcon(previousIcon(), 32);
+  if (impl_->playIcon == nullptr) impl_->playIcon = makeIcon(playIcon(), 32);
+  if (impl_->pauseIcon == nullptr) impl_->pauseIcon = makeIcon(pauseIcon(), 32);
+  if (impl_->nextIcon == nullptr) impl_->nextIcon = makeIcon(nextIcon(), 32);
 
   auto fillButtons = [this](THUMBBUTTON* buttons) {
     fillButton(buttons[0], Previous, impl_->previousIcon, impl_->previousTip);

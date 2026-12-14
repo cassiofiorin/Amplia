@@ -1923,6 +1923,22 @@ The files stay on disk.</numerusform>
         <source>O caminho do AppImage não está disponível.</source>
         <translation>The AppImage path is not available.</translation>
     </message>
+    <message>
+        <source>A atualização baixada não tem verificação registrada; baixe-a novamente.</source>
+        <translation>The downloaded update has no recorded verification; download it again.</translation>
+    </message>
+    <message>
+        <source>Não foi possível reler o arquivo da atualização.</source>
+        <translation>Could not re-read the update file.</translation>
+    </message>
+    <message>
+        <source>O arquivo da atualização tem tamanho diferente do baixado; baixe-o novamente.</source>
+        <translation>The update file has a different size than the downloaded one; download it again.</translation>
+    </message>
+    <message>
+        <source>O arquivo da atualização mudou depois do download; baixe-o novamente.</source>
+        <translation>The update file changed after the download; download it again.</translation>
+    </message>
 </context>
 <context>
     <name>wamp::Scrobbler</name>

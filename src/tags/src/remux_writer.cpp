@@ -14,8 +14,16 @@ extern "C" {
 
 #include <cctype>
 #include <cstdio>
+#include <filesystem>
 #include <map>
 #include <string>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace wamp {
 namespace {
@@ -45,6 +53,19 @@ void setMeta(AVDictionary** dict, const char* key, const std::string& value) {
 /// Número e disco viram "3" e "1/2" no mesmo campo que o resto do mundo lê.
 void setNumber(AVDictionary** dict, const char* key, int value) {
   if (value > 0) av_dict_set(dict, key, std::to_string(value).c_str(), 0);
+}
+
+bool replaceFile(const std::string& temporary, const std::string& target) {
+#if defined(_WIN32)
+  // std::rename não substitui um arquivo existente no Windows. Troca atômica no
+  // mesmo volume: o original só some depois que o novo está inteiro no lugar.
+  const auto from = std::filesystem::u8path(temporary).wstring();
+  const auto to = std::filesystem::u8path(target).wstring();
+  return MoveFileExW(from.c_str(), to.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+  return std::rename(temporary.c_str(), target.c_str()) == 0;
+#endif
 }
 
 }  // namespace
@@ -136,20 +157,32 @@ bool remuxWrite(const std::string& path, const TagFields& fields, std::string* e
 
   AVPacket* packet = av_packet_alloc();
   bool copied = true;
-  while (packet != nullptr && av_read_frame(input, packet) >= 0) {
-    const auto found = streamMap.find(packet->stream_index);
-    if (found == streamMap.end()) {
-      av_packet_unref(packet);
-      continue;
-    }
-    AVStream* in = input->streams[packet->stream_index];
-    AVStream* out = output->streams[found->second];
-    av_packet_rescale_ts(packet, in->time_base, out->time_base);
-    packet->stream_index = found->second;
-    if (av_interleaved_write_frame(output, packet) < 0) {
-      copied = false;
-      av_packet_unref(packet);
-      break;
+  if (packet == nullptr) {
+    copied = false;
+  } else {
+    while (true) {
+      const int read = av_read_frame(input, packet);
+      if (read == AVERROR_EOF) break;
+      if (read < 0) {
+        // Erro de leitura não é fim de arquivo: copiar metade e trocar o original
+        // seria perder o restante da faixa.
+        copied = false;
+        break;
+      }
+      const auto found = streamMap.find(packet->stream_index);
+      if (found == streamMap.end()) {
+        av_packet_unref(packet);
+        continue;
+      }
+      AVStream* in = input->streams[packet->stream_index];
+      AVStream* out = output->streams[found->second];
+      av_packet_rescale_ts(packet, in->time_base, out->time_base);
+      packet->stream_index = found->second;
+      if (av_interleaved_write_frame(output, packet) < 0) {
+        copied = false;
+        av_packet_unref(packet);
+        break;
+      }
     }
   }
   if (packet != nullptr) av_packet_free(&packet);
@@ -172,14 +205,17 @@ bool remuxWrite(const std::string& path, const TagFields& fields, std::string* e
     return fail("o arquivo novo não abriu para conferência: " + readError);
   }
   const bool same = check.title == fields.title && check.artist == fields.artist &&
-                    check.album == fields.album && check.track == fields.track &&
-                    (check.year > 0) == (fields.year > 0);
+                    check.album == fields.album && check.albumArtist == fields.albumArtist &&
+                    check.genre == fields.genre && check.comment == fields.comment &&
+                    check.composer == fields.composer && check.publisher == fields.publisher &&
+                    check.track == fields.track && check.disc == fields.disc &&
+                    check.bpm == fields.bpm && (check.year > 0) == (fields.year > 0);
   if (!same) {
     std::remove(temporary.c_str());
     return fail("a conferência depois de reescrever as tags não bateu");
   }
 
-  if (std::rename(temporary.c_str(), path.c_str()) != 0) {
+  if (!replaceFile(temporary, path)) {
     std::remove(temporary.c_str());
     return fail("não foi possível trocar o arquivo original pelo novo");
   }

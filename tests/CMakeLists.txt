@@ -49,6 +49,13 @@ target_include_directories(amplia-playlist-dedupe-test PRIVATE ${CMAKE_SOURCE_DI
 amplia_warnings(amplia-playlist-dedupe-test)
 add_test(NAME playlist_dedupe COMMAND amplia-playlist-dedupe-test)
 
+add_executable(amplia-playlist-file-test
+  playlist_file_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/src/playlist_file.cpp)
+target_include_directories(amplia-playlist-file-test PRIVATE ${CMAKE_SOURCE_DIR}/src/core/include)
+amplia_warnings(amplia-playlist-file-test)
+add_test(NAME playlist_file COMMAND amplia-playlist-file-test)
+
 add_executable(amplia-analysis-plan-test analysis_plan_test.cpp)
 target_link_libraries(amplia-analysis-plan-test PRIVATE wamp-library)
 add_test(NAME analysis_plan COMMAND amplia-analysis-plan-test)

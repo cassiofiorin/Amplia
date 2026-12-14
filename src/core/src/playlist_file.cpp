@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <climits>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -85,6 +86,33 @@ std::string trim(const std::string& text) {
   return text.substr(begin, end - begin + 1);
 }
 
+bool parseUnsigned(const std::string& text, int base, unsigned int maxValue,
+                   unsigned int* out) {
+  if (text.empty()) return false;
+  if (base == 16 && text.size() > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X')) {
+    return parseUnsigned(text.substr(2), 16, maxValue, out);
+  }
+  unsigned int value = 0;
+  for (unsigned char c : text) {
+    int digit = -1;
+    if (c >= '0' && c <= '9') digit = c - '0';
+    else if (base == 16 && c >= 'a' && c <= 'f') digit = c - 'a' + 10;
+    else if (base == 16 && c >= 'A' && c <= 'F') digit = c - 'A' + 10;
+    if (digit < 0 || digit >= base) return false;
+    if (value > (maxValue - static_cast<unsigned int>(digit)) / static_cast<unsigned int>(base)) {
+      return false;
+    }
+    value = value * static_cast<unsigned int>(base) + static_cast<unsigned int>(digit);
+  }
+  *out = value;
+  return true;
+}
+
+bool hasWindowsDrive(const std::string& text) {
+  return text.size() >= 2 && std::isalpha(static_cast<unsigned char>(text[0])) != 0 &&
+         text[1] == ':';
+}
+
 std::string xmlEscape(const std::string& text) {
   std::string out;
   out.reserve(text.size() + 8);
@@ -120,10 +148,12 @@ std::string xmlUnescape(const std::string& text) {
     else if (entity == "quot") out.push_back('"');
     else if (entity == "apos") out.push_back('\'');
     else if (!entity.empty() && entity[0] == '#') {
-      const int code = entity.size() > 1 && (entity[1] == 'x' || entity[1] == 'X')
-                           ? std::stoi(entity.substr(2), nullptr, 16)
-                           : std::stoi(entity.substr(1));
-      if (code > 0 && code < 0x80) out.push_back(static_cast<char>(code));
+      const bool hex = entity.size() > 1 && (entity[1] == 'x' || entity[1] == 'X');
+      unsigned int code = 0;
+      const std::string digits = hex ? entity.substr(2) : entity.substr(1);
+      if (parseUnsigned(digits, hex ? 16 : 10, 0x10FFFFu, &code) && code > 0 && code < 0x80) {
+        out.push_back(static_cast<char>(code));
+      }
     } else {
       out.append(text, i, end - i + 1);
     }
@@ -209,7 +239,9 @@ bool readPls(const fs::path& base, const std::string& text, std::vector<std::str
                      [](unsigned char c) { return std::isdigit(c) != 0; })) {
       continue;
     }
-    files[std::stoi(number)] = trim(clean.substr(eq + 1));
+    unsigned int index = 0;
+    if (!parseUnsigned(number, 10, static_cast<unsigned int>(INT_MAX), &index)) continue;
+    files[static_cast<int>(index)] = trim(clean.substr(eq + 1));
   }
   for (const auto& [index, raw] : files) {
     const std::string entry = resolveEntry(base, raw);
@@ -332,19 +364,54 @@ std::string playlistEntryToPath(const std::string& entry) {
   std::string text = trim(entry);
   if (text.empty()) return {};
   if (isRemoteUrl(text)) return text;
-  // "file:///home/x/a%20b.mp3" -> "/home/x/a b.mp3"; "file:C:\x.mp3" também cai aqui.
+  // "file:///home/x/a%20b.mp3" -> "/home/x/a b.mp3"; "file:///C:/x.mp3" -> "C:/x.mp3".
   const std::string prefix = "file:";
   if (lower(text).rfind(prefix, 0) == 0) {
     text = text.substr(prefix.size());
-    while (text.size() > 1 && text.front() == '/' && text[1] == '/') text.erase(0, 1);
-    text = decodePercent(text);
+    std::replace(text.begin(), text.end(), '\\', '/');
+    if (text.rfind("//", 0) == 0) {
+      const std::string after = text.substr(2);
+      if (after.rfind("/", 0) == 0) {
+        // file:///C:/... (unidade) ou file:///home/... (POSIX).
+        const std::string local = after.substr(1);
+        text = hasWindowsDrive(local) ? decodePercent(local) : "/" + decodePercent(local);
+      } else if (hasWindowsDrive(after)) {
+        // Formato antigo do Amplia: file://C:\Music\...
+        text = decodePercent(after);
+      } else {
+#if defined(_WIN32)
+        std::string unc = "//" + decodePercent(after);
+        std::replace(unc.begin(), unc.end(), '/', '\\');
+        text = unc;
+#else
+        std::string local = "//" + decodePercent(after);
+        while (local.size() > 1 && local.front() == '/' && local[1] == '/') local.erase(0, 1);
+        text = local;
+#endif
+      }
+    } else if (!text.empty() && text.front() == '/') {
+      const std::string local = text.substr(1);
+      text = hasWindowsDrive(local) ? decodePercent(local) : "/" + decodePercent(local);
+    } else {
+      text = decodePercent(text);
+    }
   }
   return text;
 }
 
 std::string pathToPlaylistUrl(const std::string& path) {
   if (isRemoteUrl(path)) return path;
-  return "file://" + encodePath(path);
+  std::string normalized = path;
+  std::replace(normalized.begin(), normalized.end(), '\\', '/');
+  if (normalized.rfind("//", 0) == 0) {
+    // UNC: file://servidor/compartilhamento/arquivo
+    return "file:" + encodePath(normalized);
+  }
+  if (hasWindowsDrive(normalized)) {
+    // file:///C:/Music/...
+    return "file:///" + encodePath(normalized);
+  }
+  return "file://" + encodePath(normalized);
 }
 
 bool loadPlaylistFile(const std::string& file, std::vector<std::string>* out,

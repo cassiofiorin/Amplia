@@ -18,7 +18,12 @@
 #include <winrt/Windows.Storage.Streams.h>
 #include <winrt/base.h>
 
+#include <QCoreApplication>
+#include <QMetaObject>
+
+#include <atomic>
 #include <filesystem>
+#include <memory>
 #include <string>
 
 namespace wamp {
@@ -28,6 +33,26 @@ using winrt::Windows::Media::MediaPlaybackStatus;
 using winrt::Windows::Media::MediaPlaybackType;
 using winrt::Windows::Media::SystemMediaTransportControls;
 using winrt::Windows::Media::SystemMediaTransportControlsButton;
+
+struct SmtcCallbacks {
+  MediaHooks hooks;
+  std::atomic<bool> alive{true};
+};
+
+/// Os eventos do WinRT chegam em threads do sistema. Toda chamada aos hooks (que mexem
+/// no motor e em widgets) é devolvida para a thread do Qt; o handler só carrega o estado
+/// compartilhado, nunca `this`, então uma janela destruída não vira ponteiro pendurado.
+void postToQt(const std::shared_ptr<SmtcCallbacks>& state, std::function<void(const MediaHooks&)> action) {
+  QCoreApplication* app = QCoreApplication::instance();
+  if (app == nullptr || !state->alive.load()) return;
+  QMetaObject::invokeMethod(
+      app,
+      [state, action = std::move(action)] {
+        if (!state->alive.load()) return;
+        action(state->hooks);
+      },
+      Qt::QueuedConnection);
+}
 
 winrt::hstring toHstring(const std::string& text) {
   return winrt::to_hstring(text);
@@ -71,6 +96,8 @@ class SmtcServer final : public IMediaServer {
   bool start() override {
     if (controls_ != nullptr) return true;
     if (window_ == nullptr) return false;
+    callbacks_ = std::make_shared<SmtcCallbacks>();
+    callbacks_->hooks = hooks_;
     try {
       ensureApartment();
       // No Windows desktop o SMTC é por janela: GetForCurrentView() não existe.
@@ -92,41 +119,47 @@ class SmtcServer final : public IMediaServer {
     controls_.IsNextEnabled(true);
     controls_.IsPreviousEnabled(true);
 
+    const std::shared_ptr<SmtcCallbacks> callbacks = callbacks_;
     buttonToken_ = controls_.ButtonPressed(
-        [this](const SystemMediaTransportControls&, const auto& args) {
+        [callbacks](const SystemMediaTransportControls&, const auto& args) {
           const auto button = args.Button();
           // PlayPause (10) só existe do Win10 1809 em diante e o metadata do cppwinrt
           // instalado pelo vcpkg é anterior: compara o valor cru em vez do enum.
-          if (static_cast<int>(button) == 10) {
-            if (hooks_.playPause) hooks_.playPause();
-            refreshStatus();
-            return;
-          }
-          switch (button) {
-            case SystemMediaTransportControlsButton::Play:
-              if (hooks_.play) hooks_.play();
-              break;
-            case SystemMediaTransportControlsButton::Pause:
-              if (hooks_.pause) hooks_.pause();
-              break;
-            case SystemMediaTransportControlsButton::Stop:
-              if (hooks_.stop) hooks_.stop();
-              break;
-            case SystemMediaTransportControlsButton::Next:
-              if (hooks_.next) hooks_.next();
-              break;
-            case SystemMediaTransportControlsButton::Previous:
-              if (hooks_.previous) hooks_.previous();
-              break;
-            default:
-              break;
-          }
-          refreshStatus();
+          const int id = static_cast<int>(button);
+          postToQt(callbacks, [id](const MediaHooks& hooks) {
+            if (id == 10) {
+              if (hooks.playPause) hooks.playPause();
+              return;
+            }
+            switch (static_cast<SystemMediaTransportControlsButton>(id)) {
+              case SystemMediaTransportControlsButton::Play:
+                if (hooks.play) hooks.play();
+                break;
+              case SystemMediaTransportControlsButton::Pause:
+                if (hooks.pause) hooks.pause();
+                break;
+              case SystemMediaTransportControlsButton::Stop:
+                if (hooks.stop) hooks.stop();
+                break;
+              case SystemMediaTransportControlsButton::Next:
+                if (hooks.next) hooks.next();
+                break;
+              case SystemMediaTransportControlsButton::Previous:
+                if (hooks.previous) hooks.previous();
+                break;
+              default:
+                break;
+            }
+          });
         });
 
     seekToken_ = controls_.PlaybackPositionChangeRequested(
-        [this](const SystemMediaTransportControls&, const auto& args) {
-          if (hooks_.seekTo) hooks_.seekTo(static_cast<std::int64_t>(args.RequestedPlaybackPosition().count() / 10000));
+        [callbacks](const SystemMediaTransportControls&, const auto& args) {
+          const std::int64_t positionMs =
+              static_cast<std::int64_t>(args.RequestedPlaybackPosition().count() / 10000);
+          postToQt(callbacks, [positionMs](const MediaHooks& hooks) {
+            if (hooks.seekTo) hooks.seekTo(positionMs);
+          });
         });
 
     refreshStatus();
@@ -135,11 +168,14 @@ class SmtcServer final : public IMediaServer {
   }
 
   void stop() override {
-    if (controls_ == nullptr) return;
-    controls_.ButtonPressed(buttonToken_);
-    controls_.PlaybackPositionChangeRequested(seekToken_);
-    controls_.IsEnabled(false);
-    controls_ = nullptr;
+    if (callbacks_) callbacks_->alive.store(false);
+    if (controls_ != nullptr) {
+      controls_.ButtonPressed(buttonToken_);
+      controls_.PlaybackPositionChangeRequested(seekToken_);
+      controls_.IsEnabled(false);
+      controls_ = nullptr;
+    }
+    callbacks_.reset();
   }
 
   void refreshStatus() override {
@@ -193,6 +229,7 @@ class SmtcServer final : public IMediaServer {
   MediaHooks hooks_;
   HWND window_ = nullptr;
   SystemMediaTransportControls controls_{nullptr};
+  std::shared_ptr<SmtcCallbacks> callbacks_;
   winrt::event_token buttonToken_{};
   winrt::event_token seekToken_{};
 };
