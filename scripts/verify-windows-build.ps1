@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Confere o que o build-windows.ps1 deixou: staging, DLLs, instalador e hashes.
 

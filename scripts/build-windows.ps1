@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Compila o Amplia no Windows e monta o instalador (.exe do Inno Setup).
