@@ -428,11 +428,38 @@ QRect nativeWindowRect(HWND hwnd) {
   return QRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
 }
 
-void applyNativeWindowRect(QWidget* widget, const QRect& rect) {
-  if (widget == nullptr || !rect.isValid()) return;
+/// Fração de pixel usada pelo Qt na tela do widget. Num DPI 200% o Win32 fala em
+/// pixels físicos e o Qt fala em pixels lógicos; converter nos dois sentidos evita
+/// gravar um retângulo físico e reaplicá-lo como se fosse lógico (janela e botões
+/// mudavam de tamanho/posição ao reabrir em outro DPI).
+qreal screenDprFor(const QWidget* widget) {
+  if (widget != nullptr) {
+    if (const QScreen* screen = widget->screen()) return screen->devicePixelRatio();
+  }
+  if (const QScreen* screen = QGuiApplication::primaryScreen()) {
+    return screen->devicePixelRatio();
+  }
+  return 1.0;
+}
+
+QRect scaleRect(const QRect& rect, qreal factor) {
+  if (!rect.isValid() || factor <= 0.0 || qFuzzyCompare(factor, 1.0)) return rect;
+  return QRect(qRound(rect.x() * factor), qRound(rect.y() * factor),
+               qRound(rect.width() * factor), qRound(rect.height() * factor));
+}
+
+QRect nativeToLogical(const QWidget* widget, const QRect& native) {
+  return scaleRect(native, 1.0 / screenDprFor(widget));
+}
+
+void applyNativeWindowRect(QWidget* widget, const QRect& logical) {
+  if (widget == nullptr || !logical.isValid()) return;
   const HWND hwnd = reinterpret_cast<HWND>(widget->winId());
   if (hwnd == nullptr) return;
-  SetWindowPos(hwnd, nullptr, rect.x(), rect.y(), rect.width(), rect.height(),
+  QScreen* target = QGuiApplication::screenAt(logical.center());
+  const qreal dpr = target != nullptr ? target->devicePixelRatio() : screenDprFor(widget);
+  const QRect native = scaleRect(logical, dpr);
+  SetWindowPos(hwnd, nullptr, native.x(), native.y(), native.width(), native.height(),
                SWP_NOZORDER | SWP_NOACTIVATE);
 }
 #endif
@@ -1166,7 +1193,7 @@ void MainWindow::buildUi() {
   auto* central = new QWidget(this);
   auto* layout = new QVBoxLayout(central);
   layout->setContentsMargins(10, 8, 10, 8);
-  layout->setSpacing(6);
+  layout->setSpacing(8);
   mainLayout_ = layout;
 
   // O display ocupa o lugar do título e da barra de posição: relógio, informações do
@@ -4781,11 +4808,26 @@ void MainWindow::loadSettings() {
   // abrir/fechar a lista não inventa um vão nem encolhe a janela.
   const QSize savedSize = settings.value(QStringLiteral("window/size")).toSize();
   const int savedCompact = settings.value(QStringLiteral("window/compactHeight"), 0).toInt();
+  // Retângulos salvos pela versão anterior estavam em pixels físicos do Win32; a
+  // versão atual grava em pixels lógicos e marca a versão em cada chave.
+  const int rectVersion = settings.value(QStringLiteral("window/rectVersion"), 0).toInt();
   int width = std::clamp(settings.value(QStringLiteral("window/width"), 460).toInt(), 400, 4000);
   // A altura compacta é a altura natural do bloco display+transporte: aceitar um valor
   // maior reabriria a janela com um vão em branco (aconteceu: 1008 salvo depois de uma
   // sessão que esticou a janela com a playlist aberta).
-  const int naturalCompact = std::max(kCompactFloor, sizeHint().height());
+  int naturalCompact = std::max(kCompactFloor, sizeHint().height());
+#if defined(Q_OS_WIN)
+  // Antes de aparecer, o QMainWindow não soma a altura da barra de status no sizeHint;
+  // sem ela o compacto fica ~21 px curto e o layout comprime o vão display↔transporte.
+  const int chromeHeight = menuWidget() != nullptr ? menuWidget()->sizeHint().height() : 0;
+  const int contentHeight =
+      centralWidget() != nullptr && centralWidget()->layout() != nullptr
+          ? centralWidget()->layout()->minimumSize().height()
+          : 0;
+  const int statusHeight = statusBar() != nullptr ? statusBar()->sizeHint().height() : 0;
+  naturalCompact = std::max(naturalCompact, chromeHeight + contentHeight + statusHeight);
+#endif
+  setMinimumHeight(naturalCompact);
   // Um compactHeight salvo por uma versão sem o chrome próprio pode ser MENOR que a
   // altura natural atual (ex.: 274 antes do title bar de 30 px). Nunca aceitar menos que
   // o natural: isso espremia display/transporte e desenhava os botões errados.
@@ -4843,9 +4885,19 @@ void MainWindow::loadSettings() {
   // Posições só fazem sentido onde a plataforma permite (ver windowPositionSupported).
 #if defined(Q_OS_WIN)
   {
-    const QRect savedRect = settings.value(QStringLiteral("window/rect")).toRect();
-    const int savedX = settings.value(QStringLiteral("window/posX"), INT_MIN).toInt();
-    const int savedY = settings.value(QStringLiteral("window/posY"), INT_MIN).toInt();
+    QRect savedRect = settings.value(QStringLiteral("window/rect")).toRect();
+    int savedX = settings.value(QStringLiteral("window/posX"), INT_MIN).toInt();
+    int savedY = settings.value(QStringLiteral("window/posY"), INT_MIN).toInt();
+    if (rectVersion < 2) {
+      qreal dpr = 1.0;
+      if (savedSize.isValid() && savedSize.width() > 0 && savedRect.width() > 0) {
+        dpr = static_cast<qreal>(savedRect.width()) / savedSize.width();
+      }
+      if (dpr < 1.0 || dpr > 4.0) dpr = screenDprFor(this);
+      savedRect = scaleRect(savedRect, 1.0 / dpr);
+      if (savedX != INT_MIN) savedX = qRound(savedX / dpr);
+      if (savedY != INT_MIN) savedY = qRound(savedY / dpr);
+    }
     int targetHeight = compactHeight_;
     if (playlistVisibleSaved && playlistMode_ == QLatin1String("integrada")) {
       targetHeight = compactHeight_ + integratedHeight_;
@@ -4865,6 +4917,24 @@ void MainWindow::loadSettings() {
       if (targetRect.width() < minimumWidth()) targetRect.setWidth(minimumWidth());
       if (targetRect.height() < minimumHeight()) targetRect.setHeight(minimumHeight());
       targetRect = keepOnScreen(targetRect);
+      // Lista integrada: o novo compacto (display/transporte/status) não pode empurrar o
+      // rodapé para baixo da área útil. Encolhe o painel o mínimo necessário, respeitando
+      // o piso da lista, em vez de deixar a barra de status atrás da taskbar.
+      if (playlistVisibleSaved && playlistMode_ == QLatin1String("integrada")) {
+        QScreen* screen = QGuiApplication::screenAt(targetRect.center());
+        if (screen == nullptr) screen = QGuiApplication::primaryScreen();
+        if (screen != nullptr) {
+          const QRect available = screen->availableGeometry();
+          const int room = available.bottom() - targetRect.top() + 1;
+          if (room >= compactHeight_ + kPlaylistHeight &&
+              targetRect.height() > room) {
+            integratedHeight_ =
+                std::clamp(room - compactHeight_, kPlaylistHeight, 900);
+            targetHeight = compactHeight_ + integratedHeight_;
+            targetRect.setHeight(targetHeight);
+          }
+        }
+      }
       // O Qt precisa conhecer o tamanho escolhido antes de mostrar a janela; caso contrário
       // `show()` reaplica o tamanho de construção e o SetWindowPos nativo só posiciona.
       resize(targetRect.size());
@@ -4930,8 +5000,18 @@ void MainWindow::loadSettings() {
   if (playlistWindow_ != nullptr) {
     if (windowPositionSupported()) {
 #if defined(Q_OS_WIN)
-      const QRect savedPlaylistRect =
+      QRect savedPlaylistRect =
           settings.value(QStringLiteral("window/playlistRect")).toRect();
+      const int playlistRectVersion =
+          settings.value(QStringLiteral("window/playlistRectVersion"), 0).toInt();
+      if (playlistRectVersion < 2 && savedPlaylistRect.isValid()) {
+        qreal dpr = 1.0;
+        if (playlistW > 0 && savedPlaylistRect.width() > 0) {
+          dpr = static_cast<qreal>(savedPlaylistRect.width()) / playlistW;
+        }
+        if (dpr < 1.0 || dpr > 4.0) dpr = screenDprFor(playlistWindow_);
+        savedPlaylistRect = scaleRect(savedPlaylistRect, 1.0 / dpr);
+      }
       const QByteArray savedPlaylistGeometry =
           settings.value(QStringLiteral("window/playlistGeometry")).toByteArray();
       const QRect playlistRect = keepOnScreen(savedPlaylistRect);
@@ -5111,14 +5191,17 @@ void MainWindow::saveSettings() {
 #if defined(Q_OS_WIN)
     const QRect nativeRect = nativeWindowRect(reinterpret_cast<HWND>(winId()));
     if (nativeRect.isValid()) {
-      settings.setValue(QStringLiteral("window/rect"), nativeRect);
+      const QRect logicalRect = nativeToLogical(this, nativeRect);
+      settings.setValue(QStringLiteral("window/rect"), logicalRect);
+      settings.setValue(QStringLiteral("window/rectVersion"), 2);
       if (qEnvironmentVariableIsSet("AMPLIA_DEBUG_GEOM")) {
-        qInfo("save: gravando retangulo nativo %d,%d %dx%d", nativeRect.x(), nativeRect.y(),
-              nativeRect.width(), nativeRect.height());
+        qInfo("save: gravando retangulo logico %d,%d %dx%d (nativo %d,%d %dx%d)",
+              logicalRect.x(), logicalRect.y(), logicalRect.width(), logicalRect.height(),
+              nativeRect.x(), nativeRect.y(), nativeRect.width(), nativeRect.height());
       }
-      if (nativeRect.x() != 0 || nativeRect.y() != 0) {
-        settings.setValue(QStringLiteral("window/posX"), nativeRect.x());
-        settings.setValue(QStringLiteral("window/posY"), nativeRect.y());
+      if (logicalRect.x() != 0 || logicalRect.y() != 0) {
+        settings.setValue(QStringLiteral("window/posX"), logicalRect.x());
+        settings.setValue(QStringLiteral("window/posY"), logicalRect.y());
       }
     }
 #else
@@ -5157,12 +5240,22 @@ void MainWindow::saveSettings() {
         playlistWindow_->isVisible() && !playlistWindow_->isMinimized() &&
         !playlistWindow_->isMaximized()) {
       const QRect rect = nativeWindowRect(reinterpret_cast<HWND>(playlistWindow_->winId()));
-      if (rect.isValid()) settings.setValue(QStringLiteral("window/playlistRect"), rect);
+      if (rect.isValid()) {
+        settings.setValue(QStringLiteral("window/playlistRect"),
+                          nativeToLogical(playlistWindow_, rect));
+        settings.setValue(QStringLiteral("window/playlistRectVersion"), 2);
+      }
     }
     if (library_ != nullptr && library_->property("ampliaAuxChrome").toBool() &&
         library_->isVisible() && !library_->isMinimized() && !library_->isMaximized()) {
       const QRect rect = nativeWindowRect(reinterpret_cast<HWND>(library_->winId()));
-      if (rect.isValid()) settings.setValue(QStringLiteral("window/libraryRect"), rect);
+      if (rect.isValid()) {
+        settings.setValue(QStringLiteral("window/libraryRect"),
+                          nativeToLogical(library_.get(), rect));
+        settings.setValue(QStringLiteral("window/libraryRectVersion"), 2);
+        settings.setValue(QStringLiteral("window/libraryWidth"), library_->width());
+        settings.setValue(QStringLiteral("window/libraryHeight"), library_->height());
+      }
     }
 #else
     if (playlistWindow_ != nullptr && playlistOpen) {
@@ -5770,7 +5863,19 @@ void MainWindow::openLibrary() {
   if (windowPositionSupported()) {
 #if defined(Q_OS_WIN)
     QSettings savedSettings(settingsFile(), QSettings::IniFormat);
-    const QRect savedRect = savedSettings.value(QStringLiteral("window/libraryRect")).toRect();
+    QRect savedRect = savedSettings.value(QStringLiteral("window/libraryRect")).toRect();
+    const int libraryRectVersion =
+        savedSettings.value(QStringLiteral("window/libraryRectVersion"), 0).toInt();
+    const int savedLibraryWidth =
+        savedSettings.value(QStringLiteral("window/libraryWidth"), 0).toInt();
+    if (libraryRectVersion < 2 && savedRect.isValid()) {
+      qreal dpr = 1.0;
+      if (savedLibraryWidth > 0 && savedRect.width() > 0) {
+        dpr = static_cast<qreal>(savedRect.width()) / savedLibraryWidth;
+      }
+      if (dpr < 1.0 || dpr > 4.0) dpr = screenDprFor(this);
+      savedRect = scaleRect(savedRect, 1.0 / dpr);
+    }
     const QRect libraryRect = keepOnScreen(savedRect);
     const QByteArray saved =
         savedSettings.value(QStringLiteral("window/libraryGeometry")).toByteArray();
@@ -7105,7 +7210,16 @@ void MainWindow::updateWindowTitle() {
     marqueeTick_ = 0;
   }
 #endif
+#if defined(Q_OS_WIN)
+  // A taskbar do Windows dimensiona o botão pelo título nativo. Preenche com U+00A0
+  // (que a barra não apara como espaço comum) até o limite padrão do botão, para ele
+  // não crescer/encolher quando a faixa muda. O título da barra própria continua sendo
+  // `ampliaStaticTitle`, sem o preenchimento.
+  const QString taskbarTitle = shown + QString(40, QChar(0x00A0));
+  if (windowTitle() != taskbarTitle) setWindowTitle(taskbarTitle);
+#else
   if (windowTitle() != shown) setWindowTitle(shown);
+#endif
 }
 
 void MainWindow::refresh() {
