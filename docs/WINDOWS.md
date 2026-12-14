@@ -181,6 +181,15 @@ O que foi provado em 13/12 está marcado; o resto é o que ainda pede máquina W
     qualquer, rodar `amplia.exe` e conferir que `data\amplia.ini` e `data\library.db`
     nascem ao lado (nada em `%APPDATA%`); mover a pasta e conferir que continua funcionando.
     Falta só o caso de a pasta não permitir gravar.
+14. [~] **Chrome próprio nas janelas auxiliares** — Biblioteca, playlist externa e diálogos
+    usam `window_chrome.cpp`, com título próprio e botões; Biblioteca e playlist têm
+    maximizar (sem minimizar, decisão do autor) e diálogos só fechar. Testado com Biblioteca
+    e Ajuda; falta conferir os demais diálogos e a playlist externa em uso real.
+15. [~] **Atualizações dentro do app** — implementado no Windows (D-170, BACKLOG 43):
+    consulta a release, mostra aviso no rodapé e "Instalar atualização X.Y.Z" quando há
+    pendência, confirma o encerramento e instala o setup ou extrai o zip por um ajudante.
+    Testados "já está atualizado", aviso pendente e confirmação; falta baixar/instalar contra
+    um release real com `SHA256SUMS` publicado e validar os ajudantes Linux.
 
 ## 5. Armadilhas já conhecidas
 
@@ -274,11 +283,12 @@ O dado mais valioso de cada rodada é o **log do build**: guarde o bloco complet
   `dist\Amplia-1.3.2-x86_64-portable.zip` (31,5 MB), mais `dist\SHA256SUMS`. O
   instalador instala e desinstala em silêncio (`/VERYSILENT`) sem deixar pasta, e
   o portátil abre com o `data\` criado ao lado do exe.
-  Em 14/12/2026 os artefatos foram refeitos depois das correções de janela/áudio:
-  instalador com 25.339.987 bytes (`dcb7c6db24d8fc6158e49feefb9add5d7aba098fc9ad3ee089c51668418561d2`)
-  e portátil com 33.023.407 bytes (`9871f4ffdd51e9f92929de8419c5ee6956bba25c3c7e3cb7d98c302bacc9f9a3`);
-  os dez testes passam e o `verify-windows-build.ps1` termina sem falhas.
-  (`build-windows.ps1` agora tolera o aviso de stderr do windeployqt no PowerShell 5.1.)
+  Em 14/12/2026 os artefatos finais do commit `1705ef6` têm:
+  instalador com 25.357.342 bytes (`c06f48d93bd56535b30bccb8029a886ab6ebe83dbe299753a73923312d39eb7c`)
+  e portátil com 33.052.488 bytes (`2df82b1916ef33e2102e3e7a68019ac025ce5ec3f9ebffa3aee2020e08b716da`);
+  os dez testes passam e o `verify-windows-build.ps1 -Root ...` termina sem falhas.
+  (`build-windows.ps1` agora tolera o aviso de stderr do windeployqt no PowerShell 5.1;
+  o verificador precisa de `-Root` quando chamado por `powershell -File`.)
 * **Literais acentuados no MSVC:** sem `/utf-8` o compilador lê o fonte como CP1252 e os
   testes de normalização textual falham (apóstrofo tipográfico, travessão vira hífen).
   O `CMakeLists.txt` agora passa `/utf-8` em `if(MSVC)`.

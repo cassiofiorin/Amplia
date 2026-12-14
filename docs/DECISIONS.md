@@ -3776,6 +3776,13 @@ o que havia era o bundle Flatpak a ser baixado à mão em cada versão.
 plano. **Ordem (autor, m26097):** não é a próxima tarefa; vai junto de outra atualização
 relevante. Especificação operacional no item 43 do `BACKLOG.md`, plano em **R2.1j**.
 
+**Implementação no Windows (14/12/2026, commit `1705ef6`):** o instalador `.exe` baixado é
+executado pelo ajudante depois do encerramento normal com `/VERYSILENT`; o portátil extrai o
+zip sobre a pasta do exe preservando `data\`. `SHA256SUMS` já era gerado por
+`build-windows.ps1` e agora também por `build-packages.sh`. Testados consulta/atualizado,
+aviso pendente e confirmação; falta o download/instalação contra uma release real e validar
+os ajudantes Linux.
+
 ## D-171 — Compartilhar gosto e pesos por PR agora, serviço de hospedagem depois
 
 O autor perguntou onde guardar os dois tipos de contribuição da F6 — os **pesos** (preset de

@@ -641,12 +641,14 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       INI, `library.db` e presets de `~/.var/app/io.github.cassiofiorin.Amplia/` para
       `~/.config/cassiofiorin/` e `~/.local/share/cassiofiorin/Amplia/`. Sem isso a biblioteca
       indexada "some" na primeira abertura fora do Flatpak.
-- [ ] **R2.1j — atualizações dentro do app**: Ajuda ▸ "Verificar atualizações…" consulta a
+- [~] **R2.1j — atualizações dentro do app**: Ajuda ▸ "Verificar atualizações…" consulta a
       última release, baixa o arquivo do formato em uso, confere **tamanho + SHA-256** contra o
       `SHA256SUMS` do release e oferece "Instalar agora" / "Depois". Confirmando, o Amplia encerra
       pelo caminho normal e um ajudante troca o arquivo depois que o processo some (`.bak` e
       reabertura; `.deb`/`.rpm` vão para o instalador gráfico; Flatpak usa `flatpak update`).
-      Especificação completa no item 43 do `BACKLOG.md` e em **D-170**.
+      Especificação completa no item 43 do `BACKLOG.md` e em **D-170**. Implementado no Windows
+      em 14/12 (commit `1705ef6`): consulta/atualizado, aviso pendente e confirmação testados;
+      falta o download/instalação contra uma release real e validar os ajudantes Linux.
 - [ ] **R2.1h — uma release só**: a tag `vX.Y.Z` gera Flatpak + AppImage + `.deb` + `.rpm` +
       `.tar.gz` no mesmo workflow, com checksums e notas de versão.
 
@@ -659,12 +661,13 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       Provado na máquina do autor: o MSVC compila, o `.exe` toca a mesma biblioteca, o
       instalador instala e desinstala em silêncio e o portátil cria `data\` ao lado. O diário
       — ambiente, erros e correções — está em **`docs/WINDOWS.md`**.
-      **Falta**: recompilar instalador e portátil depois do chrome próprio (os artefatos de
-      `dist` são de antes dele), validar a taxa de amostragem (o motor é fixo em 48 kHz e o
-      dispositivo pode estar em 44,1 kHz — recusar ou reamostrar, D-172), validar os botões
-      do SMTC numa barra de mídia real, rodar a CI Windows (a única execução, em `e895311`,
-      falhou no *Configure*) e decidir a assinatura de código (certificado EV é o que evita o
-      SmartScreen; sem ele, o aviso na primeira execução é esperado).
+      Em 14/12 entraram o chrome próprio em todas as janelas auxiliares, o auto-update e os
+      artefatos finais do commit `1705ef6` (hashes em `docs/WINDOWS.md`).
+      **Falta**: validar os botões do SMTC numa barra de mídia real, rodar a CI Windows (a única
+      execução, em `e895311`, falhou no *Configure*), testar a troca de dispositivo de áudio em
+      tempo real, validar o download/instalação do auto-update contra uma release real e decidir
+      a assinatura de código (certificado EV é o que evita o SmartScreen; sem ele, o aviso na
+      primeira execução é esperado).
 
 **Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS
 fica fora do roadmap: exigiria CoreAudio e outro ciclo de vida de janela, sem público estimado.
