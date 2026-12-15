@@ -934,16 +934,17 @@ scrobble ou analisador — todos são C++20 + Qt/FFmpeg/TagLib/SQLite.
 ### Porte para Android — em espera interna
 
 Avaliado em 14–15/12 e deixado em espera interna por decisão do autor (m28413). Android **não é
-um pacote a mais**: é um front-end novo em código sobre as bibliotecas comuns — a mesma interface
-do player combinado (display + playlist + fila) com pequenas adaptações para retrato e toque, e a
-Biblioteca paginada. O código Qt Widgets (~67% de `src/`) não transfere; a camada de apresentação
-é reescrita em QML mantendo a composição. O celular **só toca**: sem medição de BPM/tom, sem
-edição/busca de tags e sem curadoria; as tags viajam nos arquivos e as medições vêm do TSV
+um pacote a mais, mas não exige interface nova**: o app em Qt Widgets compila para Android, e a
+mesma interface do player combinado (display + playlist + fila) com a Biblioteca paginada é
+reaproveitada com um modo Android (menu hambúrguer no lugar do `QMenuBar`, toque no lugar de
+hover/mouse, casca desktop fora, ajustes de retrato). O código novo de verdade é a camada de
+plataforma: SAF/MediaStore, AAudio + foco, serviço em primeiro plano/`MediaSession`, APK/AAB +
+Play Store, cross-compile de FFmpeg/TagLib/SQLite. O celular **só toca**: sem medição de BPM/tom,
+sem edição/busca de tags e sem curadoria; as tags viajam nos arquivos e as medições vêm do TSV
 `# amplia analises norm/v1` exportado pelo desktop. Estações e humor ficam, com o motor puro de
-`src/library` e histórico no SQLite local. Custos de plataforma: SAF/MediaStore, AAudio + foco,
-serviço em primeiro plano/`MediaSession`, APK/AAB + Play Store, cross-compile de
-FFmpeg/TagLib/SQLite. Estimativa: MVP 2–4 semanas depois de fechado o desenho das adaptações de
-interface na reescrita em QML; paridade 2–4 meses. O plano completo está em
+`src/library` e histórico no SQLite local. Estimativa: a da avaliação (MVP 2–4 semanas depois de
+UI nova em QML; paridade 2–4 meses) fica revista — com Widgets reaproveitado, o MVP depende do
+protótipo da camada de plataforma em aparelho real. O plano completo está em
 [`docs/ANDROID.md`](ANDROID.md) (D-175); retomar só por pedido do autor.
 
 ## Dívida técnica — o `MainWindow` precisa de controladores

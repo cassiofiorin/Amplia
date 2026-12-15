@@ -3988,12 +3988,16 @@ público nem vitrine, e a implementação não começou.
 
 O que o plano consolida, vindo das conversas de 14–15/12:
 
-- **Não é um pacote a mais**: é um front-end novo **em código**; a interface é a mesma do player
-  atual combinado, com pequenas adaptações para retrato e toque. Os 22.669 das 33.476 linhas de
-  `src/` (~67%) em Qt Widgets não transferem como código — a camada de apresentação é reescrita
-  em QML, mantendo a composição. As bibliotecas sem interface somam 9.772 linhas (~29%): `core`,
-  `library` e parte de `scrobble` são aproveitáveis (com as costuras `IAudioOutput` e
-  `IMediaServer` já existentes); `tags` é o editor e fica fora.
+- **Não é um pacote a mais, mas não exige interface nova** (validação de 15/12): o app em Qt
+  Widgets compila para Android — a documentação do Qt para Android suporta Widgets ("for
+  traditional desktop-style widgets, if needed") e o guia da KDE só recomenda não linkar Widgets
+  pelo tamanho do APK. A interface (22.669 das 33.476 linhas de `src/`, ~67%) é **reaproveitada**
+  com um modo Android (`#ifdef Q_OS_ANDROID`): `QMenuBar` → menu hambúrguer/flutuante, toque no
+  lugar de hover/mouse, casca desktop fora, ajustes de tamanho e retrato. O que é código novo de
+  verdade é a **camada de plataforma** (áudio, `MediaSession`, arquivos/permissões,
+  empacotamento); QML fica como opção de UX futura, não requisito técnico. As bibliotecas sem
+  interface somam 9.772 linhas (~29%): `core`, `library` e parte de `scrobble` são aproveitáveis
+  (com as costuras `IAudioOutput` e `IMediaServer` já existentes); `tags` é o editor e fica fora.
 - **Interface acordada** (m28351): a mesma do player atual combinado (display + playlist + fila,
   a mesma composição da janela principal, com o layout adaptado ao retrato e ao toque) com
   **paginação na Biblioteca** (`LIMIT`/`OFFSET`), em vez de carregar as 7.651 faixas de uma vez.
@@ -4008,11 +4012,13 @@ O que o plano consolida, vindo das conversas de 14–15/12:
   oito presets de fábrica (incluindo "Estrada", D-158 adendo); no celular BPM/tom vêm do TSV e o
   histórico de pulos/execuções e presets ficam no SQLite local, sem nuvem e sem telemetria.
 - **Plataforma**: SAF/MediaStore, AAudio + foco de áudio, serviço em primeiro plano +
-  `MediaSession` no lugar de MPRIS/SMTC, APK/AAB + Play Store (US$ 25), Qt para Android (QML) e
-  cross-compile de FFmpeg/TagLib/SQLite; licença GPL-3.0-or-later (D-079).
-- **Estimativa** (da avaliação de 15/12, não medida): MVP 2–4 semanas depois de fechado o desenho
-  das adaptações de interface (retrato e toque) na reescrita em QML; paridade 2–4 meses.
-  Recomendação: não agora; retomada só por pedido do autor.
+  `MediaSession` no lugar de MPRIS/SMTC, APK/AAB + Play Store (US$ 25), Qt para Android (Widgets
+  com modo Android; QML opcional) e cross-compile de FFmpeg/TagLib/SQLite; licença
+  GPL-3.0-or-later (D-079).
+- **Estimativa**: a da avaliação de 15/12 (não medida) era MVP 2–4 semanas depois de fechada a UI
+  em QML e paridade 2–4 meses; com o reaproveitamento de Widgets (15/12), o MVP passa a depender
+  da camada de plataforma e das adaptações de toque e precisa ser refeito após um protótipo em
+  aparelho real. Recomendação: não agora; retomada só por pedido do autor.
 - **Vitrine**: o `summary` do metainfo segue com "(Android em planejamento!)"; a auditoria de
   15/12 apontou a tensão com o princípio 7 ("Provar antes de prometer") e a decisão de manter ou
   retirar é do autor — nada mudou no metainfo.

@@ -8,11 +8,12 @@ espera interna"). A decisão de registrar o plano está em D-175.
 
 ## Decisão
 
-- Android **não é "mais um pacote"** do mesmo app: é um **front-end novo em código** sobre as
-  bibliotecas comuns — **a interface é a mesma** do player atual combinado, com pequenas
-  adaptações para o retrato e o toque. Os cinco formatos Linux e o Windows compartilham a
-  interface em Qt Widgets; no Android o **código** dessa camada não transfere (QML), mas a
-  composição e o comportamento acordados se mantêm.
+- Android **não é "mais um pacote"** do mesmo app, mas **não exige interface nova**: o app em
+  Qt Widgets compila para Android, e a interface — a mesma do player atual combinado, com
+  adaptações para o retrato e o toque — é **reaproveitada** com um modo Android (mudanças
+  condicionais por `#ifdef Q_OS_ANDROID`). O que é código novo de verdade é a **camada de
+  plataforma** (áudio, `MediaSession`, arquivos/permissões e empacotamento). QML fica como opção
+  de UX futura, não como requisito técnico (validação de 15/12).
 - **Agora, não.** A recomendação da avaliação de 15/12 foi de não começar; o autor concordou em
   deixar o assunto em espera interna e pediu só o registro do plano.
 - **Vitrine:** o `summary` do metainfo diz `(Android em planejamento!)`
@@ -33,7 +34,7 @@ ser o editor (curadoria):
 | `src/tags` | 855 | TagLib | editor de tags e remux (curadoria) — **fora do escopo do celular**; a leitura normal de metadados já é feita pelo `core` via FFmpeg |
 | `src/scrobble` | 599 | QtCore/QtNetwork | scrobble (opcional; depende de conta do usuário) |
 | `src/platform` | 1.035 | QtCore + MPRIS (sd-bus) / SMTC | trocado por uma implementação Android (`IMediaServer`) |
-| `src/ui` | 22.669 (~67%) | Qt Widgets (19 classes `QDialog`/`QWidget`/`QMainWindow`, 21 `.exec()`) | **não reaproveita** — o código é reescrito em QML; a interface (composição) é a mesma, com pequenas adaptações para retrato e toque |
+| `src/ui` | 22.669 (~67%) | Qt Widgets (19 classes `QDialog`/`QWidget`/`QMainWindow`, 21 `.exec()`) | **reaproveitada** com adaptações de modo Android — compila para Android (Qt Widgets é suportado); interface a mesma, com ajustes de retrato, toque, menu e casca desktop |
 
 As costuras já existem: `IAudioOutput` (`src/core/include/wamp/audio_output.h`) é a interface de
 saída; `PlayerEngine` recebe o PCM pelo ring buffer; `IMediaServer`
@@ -44,8 +45,8 @@ e o servidor de mídia atuais são escolhidos em `makeDefaultAudioOutput()`
 ## Interface acordada (m28351)
 
 Proposta do autor, aceita na avaliação: **a mesma interface do player atual combinado**, com
-**paginação na Biblioteca** — o que é novo é o **código** da camada de apresentação (QML, no
-lugar de Qt Widgets), não o desenho.
+**paginação na Biblioteca**, reaproveitando o Qt Widgets — o código da camada de apresentação é
+o mesmo, com adaptações condicionais para Android; não há reescrita em QML.
 
 - **Player combinado**: a janela principal já é display + playlist + fila; o painel da playlist e
   o da fila dividem a altura num `QSplitter` vertical. No celular, a mesma composição, com o
@@ -56,6 +57,31 @@ lugar de Qt Widgets), não o desenho.
 - **A casca desktop desaparece**: barra de título própria, barra de menus, bandeja, atalhos de
   teclado, geometria salva, atualizador dentro do app e menu de contexto do desktop não existem
   no Android; o ciclo de vida, as permissões e as notificações são da plataforma.
+- **Modo Android do Qt Widgets** (validação de 15/12): o `QMenuBar` é o ponto mais frágil no
+  Android — vira um botão hambúrguer com `QMenu` flutuante; o resto são adaptações pontuais, não
+  reescrita. O APK cresce por linkar Widgets, o que é aceitável para um app de música.
+
+## Como a interface é reaproveitada
+
+Qt Widgets é suportado no Android (a documentação do Qt para Android lista "Qt Widgets for
+traditional desktop-style widgets, if needed"; o guia da KDE só recomenda *não* linkar Widgets
+pelo tamanho do APK). Portanto `src/ui` compila para Android: `MainWindow` e os controladores,
+os diálogos existentes (playlist, fila, biblioteca, equalizador, preferências, temas, análises,
+ajuda), QSS/temas, delegates e i18n. As adaptações são condicionais (`Q_OS_ANDROID`):
+
+- **menu**: `buildMenus` perde a barra e ganha o menu hambúrguer/flutuante;
+- **toque**: sem hover e sem mouse — tooltips, estilos `:hover`, arrastar linhas da
+  playlist/fila, clique direito e bordas de redimensionamento ganham equivalentes por toque
+  (botões, pressionar-e-segurar), concentrados no `eventFilter` e nos delegates;
+- **casca desktop**: barra de título, bandeja, atalhos (`wireShortcuts`), geometria salva,
+  "sempre no topo" e atualizador interno saem;
+- **tamanho e layout**: fontes, alvos de toque, `kCompactFloor` e a proporção inicial do
+  `QSplitter` no retrato; diálogos `.exec()` podem virar folhas/tela cheia depois, se preciso;
+- **arquivos**: o `QFileDialog` já usa o seletor nativo (SAF) no Android, mas os caminhos
+  escolhidos por SAF e as permissões pedem uma camada de importação (ver abaixo).
+
+QML **não** é requisito: fica como opção de UX se um protótipo no aparelho mostrar que Widgets é
+inaceitável.
 
 ## O que entra e o que sai do celular
 
@@ -101,23 +127,25 @@ o histórico de pulos/execuções e os presets ficam no SQLite local — sem nuv
   MPRIS/SMTC (implementação de `IMediaServer`), para tocar com o app em segundo plano e aparecer
   na notificação e na tela de bloqueio.
 - **Empacotamento**: APK/AAB e Play Store (conta de US$ 25 uma vez); toolchain Qt para Android
-  (interface reescrita em QML, mesma composição); cross-compile de FFmpeg, TagLib e SQLite.
+  (Qt Widgets, com o modo Android; QML opcional); cross-compile de FFmpeg, TagLib e SQLite.
   Licença mantida: GPL-3.0-or-later, com comercial sob consulta (D-079).
 
 ## Estimativa
 
-- **MVP**: 2–4 semanas **depois** de fechado o desenho das pequenas adaptações de interface
-  (retrato e toque) na reescrita em QML.
-- **Paridade** com o desktop (o que fizer sentido no formato): 2–4 meses.
-- O custo principal não é o código de biblioteca e estações, que já existe e é reaproveitável;
-  é a reescrita da interface (mesma composição, em QML) e a camada de plataforma acima — em
-  especial o fluxo de arquivos/permissões e o serviço de reprodução em segundo plano. Estas são
-  estimativas da avaliação de 15/12, não contagens.
+- **MVP**: a estimativa de 2–4 semanas feita na avaliação pressupunha UI nova em QML; revisada em
+  15/12 com o reaproveitamento de Widgets, o esforço passa a ser a camada Android (áudio,
+  `MediaSession`, arquivos/permissões, empacotamento) e as adaptações de toque — precisa ser
+  refeita depois de um protótipo num aparelho real; não é contagem medida.
+- **Paridade** com o desktop (o que fizer sentido no formato): 2–4 meses (estimativa da avaliação).
+- O custo principal não é o código de biblioteca e estações, que já existe e é reaproveitável,
+  nem a interface (que também é reaproveitada); é a camada de plataforma acima — em especial o
+  fluxo de arquivos/permissões e o serviço de reprodução em segundo plano.
 
 ## O que falta decidir antes de começar
 
-- A proposta de interface (QML), incluindo o tamanho da página da Biblioteca e o alcance das
-  ações de seleção (página × consulta filtrada).
+- As adaptações de interface no modo Android (menu hambúrguer, toque em playlist/fila, tamanhos e
+  layout do retrato), incluindo o tamanho da página da Biblioteca e o alcance das ações de
+  seleção (página × consulta filtrada); QML só se o protótipo em Widgets se mostrar inadequado.
 - Como as músicas chegam ao aparelho: o plano assume músicas locais **escolhidas pelo usuário**
   via SAF/MediaStore, sem servidor e sem sincronização.
 - Comportamento em segundo plano, notificação e foco de áudio (serviço em primeiro plano).
