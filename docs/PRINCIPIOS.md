@@ -77,6 +77,16 @@ postura que vale por trás delas.
 - O português é o idioma-fonte e o inglês é completo; toda string nasce em `tr()` e o CI
   falha se um texto novo ficar fora do `.ts`.
 
+## 10. O Windows entra em janela, não a cada mudança
+
+- No Windows só entram correções maiores, bugs críticos reportados e o lançamento de
+  funcionalidades novas. O resto se acumula e espera.
+- O Windows é hoje a plataforma mais cara de manter (compilador, Qt empacotado,
+  instalador, validação manual). Deixar as mudanças acumularem com documentação e
+  instruções de build prontas deixa cada entrada mais barata e segura.
+- Quem usa o Windows recebe a release que traz novidades, não uma build a cada correção
+  pequena.
+
 ---
 
 # Principles (English)
@@ -157,3 +167,12 @@ behind them.
 
 - Portuguese is the source language and English is complete; every string starts in
   `tr()` and CI fails if a new text is missing from the `.ts`.
+
+## 10. Windows ships in batches, not on every change
+
+- Windows only gets major fixes, critical reported bugs, and the release of new
+  features. Everything else accumulates and waits.
+- Windows is today the most expensive platform to maintain (compiler, bundled Qt,
+  installer, manual validation). Letting changes accumulate with documentation and build
+  instructions ready makes each entry cheaper and safer.
+- Windows users get the release that brings features, not a build for every minor fix.
