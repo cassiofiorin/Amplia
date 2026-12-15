@@ -4019,9 +4019,11 @@ O que o plano consolida, vindo das conversas de 14–15/12:
   em QML e paridade 2–4 meses; com o reaproveitamento de Widgets (15/12), o MVP passa a depender
   da camada de plataforma e das adaptações de toque e precisa ser refeito após um protótipo em
   aparelho real. Recomendação: não agora; retomada só por pedido do autor.
-- **Vitrine**: o `summary` do metainfo segue com "(Android em planejamento!)"; a auditoria de
-  15/12 apontou a tensão com o princípio 7 ("Provar antes de prometer") e a decisão de manter ou
-  retirar é do autor — nada mudou no metainfo.
+- **Vitrine** (15/12, m29388): a pedido do autor, a menção "(Android em planejamento!)" saiu do
+  `summary` do metainfo; a vitrine pública passou a dizer "truly multiplatform desktop audio
+  player" / "verdadeiramente multiplataforma para desktop", sem citar o Android. O plano Android
+  continua apenas nos documentos internos (`docs/ANDROID.md`, esta D-175 e a seção "em espera
+  interna" do ROADMAP), sem promessa pública.
 
 ## D-176 — A assinatura dos releases fica mapeada com a opção 1 (Sigstore/cosign keyless)
 
