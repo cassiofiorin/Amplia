@@ -919,16 +919,23 @@ scrobble ou analisador — todos são C++20 + Qt/FFmpeg/TagLib/SQLite.
 ## Dívida técnica — o `MainWindow` precisa de controladores
 
 A auditoria externa apontou o tamanho do `src/ui/main_window.cpp`: **5.587 linhas e 163 métodos**
-(era 4.338/115 antes da fila e do humor). Ele acumula quatro papéis: janela, player, fila e
-biblioteca. Não é urgente, mas cada entrega nova fica mais cara.
+(era 4.338/115 antes da fila e do humor). Ele acumulava quatro papéis: janela, player, fila e
+biblioteca. Não é urgente, mas cada entrega nova fica mais caro.
 
-- [ ] Extrair `PlaylistController` (carregar/salvar, ordens, enfileirar, arrastar)
-- [ ] Extrair `QueueController` (fila, origens, sementes, painel)
-- [ ] Extrair `LibraryController` (raízes, varredura, humores, prévia)
-- [ ] `MainWindow` fica só com janela, menus, atalhos e o que liga os três
+- [x] Extrair `PlaylistController` (carregar/salvar, ordens, enfileirar, arrastar)
+- [x] Extrair `QueueController` (fila, origens, sementes, painel)
+- [x] Extrair `LibraryController` (raízes, varredura, humores, prévia)
+- [x] `MainWindow` fica só com janela, menus, atalhos e o que liga os três
 
 **Pronto quando:** nenhum controlador passar de ~1.200 linhas e o `main_window.cpp` ficar abaixo
 de 2.000.
+
+**Feito em 15/12/2026**: `main_window.cpp` com 1.788 linhas, `queue_controller.cpp` com 188,
+`library_controller.cpp` com 1.004 e `playlist_controller.cpp` com 571; o restante do
+`MainWindow` foi dividido em `main_window_{playback,settings,events,theme,tray,tools,visual}.cpp`,
+os helpers foram para `main_window_helpers.h/.cpp` e os includes comuns para
+`main_window_common.h`. `ctest` 11/11 verde e `lupdate` mantendo o contexto `MainWindow`
+(D-173).
 
 ## Funções desejadas, mas ainda fora de planejamento
 

@@ -45,7 +45,9 @@ class QSystemTrayIcon;
 class ThemeDialog;
 class QTimer;
 class QVBoxLayout;
-
+class LibraryController;
+class PlaylistController;
+class QueueController;
 
 namespace wamp::ui {
 class BatchAnalysisDialog;
@@ -115,23 +117,15 @@ class MainWindow final : public QMainWindow {
   bool eventFilter(QObject* watched, QEvent* event) override;
 
  private:
+  friend class QueueController;
+  friend class LibraryController;
+  friend class PlaylistController;
   void buildUi();
   void buildMenus();
   void wireShortcuts();
 
   void openFileDialog();
   void addFilesDialog();
-  void loadPlaylistDialog();
-  void savePlaylistDialog();
-  void newPlaylist();
-  void addFolderDialog();
-  void selectAllItems();
-  void selectNone();
-  void invertSelection();
-  void cropSelected();
-  void clearPlaylist();
-  void removeMissing();
-  void sortPlaylist(int mode);
   /// Jump to File (tecla ","): busca na playlist com o que já se sabe das faixas.
   void openJumpToFile();
   void jumpPlay(const QString& path);
@@ -144,8 +138,6 @@ class MainWindow final : public QMainWindow {
   void openFileInfoAt(std::vector<std::string> items, std::size_t index);
   /// "Atualizar tag": relê as tags do arquivo e atualiza biblioteca, playlist e o painel.
   void refreshTags(const QStringList& paths);
-  /// Acrescenta à playlist sem tocar (o "Adicionar à playlist" da Biblioteca).
-  void appendToPlaylist(const QStringList& paths);
   /// Ajuda (F1): janela com o texto do idioma ativo.
   void openHelp();
   /// "Sobre o Amplia…": versão, data do build e créditos de tradução.
@@ -160,8 +152,6 @@ class MainWindow final : public QMainWindow {
   /// "Instalar a atualização baixada (X.Y.Z)" do menu Ajuda.
   void installPendingUpdate();
   void onFileSaved(const QString& path);
-  void reverseList();
-  void shuffleList();
   /// Ordenar exige metadados de todos: se a fila ainda está lendo, avisa e não mexe.
   bool metadataReady();
   // autoplay=false carrega a faixa e deixa em pausa (usado ao organizar a lista).
@@ -170,7 +160,6 @@ class MainWindow final : public QMainWindow {
   bool openPath(const QString& path, bool autoplay = true, bool addToPlaylist = true);
   void togglePlayPause();
 
-  void addPaths(const QStringList& paths);
   /// Explica por que o arquivo não toca; só em abertura explícita de um arquivo.
   void warnUnsupportedPath(const QString& path);
   void playIndex(std::size_t index);
@@ -223,9 +212,7 @@ class MainWindow final : public QMainWindow {
   void setReplayGainMode(int mode);
   void loadEqualizer();
   void saveEqualizer();
-  void toggleQueue(int row);
   void showListMenu(const QPoint& globalPos);
-  void removeDuplicatePlaylistRows();
   void loadSettings();
   void applyThemeFromSettings();
   void setTheme(const QString& id);
@@ -270,14 +257,10 @@ class MainWindow final : public QMainWindow {
   /// fora da thread da interface). A capa da faixa atual nunca é apagada.
   void pruneArtCache();
   void saveSettings();
-  void queueSelected();
-  void removeSelected();
   void onTrackEnded();
   /// Arquivos soltos na janela ou na lista: adiciona, ou toca se a lista está vazia.
   void handleDroppedPaths(const QStringList& paths);
 
-  void rebuildPlaylist();
-  void refreshQueue();
   void onMetadata(const std::string& path, const wamp::TrackInfo& info, bool ok);
   /// Contador fixo da fila de metadados na barra de status.
   void updateMetadataStatus();
@@ -290,91 +273,9 @@ class MainWindow final : public QMainWindow {
   void persistXwaylandChoice(bool value);
   void armPlaycount(const std::string& path);
   void resumePendingScan();
-  void openLibrary();
-  void refreshLibrary();
-  void saveTrackAnalysis();
-  /// Marca a faixa como "não medir" no banco e conta para a pessoa o que mudou.
-  void markTrackDoNotMeasure(const QString& path);
-  QString librarySummary(const std::vector<wamp::LibraryEntry>& rows) const;
-  void forgetLibraryTracks(const QStringList& paths);
-  void clearLibrary();
-  void rescanLibrary();
-  void addLibraryFolder();
-  void playFromLibrary(const QString& path);
 
-  /// Rádio local: escolhe 20 faixas a partir da semente (faixa tocando, senão a indicada)
-  /// e enfileira no fim da playlist — nunca substitui a lista do usuário.
-  void startRadioStation(const QString& seedPath, bool autoplay = true);
-
-  /// Semente composta: a faixa (tocando ou indicada) mais o centroide das últimas 5
-  /// tocadas, na proporção de `radio/seedBlend`. `pool` recebe as candidatas quando vem.
-  wamp::RadioMix stationMix(const QString& seedPath,
-                            std::vector<wamp::RadioCandidate>* pool = nullptr);
-
-  /// Prévia do nó "Rádio local": as mesmas 20 faixas que a estação escolheria agora.
-  std::vector<wamp::LibraryEntry> stationRows();
-  /// Cota por artista na estação: 3 quando já há base medida (>= 500 faixas), senão 2.
-  std::size_t artistCap() const;
-  /// Repõe a estação quando a fila está acabando, sempre a partir da semente original
-  /// (senão a estação deriva para longe do ponto de partida).
-  void maybeReplenishStation();
-
-  /// Humor: a estação de um ponto do plano (agitação × tom), com a mistura do histórico.
-  void refreshHumorPresets();
-  void onHumorPointChanged(bool dirty);
-  void applyHumorStation(bool autoplay);
-  void startHumorStation(bool autoplay);
-  void saveHumorPreset();
-  /// Núcleo do "Salvar como…": o diálogo pergunta o nome, os testes chamam direto.
-  bool saveHumorPresetNamed(const QString& name);
-  void removeHumorPreset(int presetId);
-  /// Remove sem confirmar (a confirmação é da UI; os testes chamam direto).
-  void removeHumorPresetNow(int presetId);
-  /// Mistura com o ponto atual: `hasHumor`, o léxico do preset aberto e o histórico.
-  wamp::RadioMix humorMix();
-  /// Prévia do nó de humor: as 20 faixas que a estação escolheria agora.
-  std::vector<wamp::LibraryEntry> humorRows();
-
-  /// Hook de teste (`AMPLIA_HUMOR_TEST=Nome`): imprime as escolhas de um preset de clima,
-  /// com a pontuação e as leituras de agitação/tom. Serve para calibrar a tabela sem UI.
-  void humorTestDump(const QString& presetName);
-
-  /// Registra pulo quando a faixa atual é interrompida cedo (ver D-116).
-  void recordSkipIfEarly(std::size_t nextIndex);
-
-  /// Uma fila só, alimentada por qualquer origem: playlist (0), biblioteca (1) e
-  /// estação/rádio (2). Os itens não entram na playlist.
-  struct QueueEntry {
-    std::string path;
-    int origin = 0;
-    std::string seed;
-  };
-  std::vector<QueueEntry> pathQueue_;
-  QWidget* queuePanel_ = nullptr;
   QSplitter* split_ = nullptr;  ///< divide a lista e a fila; a altura fica com o usuário
-  QLabel* queueHeader_ = nullptr;
-  QListWidget* queueList_ = nullptr;
-  QPushButton* queueToggle_ = nullptr;
-  bool queuePanelUserHidden_ = false;
 
-  /// Acrescenta à fila (sem tocar na playlist) e atualiza o bloco/contagem.
-  void enqueuePaths(const QStringList& paths, int origin, const std::string& seed = {});
-  /// Insere na posição `at` (0 = topo; fora do intervalo = fim). O arrasto usa isso para
-  /// a faixa cair onde foi solta, não sempre no fim.
-  void enqueuePathsAt(const QStringList& paths, int origin, int at, const std::string& seed = {});
-  /// Move as linhas da fila para a posição `at` (reordenar arrastando).
-  void moveQueueRows(const QList<int>& rows, int at);
-  /// Move as linhas da playlist para a posição `at`, mantendo a faixa atual.
-  void movePlaylistRows(const QList<int>& rows, int at);
-  /// Acrescenta à playlist na posição `at` (arrastar para um ponto da lista, não só para o fim).
-  void insertDroppedAt(const QStringList& paths, int at);
-
-  /// Bloco "Na fila": mostra/esconde e redesenha a partir de pathQueue_.
-  void toggleQueuePanel();
-  void refreshQueuePanel();
-
-  /// Remove da fila; quando veio da rádio, grava o evento de recusa (kind=2).
-  void rejectQueuedItem(std::size_t index);
   QString rowLabel(const std::string& path, bool current) const;
   QString durationText(const std::string& path) const;
   void startReading();
@@ -384,18 +285,16 @@ class MainWindow final : public QMainWindow {
   /// Só as faixas que o cache não tem — são essas que a fila precisa ler.
   std::vector<std::string> missesFor(const std::vector<std::string>& paths);
   void setMissing(const std::string& path, bool missing);
-  void setPlaylistVisible(bool visible);
 
-  /// Onde a playlist mora: "integrada" (painel da janela principal, padrão) ou "externa"
-  /// (janela própria). A troca vale na hora e a lista não é recriada.
-  void setPlaylistMode(const QString& mode);
-  bool playlistIntegrated() const;
   void showError(const QString& message);
 
   void refresh();
 
   std::unique_ptr<wamp::PlayerEngine> engine_;
-  std::unique_ptr<wamp::Playlist> playlist_;
+  // Controladores extraídos do MainWindow (item 13): fila, biblioteca e playlist.
+  std::unique_ptr<QueueController> queueController_;
+  std::unique_ptr<LibraryController> libraryController_;
+  std::unique_ptr<PlaylistController> playlistController_;
   std::unique_ptr<wamp::MetadataScanner> scanner_;
   std::unique_ptr<wamp::ui::EqualizerDialog> eqDialog_;
   QTimer* saveStateTimer_ = nullptr;
@@ -470,49 +369,18 @@ class MainWindow final : public QMainWindow {
   QAction* actAddFiles_ = nullptr;
   QAction* actAddFolder_ = nullptr;
   QAction* actLibrary_ = nullptr;
-  std::unique_ptr<wamp::ui::LibraryWindow> library_;
-  std::vector<std::string> libraryRoots_;
   QAction* actSavePlaylist_ = nullptr;
   wamp::ui::JumpDialog* jumpDialog_ = nullptr;
   wamp::ui::HelpDialog* helpDialog_ = nullptr;
   wamp::ui::ClickSlider* volumeSlider_ = nullptr;
-  QListWidget* list_ = nullptr;
-  PlaylistDelegate* delegate_ = nullptr;
-  /// A fila tem delegate próprio: o gutter do número precisa dos dígitos da fila, não
-  /// dos da playlist — com o contador zerado, "10" saía como "0".
-  PlaylistDelegate* queueDelegate_ = nullptr;
-  QWidget* playlistWindow_ = nullptr;
-  QWidget* playlistPanel_ = nullptr;
   class QVBoxLayout* mainLayout_ = nullptr;
-  QString playlistMode_ = QStringLiteral("integrada");
-  int integratedHeight_ = 300;
-  bool playlistOpen_ = false;
 
-  /// Reencaixa o painel da playlist no dono do modo atual (principal ou janela própria).
-  void applyPlaylistMode();
   /// O editor vive em janela própria (como no Winamp): a principal não muda de tamanho.
   QTimer* timer_ = nullptr;
   bool remaining_ = false;
-  bool playlistAutoShown_ = false;
   bool restoreSession_ = true;
-  /// Só grava a lista no fim se ela veio da sessão ou foi mexida nesta execução.
-  bool sessionRestored_ = true;
-  bool playlistDirty_ = false;
-  bool showPath_ = false;
-  int playlistFontPx_ = 11;
-  /// 0 = a estação parte só da faixa; 100 = só do que venho ouvindo (`radio/seedBlend`).
-  int seedBlend_ = 0;
-  /// Humor aplicado (não o rascunho dos sliders): ponto, léxico do preset e mistura.
-  wamp::HumorPoint humorPoint_;
-  std::string humorGenres_;
-  // Estação em andamento: guarda a semente para repor sem derivar.
-  bool stationRunning_ = false;
-  bool stationHumor_ = false;
-  QString stationSeedPath_;
-  double humorBlend_ = 0.5;
   bool stopAfterCurrent_ = false;
   bool easyMove_ = false;
-  bool libraryReopen_ = false;
   qint64 metadataBatchStartMs_ = 0;  ///< início do lote atual (para o ETA)
   qint64 metadataLastMs_ = 0;
   qint64 metadataLastDone_ = 0;
@@ -525,11 +393,6 @@ class MainWindow final : public QMainWindow {
   // Verdadeiro entre "desligar a posição" e o restart: o save que o restart dispara não
   // pode regravar a geometria que a opção acabou de apagar.
   bool forgetGeometry_ = false;
-  // Estado da playlist no momento de fechar: a janela auxiliar é fechada ANTES de
-  // salvar, então ler isVisible() ali sempre daria false.
-  bool playlistOpenAtExit_ = false;
-  bool pendingPlaylistVisible_ = false;
-  bool playlistShowScheduled_ = false;
   // Durante o fechamento a auxiliar já foi escondida, mas o estado que vale é o de antes.
   bool closing_ = false;
   wamp::TrackInfo scrobbleTrack_;

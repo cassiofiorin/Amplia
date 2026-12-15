@@ -17,6 +17,22 @@ add_executable(wamp
   share_preview_dialog.cpp
   share_preview_dialog.h
   main_window.h
+  main_window_common.h
+  main_window_helpers.h
+  main_window_helpers.cpp
+  main_window_events.cpp
+  main_window_playback.cpp
+  main_window_settings.cpp
+  main_window_theme.cpp
+  main_window_tools.cpp
+  main_window_tray.cpp
+  main_window_visual.cpp
+  queue_controller.h
+  queue_controller.cpp
+  library_controller.h
+  library_controller.cpp
+  playlist_controller.h
+  playlist_controller.cpp
   display_panel.cpp
   display_panel.h
   equalizer_dialog.cpp

@@ -3936,3 +3936,30 @@ Seguem abertos com a publicação: a validação visual do SMTC numa barra de m�
 Windows em runner real, o auto-update contra uma release real (agora o release tem os assets e
 o `SHA256SUMS`), a VM limpa, o DPI/multimonitor físico, a troca de dispositivo de áudio em
 tempo real e o buffer mono de `scratch`. A assinatura de código segue descartada (m06862).
+
+## D-173 — Os controladores do `MainWindow` são classes simples com um `MainWindow*`, não `QObject`
+
+O item 13 da dívida técnica pedia tirar de `src/ui/main_window.cpp` (7.315 linhas e 186
+definições) os papéis de playlist, fila e biblioteca. A escolha foi usar classes simples, sem `QObject`
+e sem sinais próprios: as três classes são C++ comuns com `MainWindow* w_` passado no construtor,
+estado e métodos movidos, e acesso aos membros do resto via `friend`. O `MainWindow` fica
+com os `std::unique_ptr<QueueController>`, `std::unique_ptr<LibraryController>` e
+`std::unique_ptr<PlaylistController>`, criados no construtor depois de `engine_`.
+
+Motivo: manter `tr()` e o contexto de tradução `MainWindow` intacto (nos controladores o
+código usa `MainWindow::tr(...)`; o `lupdate` continua reconhecendo o contexto `MainWindow` e
+não criou contexto novo), evitar `QObject` com Q_OBJECT em headers que precisam de
+`MainWindow` completo, e permitir mover os métodos com o mínimo de reescrita mecânica. Sinais
+que antes ligavam direto a slots do `MainWindow` passaram a lambdas capturando `[this]` do
+controlador, com contexto `w_`.
+
+O que ficou onde: `queue_controller.h/.cpp` (fila, origens, painel), `library_controller.h/.cpp`
+(janela da Biblioteca, varredura, estações e humores, `QueueEntry` e `wamp::LibraryEntry`),
+`playlist_controller.h/.cpp` (lista, ordens, arrasto, painel); `main_window.cpp` (janela,
+menus, atalhos, abertura de arquivos e liga os três); `main_window_playback.cpp`,
+`main_window_settings.cpp`, `main_window_events.cpp`, `main_window_theme.cpp`,
+`main_window_tray.cpp`, `main_window_tools.cpp` e `main_window_visual.cpp`; helpers em
+`main_window_helpers.h/.cpp` (`namespace wamp::ui::detail`) e includes comuns em
+`main_window_common.h`. Números após o corte: `main_window.cpp` 1.788 linhas, header 442;
+controladores 571/188/1.004; `ctest` 11/11 verde no SDK Flatpak; `lupdate` com 890 strings e o
+contexto `MainWindow` preservado. Sem mudança de comportamento.
