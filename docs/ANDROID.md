@@ -8,9 +8,11 @@ espera interna"). A decisão de registrar o plano está em D-175.
 
 ## Decisão
 
-- Android **não é "mais um pacote"** do mesmo app: é um **front-end novo** sobre as bibliotecas
-  comuns. Os cinco formatos Linux e o Windows compartilham a mesma interface (Qt Widgets); no
-  Android essa interface não transfere.
+- Android **não é "mais um pacote"** do mesmo app: é um **front-end novo em código** sobre as
+  bibliotecas comuns — **a interface é a mesma** do player atual combinado, com pequenas
+  adaptações para o retrato e o toque. Os cinco formatos Linux e o Windows compartilham a
+  interface em Qt Widgets; no Android o **código** dessa camada não transfere (QML), mas a
+  composição e o comportamento acordados se mantêm.
 - **Agora, não.** A recomendação da avaliação de 15/12 foi de não começar; o autor concordou em
   deixar o assunto em espera interna e pediu só o registro do plano.
 - **Vitrine:** o `summary` do metainfo diz `(Android em planejamento!)`
@@ -31,7 +33,7 @@ ser o editor (curadoria):
 | `src/tags` | 855 | TagLib | editor de tags e remux (curadoria) — **fora do escopo do celular**; a leitura normal de metadados já é feita pelo `core` via FFmpeg |
 | `src/scrobble` | 599 | QtCore/QtNetwork | scrobble (opcional; depende de conta do usuário) |
 | `src/platform` | 1.035 | QtCore + MPRIS (sd-bus) / SMTC | trocado por uma implementação Android (`IMediaServer`) |
-| `src/ui` | 22.669 (~67%) | Qt Widgets (19 classes `QDialog`/`QWidget`/`QMainWindow`, 21 `.exec()`) | **não reaproveita** — interface nova em QML |
+| `src/ui` | 22.669 (~67%) | Qt Widgets (19 classes `QDialog`/`QWidget`/`QMainWindow`, 21 `.exec()`) | **não reaproveita** — o código é reescrito em QML; a interface (composição) é a mesma, com pequenas adaptações para retrato e toque |
 
 As costuras já existem: `IAudioOutput` (`src/core/include/wamp/audio_output.h`) é a interface de
 saída; `PlayerEngine` recebe o PCM pelo ring buffer; `IMediaServer`
@@ -41,12 +43,13 @@ e o servidor de mídia atuais são escolhidos em `makeDefaultAudioOutput()`
 
 ## Interface acordada (m28351)
 
-Proposta do autor, aceita na avaliação: **a mesma do player atual combinado**, com **paginação na
-Biblioteca**.
+Proposta do autor, aceita na avaliação: **a mesma interface do player atual combinado**, com
+**paginação na Biblioteca** — o que é novo é o **código** da camada de apresentação (QML, no
+lugar de Qt Widgets), não o desenho.
 
 - **Player combinado**: a janela principal já é display + playlist + fila; o painel da playlist e
   o da fila dividem a altura num `QSplitter` vertical. No celular, a mesma composição, com o
-  layout adaptado ao retrato.
+  layout adaptado ao retrato e ao toque.
 - **Biblioteca paginada**: páginas carregadas do banco (`LIMIT`/`OFFSET`), em vez de trazer as
   7.651 faixas de uma vez. Fica para o desenho: o tamanho da página e se as ações em lote valem
   para a página ou para a consulta filtrada inteira.
@@ -98,17 +101,18 @@ o histórico de pulos/execuções e os presets ficam no SQLite local — sem nuv
   MPRIS/SMTC (implementação de `IMediaServer`), para tocar com o app em segundo plano e aparecer
   na notificação e na tela de bloqueio.
 - **Empacotamento**: APK/AAB e Play Store (conta de US$ 25 uma vez); toolchain Qt para Android
-  (interface nova em QML); cross-compile de FFmpeg, TagLib e SQLite. Licença mantida:
-  GPL-3.0-or-later, com comercial sob consulta (D-079).
+  (interface reescrita em QML, mesma composição); cross-compile de FFmpeg, TagLib e SQLite.
+  Licença mantida: GPL-3.0-or-later, com comercial sob consulta (D-079).
 
 ## Estimativa
 
-- **MVP**: 2–4 semanas **depois** de uma proposta fechada de interface (QML).
+- **MVP**: 2–4 semanas **depois** de fechado o desenho das pequenas adaptações de interface
+  (retrato e toque) na reescrita em QML.
 - **Paridade** com o desktop (o que fizer sentido no formato): 2–4 meses.
 - O custo principal não é o código de biblioteca e estações, que já existe e é reaproveitável;
-  é a interface nova e a camada de plataforma acima — em especial o fluxo de arquivos/permissões
-  e o serviço de reprodução em segundo plano. Estas são estimativas da avaliação de 15/12, não
-  contagens.
+  é a reescrita da interface (mesma composição, em QML) e a camada de plataforma acima — em
+  especial o fluxo de arquivos/permissões e o serviço de reprodução em segundo plano. Estas são
+  estimativas da avaliação de 15/12, não contagens.
 
 ## O que falta decidir antes de começar
 

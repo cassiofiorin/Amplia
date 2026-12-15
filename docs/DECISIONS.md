@@ -3988,14 +3988,16 @@ público nem vitrine, e a implementação não começou.
 
 O que o plano consolida, vindo das conversas de 14–15/12:
 
-- **Não é um pacote a mais**: é um front-end novo. A interface Qt Widgets (22.669 das 33.476 linhas
-  de `src/`, ~67%) não transfere; a proposta é uma UI nova em QML. As bibliotecas sem interface
-  somam 9.772 linhas (~29%): `core`, `library` e parte de `scrobble` são aproveitáveis (com as
-  costuras `IAudioOutput` e `IMediaServer` já existentes); `tags` é o editor e fica fora.
+- **Não é um pacote a mais**: é um front-end novo **em código**; a interface é a mesma do player
+  atual combinado, com pequenas adaptações para retrato e toque. Os 22.669 das 33.476 linhas de
+  `src/` (~67%) em Qt Widgets não transferem como código — a camada de apresentação é reescrita
+  em QML, mantendo a composição. As bibliotecas sem interface somam 9.772 linhas (~29%): `core`,
+  `library` e parte de `scrobble` são aproveitáveis (com as costuras `IAudioOutput` e
+  `IMediaServer` já existentes); `tags` é o editor e fica fora.
 - **Interface acordada** (m28351): a mesma do player atual combinado (display + playlist + fila,
-  a mesma composição da janela principal) com **paginação na Biblioteca** (`LIMIT`/`OFFSET`), em
-  vez de carregar as 7.651 faixas de uma vez. A casca desktop (barra própria, menus, bandeja,
-  atalhos, geometria, atualizador) desaparece.
+  a mesma composição da janela principal, com o layout adaptado ao retrato e ao toque) com
+  **paginação na Biblioteca** (`LIMIT`/`OFFSET`), em vez de carregar as 7.651 faixas de uma vez.
+  A casca desktop (barra própria, menus, bandeja, atalhos, geometria, atualizador) desaparece.
 - **Escopo** (m28363): o celular **só toca** — sem medição de BPM/tom, sem edição/busca de tags,
   sem lote de análise e sem escrita de arquivo; curadoria fica no desktop. As tags viajam nos
   arquivos; as medições vêm do TSV `# amplia analises norm/v1` (`share.h`, C++ puro) exportado
@@ -4008,8 +4010,9 @@ O que o plano consolida, vindo das conversas de 14–15/12:
 - **Plataforma**: SAF/MediaStore, AAudio + foco de áudio, serviço em primeiro plano +
   `MediaSession` no lugar de MPRIS/SMTC, APK/AAB + Play Store (US$ 25), Qt para Android (QML) e
   cross-compile de FFmpeg/TagLib/SQLite; licença GPL-3.0-or-later (D-079).
-- **Estimativa** (da avaliação de 15/12, não medida): MVP 2–4 semanas depois de uma proposta de
-  UI; paridade 2–4 meses. Recomendação: não agora; retomada só por pedido do autor.
+- **Estimativa** (da avaliação de 15/12, não medida): MVP 2–4 semanas depois de fechado o desenho
+  das adaptações de interface (retrato e toque) na reescrita em QML; paridade 2–4 meses.
+  Recomendação: não agora; retomada só por pedido do autor.
 - **Vitrine**: o `summary` do metainfo segue com "(Android em planejamento!)"; a auditoria de
   15/12 apontou a tensão com o princípio 7 ("Provar antes de prometer") e a decisão de manter ou
   retirar é do autor — nada mudou no metainfo.
