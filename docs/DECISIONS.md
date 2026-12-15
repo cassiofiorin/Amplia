@@ -3975,5 +3975,65 @@ Pedido do autor (m28987): "podemos empacotar em todas as versões linux e realiz
 versão. Windows permanece na 1.3.2, coerente com o item 10 dos princípios (o build do Windows
 entra em janela, não a cada mudança). Os arquivos de build do Windows (`scripts/*.ps1`,
 `packaging/windows/amplia.manifest.in`, `amplia.iss`) foram atualizados para 1.3.3 no repositório,
-para a próxima build; o release só não os inclui. Nada de Android foi registrado (segue em
-espera interna).
+para a próxima build; o release só não os inclui. Nada de Android foi registrado nesta rodada
+(segue em espera interna); o plano foi registrado à parte em 15/12, em `docs/ANDROID.md` (D-175).
+
+## D-175 — O plano do Android fica registrado, em espera interna
+
+Pedido do autor (m29109): "vamos documentar o plano do android, com base no que combinamos".
+Em 14/12 a avaliação do Android tinha sido deixada em espera interna (m28413: "Certo, vamos
+deixar isso em espera interna") e nada entrou em documentação, backlog ou roadmap. Em 15/12 o
+plano ficou escrito em **`docs/ANDROID.md`**, como documento interno — não é compromisso
+público nem vitrine, e a implementação não começou.
+
+O que o plano consolida, vindo das conversas de 14–15/12:
+
+- **Não é um pacote a mais**: é um front-end novo. A interface Qt Widgets (22.669 das 33.476 linhas
+  de `src/`, ~67%) não transfere; a proposta é uma UI nova em QML. As bibliotecas sem interface
+  somam 9.772 linhas (~29%): `core`, `library` e parte de `scrobble` são aproveitáveis (com as
+  costuras `IAudioOutput` e `IMediaServer` já existentes); `tags` é o editor e fica fora.
+- **Interface acordada** (m28351): a mesma do player atual combinado (display + playlist + fila,
+  a mesma composição da janela principal) com **paginação na Biblioteca** (`LIMIT`/`OFFSET`), em
+  vez de carregar as 7.651 faixas de uma vez. A casca desktop (barra própria, menus, bandeja,
+  atalhos, geometria, atualizador) desaparece.
+- **Escopo** (m28363): o celular **só toca** — sem medição de BPM/tom, sem edição/busca de tags,
+  sem lote de análise e sem escrita de arquivo; curadoria fica no desktop. As tags viajam nos
+  arquivos; as medições vêm do TSV `# amplia analises norm/v1` (`share.h`, C++ puro) exportado
+  pelo desktop. O desktop já exporta a biblioteca inteira ou um artista
+  (`exportSharedAnalyses`); no celular a importação é repetível e entra como herança
+  (`analyzed = 2`, origem `shared`, D-161).
+- **Estações/humor ficam** (m28369): motor C++ puro de `src/library` (`radio.cpp`/`radio.h`),
+  oito presets de fábrica (incluindo "Estrada", D-158 adendo); no celular BPM/tom vêm do TSV e o
+  histórico de pulos/execuções e presets ficam no SQLite local, sem nuvem e sem telemetria.
+- **Plataforma**: SAF/MediaStore, AAudio + foco de áudio, serviço em primeiro plano +
+  `MediaSession` no lugar de MPRIS/SMTC, APK/AAB + Play Store (US$ 25), Qt para Android (QML) e
+  cross-compile de FFmpeg/TagLib/SQLite; licença GPL-3.0-or-later (D-079).
+- **Estimativa** (da avaliação de 15/12, não medida): MVP 2–4 semanas depois de uma proposta de
+  UI; paridade 2–4 meses. Recomendação: não agora; retomada só por pedido do autor.
+- **Vitrine**: o `summary` do metainfo segue com "(Android em planejamento!)"; a auditoria de
+  15/12 apontou a tensão com o princípio 7 ("Provar antes de prometer") e a decisão de manter ou
+  retirar é do autor — nada mudou no metainfo.
+
+## D-176 — A assinatura dos releases fica mapeada com a opção 1 (Sigstore/cosign keyless)
+
+Em 15/12 o autor perguntou se o minisign servia para assinar o projeto (m29099), depois pediu
+alternativas gratuitas mais robustas (m29103) e, por fim, decidiu: "vamos deixar a opção 1
+mapeada internamente" (m29109). A opção 1 é o **Sigstore/cosign no modo keyless**, registrado
+sem implementação:
+
+- **Assinatura**: `cosign sign-blob` nos arquivos do release (ou no `SHA256SUMS`); o certificado é
+  efêmero, emitido pela **Fulcio**, e a assinatura entra no log de transparência **Rekor** — não
+  há chave privada de longa duração para vazar. A verificação usa bundle + trust root
+  (`cosign verify-blob`), e o cosign v3 permite verificação offline.
+- **Identidade**: no modo keyless a identidade é o OIDC; o encaixe natural é o **GitHub Actions**,
+  quando a build for para o CI (R2.1h). Em repositório público, as **artifact attestations** do
+  GitHub são gratuitas e provam como/onde foi compilado (`gh attestation verify`) — complementam,
+  mas não substituem a assinatura dos arquivos enquanto a build é local.
+- **Minisign** continua como a alternativa leve (assinatura Ed25519 de `SHA256SUMS`, chave pública
+  no repositório); o autor não o descartou, só pediu para mapear a opção 1.
+- **Limite conhecido**: nem Sigstore nem minisign resolvem o SmartScreen/Authenticode do Windows.
+  Para isso a única alternativa gratuita levantada foi a **SignPath Foundation** (projeto OSS
+  integral, mantido, build do repositório público via GitHub Actions, sujeito às condições dela),
+  que também depende do CI.
+- **Nada implementado**: nenhum release assinado, nenhum arquivo de build alterado. O caminho fica
+  no ROADMAP, em R2.1k, sem data.

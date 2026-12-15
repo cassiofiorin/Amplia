@@ -707,6 +707,19 @@ Debian é antigo demais. O GCC 12 do Debian não tem `std::chrono::clock_cast`, 
       decisão do autor (m06862; o custo de uma CA confiável não se justifica); o release Windows
       sai sem assinatura e o SmartScreen mostrará “editor desconhecido” na primeira execução.
 
+- [ ] **R2.1k — assinatura dos arquivos do release (Sigstore/cosign keyless — caminho mapeado
+      em 15/12, sem data)**: o caminho registrado pelo autor como preferido para provar
+      autenticidade e integridade dos assets além do `SHA256SUMS` (D-176). Assinar com
+      `cosign sign-blob` no modo keyless — certificado efêmero da Fulcio e assinatura
+      registrada no log de transparência Rekor —, verificando com bundle + trust root (o
+      cosign v3 permite verificação offline). Quando a build estiver no GitHub Actions
+      (R2.1h), o modo keyless usa OIDC e pode vir junto das **artifact attestations** do
+      GitHub, gratuitas em repositório público (`gh attestation verify`). O `minisign`
+      continua como opção leve (Ed25519 no `SHA256SUMS`). Isso **não** resolve o SmartScreen:
+      o Windows só confia em Authenticode, e para isso a única alternativa gratuita levantada
+      foi a SignPath Foundation (OSS, build por GitHub Actions, sujeito às condições dela).
+      Nada implementado.
+
 **Fora por enquanto:** Snap (loja própria e sandbox a manter) e Nix — entram se houver pedido. macOS
 fica fora do roadmap: exigiria CoreAudio e outro ciclo de vida de janela, sem público estimado.
 
@@ -917,6 +930,20 @@ O que o porte exige (nada disso está no escopo atual):
 
 O que o porte **não** exige: reescrever interface, temas, playlist, biblioteca, equalizador,
 scrobble ou analisador — todos são C++20 + Qt/FFmpeg/TagLib/SQLite.
+
+### Porte para Android — em espera interna
+
+Avaliado em 14–15/12 e deixado em espera interna por decisão do autor (m28413). Android **não é
+um pacote a mais**: é um front-end novo sobre as bibliotecas comuns — a interface Qt Widgets
+(~67% do código) não transfere, e a proposta é uma UI nova em QML, com o player combinado
+(display + playlist + fila) e a Biblioteca paginada. O celular **só toca**: sem medição de BPM/tom,
+sem edição/busca de tags e sem curadoria; as tags viajam nos arquivos e as medições vêm do TSV
+`# amplia analises norm/v1` exportado pelo desktop. Estações e humor ficam, com o motor puro de
+`src/library` e histórico no SQLite local. Custos de plataforma: SAF/MediaStore, AAudio + foco,
+serviço em primeiro plano/`MediaSession`, APK/AAB + Play Store, cross-compile de
+FFmpeg/TagLib/SQLite. Estimativa: MVP 2–4 semanas depois de uma proposta de UI; paridade 2–4
+meses. O plano completo está em [`docs/ANDROID.md`](ANDROID.md) (D-175); retomar só por pedido
+do autor.
 
 ## Dívida técnica — o `MainWindow` precisa de controladores
 
