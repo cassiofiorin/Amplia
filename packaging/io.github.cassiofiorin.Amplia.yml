@@ -16,8 +16,8 @@ finish-args:
   - --talk-name=org.mpris.MediaPlayer2.*
   - --talk-name=org.kde.StatusNotifierWatcher
 modules:
-  # O fonte fica em wamp/ (diretório pai deste manifest); o fonte do Winamp
-  # em ../Src não entra no build, por decisão de licença (D-007).
+  # O fonte fica na raiz do repositório (diretório pai deste manifest); o fonte do
+  # Winamp em ../Src não entra no build, por decisão de licença (D-007).
   - name: amplia
     buildsystem: cmake-ninja
     builddir: true

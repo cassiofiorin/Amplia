@@ -74,8 +74,13 @@ set_target_properties(wamp PROPERTIES OUTPUT_NAME amplia)
 
 if(WIN32)
   # Sem console na dupla-clique; ícone, versão e manifesto de DPI no executável.
-  # O .rc é gerado do .in para a versão do recurso acompanhar o project(VERSION).
-  set(AMPLIA_WINDOWS_MANIFEST "${CMAKE_SOURCE_DIR}/packaging/windows/amplia.manifest")
+  # O .rc e o manifesto são gerados dos .in para a versão acompanhar o
+  # project(VERSION).
+  configure_file(
+    "${CMAKE_SOURCE_DIR}/packaging/windows/amplia.manifest.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/amplia.manifest"
+    @ONLY)
+  set(AMPLIA_WINDOWS_MANIFEST "${CMAKE_CURRENT_BINARY_DIR}/amplia.manifest")
   set(AMPLIA_WINDOWS_ICON "${CMAKE_SOURCE_DIR}/packaging/windows/amplia.ico")
   configure_file(
     "${CMAKE_SOURCE_DIR}/packaging/windows/amplia.rc.in"

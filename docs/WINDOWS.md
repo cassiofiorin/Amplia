@@ -330,7 +330,7 @@ externa, pendência conhecida do WASAPI ou decisão futura.
 | `src/platform/src/smtc_server.cpp` | primeiro build; `GetForWindow` precisa do HWND |
 | `src/ui/main_window.cpp:385` | `makeMediaServer(..., winId())` já está condicionado |
 | `CMakeLists.txt` | `if(WIN32)` com os alvos do vcpkg |
-| `packaging/windows/` | `.ico`, `.manifest`, `.rc.in`, `.iss` |
+| `packaging/windows/` | `.ico`, `.manifest.in`, `.rc.in`, `.iss` |
 | `scripts/build-windows.ps1` | executado em 13/12: gera instalador, portátil e `SHA256SUMS` |
 
 ## 7. Como retomar (recompilar e publicar)

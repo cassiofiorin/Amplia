@@ -3871,7 +3871,7 @@ compilam a mesma árvore) e escreve o caminho do Windows ao lado das costuras.
 
 Escrito: `media_server.h` + adaptador, `smtc_server.h/.cpp`, `wasapi_output.cpp`,
 `audio_output_factory.cpp`, o `if(WIN32)` dos CMakes, o `.ico` (gerado do SVG por
-ImageMagick), `amplia.manifest` (PerMonitorV2 e caminhos longos), `amplia.rc.in`
+ImageMagick), `amplia.manifest.in` (PerMonitorV2 e caminhos longos), `amplia.rc.in`
 (versão vinda do `project(VERSION)`), `amplia.iss`, `vcpkg.json`, preset `windows` no
 `CMakePresets.json`, `.github/workflows/windows.yml` e `scripts/build-windows.ps1`.
 

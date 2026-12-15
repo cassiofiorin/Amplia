@@ -5,7 +5,7 @@ Português · [English](#english)
 > **Um novo player de música!** Inspirado na alma do Winamp, que busca ir mais longe, ser
 > comunitário e colaborativo.
 
-Player de áudio nativo para Linux, escrito em C++ com Qt 6 — playlist, fila, equalizador de 10 bandas, visualizador, scrobbling e controle de mídia, sem camada de emulação.
+Player de áudio nativo e verdadeiramente multiplataforma, escrito em C++ com Qt 6 — playlist, fila, equalizador de 10 bandas, visualizador, scrobbling e controle de mídia, sem camada de emulação.
 
 ## Motivação e histórico
 
@@ -78,7 +78,7 @@ publicação no Flathub, o AUR, a importação de dados do Flatpak e a release �
 | F2C | Visualização (medidor L/R, espectro, beat, calibração de fps) | **concluída** |
 | F2D | Janelas (playlist e equalizador em janela própria) | **concluída** |
 | F2E | Aparência (esquemas de cor, editor de quatro cores, CSV) | **concluída** |
-| F5 | Atalhos (paridade de teclado com o original) | **concluída** |
+| F5 antiga | Atalhos (paridade de teclado com o original) | **concluída** |
 | F6a/b | Idioma (infraestrutura e inglês completo) | **concluída** |
 | F3 | Biblioteca SQLite: árvore, busca, filtros, varredura incremental, estrelas, playcount | **concluída** |
 | F4 | Tags, capa e identidade: autotag por texto no MusicBrainz, gravação de tags e capa | **concluída** |
@@ -656,6 +656,8 @@ consulta de comportamento, nunca de código.
 
 ## Decisões que moldaram o projeto
 
+Os princípios que valem por trás delas estão em [`docs/PRINCIPIOS.md`](docs/PRINCIPIOS.md).
+
 Algumas escolhas explicam o resto do código — e estão registradas com o motivo, não só com
 o resultado, em [`docs/DECISIONS.md`](docs/DECISIONS.md):
 
@@ -735,7 +737,7 @@ Feito por **Cassio Fiorin** — [github.com/cassiofiorin](https://github.com/cas
 > **A new music player!** Inspired by the soul of Winamp, aiming to go further: community-driven
 > and collaborative.
 
-A native Linux audio player written in C++ with Qt 6 — playlist, queue, 10-band EQ,
+A truly multiplatform native audio player written in C++ with Qt 6 — playlist, queue, 10-band EQ,
 visualizer, scrobbling and native media control, with no emulation layer.
 
 ## History and reasons
@@ -827,7 +829,7 @@ the Flathub listing, the AUR, importing Flatpak data and the single-release CI p
 | F2C | Visualization (L/R meters, spectrum, beat, fps calibration) | **done** |
 | F2D | Windows (playlist and equalizer in their own windows) | **done** |
 | F2E | Appearance (color schemes, four-color editor, CSV) | **done** |
-| F5 | Shortcuts (keyboard parity with the original) | **done** |
+| Old F5 | Shortcuts (keyboard parity with the original) | **done** |
 | F6a/b | Language (infrastructure and full English) | **done** |
 | F3 | SQLite library: view tree, search, filters, incremental scan, stars, play count | **done** |
 | F4 | Tags, artwork and identity: text-based MusicBrainz autotag, tag writing and artwork | **done** |
@@ -1399,6 +1401,8 @@ The Winamp source lives outside this repository and is **reference material only
 behavior consultation, never code.
 
 ## Decisions that shaped the project
+
+The principles behind them are in [`docs/PRINCIPIOS.md`](docs/PRINCIPIOS.md).
 
 Some choices explain the rest of the code — and they are recorded with the reason, not only
 the result, in [`docs/DECISIONS.md`](docs/DECISIONS.md):

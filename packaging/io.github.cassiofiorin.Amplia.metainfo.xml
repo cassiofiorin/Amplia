@@ -3,8 +3,9 @@
   <id>io.github.cassiofiorin.Amplia</id>
 
   <name>Amplia</name>
-  <summary>Audio player for Linux in the spirit of Winamp</summary>
-  <summary xml:lang="pt_BR">Tocador de áudio para Linux com a alma do Winamp</summary>
+  <!-- "Android em planejamento!" (15/12/2026): remover quando o Android entrar. -->
+  <summary>Truly multiplatform audio player in the spirit of Winamp (Android in planning!)</summary>
+  <summary xml:lang="pt_BR">Tocador de áudio verdadeiramente multiplataforma com a alma do Winamp (Android em planejamento!)</summary>
 
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
@@ -15,7 +16,7 @@
 
   <description>
     <p>
-      Amplia is a native audio player for Linux with the behaviour people remember from
+      Amplia is a native, truly multiplatform audio player with the behaviour people remember from
       Winamp: one window, a playlist that plays, an equalizer, and no browser in the middle.
     </p>
     <p>
