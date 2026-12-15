@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(Amplia VERSION 1.3.2 LANGUAGES CXX)
+project(Amplia VERSION 1.3.3 LANGUAGES CXX)
 
 # O MSVC assume a pagina de codigo local (CP1252) para o fonte; sem /utf-8 os literais
 # acentuados saem em mojibake e comparacoes de texto (apostrofo tipografico, travessao)

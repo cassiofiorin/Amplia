@@ -3963,3 +3963,17 @@ menus, atalhos, abertura de arquivos e liga os três); `main_window_playback.cpp
 `main_window_common.h`. Números após o corte: `main_window.cpp` 1.788 linhas, header 442;
 controladores 571/188/1.004; `ctest` 11/11 verde no SDK Flatpak; `lupdate` com 890 strings e o
 contexto `MainWindow` preservado. Sem mudança de comportamento.
+
+## D-174 — A 1.3.3 sai só no Linux; o Windows fica na 1.3.2
+
+Pedido do autor (m28987): "podemos empacotar em todas as versões linux e realizar o release
+1.3.3? / só deixar indicado que versão windows não foi coberta, por hora". A versão subiu para
+**1.3.3** porque a árvore tem mudanças desde a 1.3.2 (itens 8–12 da auditoria, princípio 10 em
+`docs/PRINCIPIOS.md` e os controladores extraídos do `MainWindow`, D-173), mas o release trouxe
+**só os cinco pacotes Linux** (`.flatpak`, `.AppImage`, `.deb`, `.rpm`, `.tar.gz`) e o
+`SHA256SUMS` — o instalador e o portátil do Windows **não foram refeitos nem publicados** nesta
+versão. Windows permanece na 1.3.2, coerente com o item 10 dos princípios (o build do Windows
+entra em janela, não a cada mudança). Os arquivos de build do Windows (`scripts/*.ps1`,
+`packaging/windows/amplia.manifest.in`, `amplia.iss`) foram atualizados para 1.3.3 no repositório,
+para a próxima build; o release só não os inclui. Nada de Android foi registrado (segue em
+espera interna).

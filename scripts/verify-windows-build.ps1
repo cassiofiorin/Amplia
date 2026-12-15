@@ -8,7 +8,7 @@
      DLLs que o exe carrega (Qt 6, FFmpeg, SQLite, TagLib);
    - dist\Amplia-<versao>-x86_64-setup.exe presente e com tamanho plausivel;
    - a linha correspondente em dist\SHA256SUMS tem o hash certo;
-   - a versao gravada nos recursos do exe (1.3.2);
+   - a versao gravada nos recursos do exe (1.3.3);
    - opcionalmente (sem -SkipInstall) instala em silencio numa pasta temporaria,
      confere o ProgID HKCU\Software\Classes\Amplia.AudioFile, desinstala e confere
      que sumiu. A instalacao e por usuario, sem UAC.
@@ -19,7 +19,7 @@
   Raiz do projeto. Padrao: a pasta acima de scripts\.
 
 .PARAMETER Version
-  Versao esperada (padrao 1.3.2).
+  Versao esperada (padrao 1.3.3).
 
 .PARAMETER SkipInstall
   Nao testa instalar/desinstalar o instalador.
@@ -31,7 +31,7 @@
 [CmdletBinding()]
 param(
     [string]$Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
-    [string]$Version = '1.3.2',
+    [string]$Version = '1.3.3',
     [switch]$SkipInstall
 )
 

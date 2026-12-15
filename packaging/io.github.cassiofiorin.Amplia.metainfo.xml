@@ -82,6 +82,16 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.3.3" date="2026-12-15">
+      <description>
+        <p>Window controllers out of the main file, and the five Linux packages.</p>
+        <ul>
+          <li>MainWindow split into playlist, queue and library controllers plus smaller files, with no behaviour change.</li>
+          <li>AppImage, .deb, .rpm, portable tarball and Flatpak rebuilt from the same tree.</li>
+          <li>The Windows build was not covered in this release; Windows stays on 1.3.2.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.2" date="2026-12-13">
       <description>
         <p>Packages for Linux and Windows, and updates from inside the app.</p>

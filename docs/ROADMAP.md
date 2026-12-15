@@ -4,9 +4,11 @@ Cada fase tem um critério de pronto verificável. Uma fase só começa quando a
 toca de ponta a ponta — nada de três frentes abertas ao mesmo tempo.
 
 Cada fase concluída publica uma versão com **todos os formatos de empacotamento** disponíveis
-naquele momento (D-130). Desde a 1.3.2 são cinco — Flatpak, AppImage, `.deb`, `.rpm` e portátil
-`.tar.gz` — e, desde a 1.3.2 também, o instalador e o portátil do Windows; o que resta do R2.1
-é o AUR, o Flathub, a importação de dados do Flatpak e a release única pelo CI (R2.1h).
+naquele momento (D-130). No Linux são cinco — Flatpak, AppImage, `.deb`, `.rpm` e portátil
+`.tar.gz` (desde a 1.3.2); o Windows entrou na 1.3.2 com instalador e portátil, e a 1.3.3
+(15/12) saiu só no Linux — o Windows entra em janela, não a cada mudança (item 10 dos
+`PRINCIPIOS.md`). O que resta do R2.1 é o AUR, o Flathub, a importação de dados do Flatpak e
+a release única pelo CI (R2.1h).
 
 ## De F para R — a ordem publicada em 12/12
 

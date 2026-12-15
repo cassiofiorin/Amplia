@@ -10,7 +10,9 @@ a árvore, os onze testes do `ctest` passam, o `.exe` toca a mesma biblioteca, o
 (`Amplia-<versão>-x86_64-setup.exe`) instala e desinstala em silêncio e o portátil cria
 `data\` ao lado do executável. A build final é o commit `537131e` (setup e portátil com
 hashes na seção 8); a release **v1.3.2** publicada em 14/12 traz o instalador, o portátil e o
-`SHA256SUMS` no GitHub, ao lado dos cinco pacotes Linux. O que resta está na seção 4:
+`SHA256SUMS` no GitHub, ao lado dos cinco pacotes Linux. **A 1.3.3 (15/12) não foi coberta no
+Windows** — saiu só com os cinco pacotes Linux (D-174), e o Windows segue na 1.3.2; a próxima
+janela de build do Windows é a que a decisão D-174 descrever. O que resta está na seção 4:
 validação externa (CI em runner real, auto-update contra release real, VM limpa,
 DPI/multimonitor físico e SMTC em barra real) e duas pendências conhecidas do WASAPI (troca
 de dispositivo em tempo real e buffer mono pré-alocado). Cada erro que apareceu no caminho —
