@@ -157,6 +157,12 @@ curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-
 sudo apt install ./Amplia-1.3.3-x86_64.deb
 ```
 
+> O `apt` pode mostrar uma nota de que o arquivo não pôde ser lido pelo usuário
+> `_apt` e que essa etapa roda como root, sem isolamento. Isso é normal quando o
+> `.deb` está na pasta pessoal e não indica falha. Para evitar a nota, baixe o
+> arquivo em `/tmp` e rode o comando de lá. O `sudo dpkg -i ./Amplia-...deb`
+> também instala, mas não resolve dependências; o `apt` é o comando recomendado.
+
 **Fedora, Bazzite e derivados do RPM** (`.rpm`, mesmo layout do `.deb`):
 
 ```bash
@@ -915,6 +921,12 @@ preferences) lives in `~/.var/app/io.github.cassiofiorin.Amplia/` and survives u
 curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.deb
 sudo apt install ./Amplia-1.3.3-x86_64.deb
 ```
+
+> `apt` may note that the file could not be read by the `_apt` user and that this
+> step runs as root, without isolation. That is normal when the `.deb` is in your
+> home folder and does not mean failure. To avoid the note, download the file to
+> `/tmp` and run the command from there. `sudo dpkg -i ./Amplia-...deb` also
+> installs, but does not resolve dependencies; `apt` is the recommended command.
 
 **Fedora, Bazzite and RPM derivatives** (`.rpm`, same layout as the `.deb`):
 
