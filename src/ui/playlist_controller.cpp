@@ -1,5 +1,11 @@
 #include "main_window_common.h"
 
+#include <QDesktopServices>
+#include <QFileInfo>
+#include <QItemSelectionModel>
+#include <QScrollBar>
+#include <QUrl>
+
 using namespace wamp::ui::detail;
 
 PlaylistController::PlaylistController(MainWindow* window)
@@ -92,6 +98,31 @@ void PlaylistController::invertSelection() {
     QListWidgetItem* item = list_->item(row);
     if (!selected.contains(item)) item->setSelected(true);
   }
+}
+
+void PlaylistController::selectFirst() {
+  if (list_ == nullptr || list_->count() == 0) return;
+  w_->focusPlaylist();
+  list_->clearSelection();
+  list_->setCurrentRow(0);
+  if (QListWidgetItem* item = list_->item(0)) {
+    item->setSelected(true);
+    list_->scrollToItem(item);
+  }
+  list_->setFocus(Qt::OtherFocusReason);
+}
+
+void PlaylistController::selectLast() {
+  if (list_ == nullptr || list_->count() == 0) return;
+  w_->focusPlaylist();
+  const int last = list_->count() - 1;
+  list_->clearSelection();
+  list_->setCurrentRow(last);
+  if (QListWidgetItem* item = list_->item(last)) {
+    item->setSelected(true);
+    list_->scrollToItem(item);
+  }
+  list_->setFocus(Qt::OtherFocusReason);
 }
 
 void PlaylistController::cropSelected() {
@@ -290,8 +321,48 @@ void PlaylistController::movePlaylistRows(const QList<int>& rows, int at) {
   playlist_->setItems(std::move(items), playing.empty() ? wamp::Playlist::kNone : nextCurrent);
   playlistDirty_ = true;
   rebuildPlaylist();
-  list_->setCurrentRow(playing.empty() ? -1 : static_cast<int>(nextCurrent));
   w_->updateNextUp();
+}
+
+void PlaylistController::moveSelectedRows(int direction) {
+  if (list_ == nullptr || direction == 0 || playlist_->empty()) return;
+  QList<int> rows;
+  for (QListWidgetItem* item : list_->selectedItems()) rows.append(list_->row(item));
+  if (rows.isEmpty()) {
+    const int current = list_->currentRow();
+    if (current < 0) return;
+    rows.append(current);
+  }
+  std::sort(rows.begin(), rows.end());
+  if (direction < 0) {
+    if (rows.first() <= 0) return;
+    movePlaylistRows(rows, rows.first() - 1);
+  } else {
+    if (rows.last() >= list_->count() - 1) return;
+    movePlaylistRows(rows, rows.last() + 2);
+  }
+}
+
+void PlaylistController::openSelectedFolder() {
+  if (list_ == nullptr) return;
+  QList<int> rows;
+  for (QListWidgetItem* item : list_->selectedItems()) rows.append(list_->row(item));
+  if (rows.isEmpty()) {
+    const int current = list_->currentRow();
+    if (current >= 0) rows.append(current);
+  }
+  if (rows.isEmpty()) {
+    w_->statusBar()->showMessage(MainWindow::tr("Nenhuma faixa selecionada"), 3000);
+    return;
+  }
+  const int row = rows.first();
+  if (row < 0 || static_cast<std::size_t>(row) >= playlist_->size()) return;
+  const QString folder =
+      QFileInfo(QString::fromStdString(playlist_->at(static_cast<std::size_t>(row))))
+          .absolutePath();
+  if (folder.isEmpty() || !QDesktopServices::openUrl(QUrl::fromLocalFile(folder))) {
+    w_->statusBar()->showMessage(MainWindow::tr("Não foi possível abrir a pasta"), 3000);
+  }
 }
 
 void PlaylistController::removeSelected() {
@@ -311,6 +382,14 @@ void PlaylistController::rebuildPlaylist() {
   if (list_ == nullptr) return;
   const bool hasCurrent = playlist_->hasCurrent();
   const std::size_t current = hasCurrent ? playlist_->currentIndex() : wamp::Playlist::kNone;
+  // Reconstruir não pode perder rolagem nem seleção (itens 5/50): o drop e o rebuild
+  // agendado preservam os dois; o estado da seleção continua valendo mesmo sem foco.
+  const int scrollV = list_->verticalScrollBar()->value();
+  const int scrollH = list_->horizontalScrollBar()->value();
+  std::set<std::string> selectedPaths;
+  for (const QListWidgetItem* item : list_->selectedItems()) {
+    selectedPaths.insert(item->data(Qt::UserRole).toString().toStdString());
+  }
   list_->clear();
   for (std::size_t i = 0; i < playlist_->size(); ++i) {
     const std::string& path = playlist_->at(i);
@@ -319,13 +398,25 @@ void PlaylistController::rebuildPlaylist() {
     item->setData(Qt::UserRole, QString::fromStdString(path));
     item->setData(kDurationRole, w_->durationText(path));
     item->setToolTip(QString::fromStdString(path));
+    if (selectedPaths.count(path) != 0) item->setSelected(true);
   }
   if (playlist_->hasCurrent()) {
-    list_->setCurrentRow(static_cast<int>(playlist_->currentIndex()));
+    const int row = static_cast<int>(playlist_->currentIndex());
+    if (row >= 0 && row < list_->count()) {
+      list_->selectionModel()->setCurrentIndex(list_->model()->index(row, 0),
+                                               QItemSelectionModel::NoUpdate);
+    }
   }
   delegate_->setTrackCount(static_cast<int>(playlist_->size()));
   w_->queueController_->refreshQueue();
   w_->playlistButton_->setToolTip(MainWindow::tr("Playlist (%1 faixas)").arg(playlist_->size()));
+  list_->verticalScrollBar()->setValue(scrollV);
+  list_->horizontalScrollBar()->setValue(scrollH);
+  QTimer::singleShot(0, list_, [list = list_, scrollV, scrollH] {
+    if (list == nullptr) return;
+    list->verticalScrollBar()->setValue(scrollV);
+    list->horizontalScrollBar()->setValue(scrollH);
+  });
 }
 
 void PlaylistController::applyPlaylistMode() {
@@ -442,6 +533,8 @@ void PlaylistController::appendToPlaylist(const QStringList& paths) {
   // linha repetida na tela (o mesmo caminho duas vezes não é uma faixa a mais).
   std::vector<std::string> items = playlist_->items();
   std::set<std::string> known(items.begin(), items.end());
+  std::vector<std::string> addedPaths;
+  addedPaths.reserve(static_cast<std::size_t>(paths.size()));
   int added = 0;
   int skipped = 0;
   for (const QString& path : paths) {
@@ -451,6 +544,7 @@ void PlaylistController::appendToPlaylist(const QStringList& paths) {
       continue;
     }
     items.push_back(native);
+    addedPaths.push_back(native);
     ++added;
   }
 
@@ -463,9 +557,15 @@ void PlaylistController::appendToPlaylist(const QStringList& paths) {
   }
 
   playlist_->setItems(items, playlist_->currentIndex());
+  playlistDirty_ = true;
+  const std::vector<std::string> missing = w_->missesFor(addedPaths);
+  w_->metadataTotal_ += missing.size();
+  if (w_->scanner_ != nullptr) w_->scanner_->enqueueAll(missing);
+  w_->updateMetadataStatus();
   rebuildPlaylist();
   w_->updateNextUp();
   w_->refresh();
+  w_->startReading();
   w_->statusBar()->showMessage(
       skipped == 0
           ? MainWindow::tr("%1 faixa(s) adicionada(s) ao fim da playlist").arg(added)

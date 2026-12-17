@@ -30,8 +30,25 @@ open, the queue sits right under it.
   of the order without losing the rest. Queue entries carry an origin: playlist, library or radio.
 - **Remove**: `Delete` or `Alt+click` on a queue row drops the track; `Delete` removes the selection, `Ctrl+Delete` keeps only it, `Alt+Delete`
   drops files that vanished from disk.
-- **Editing**: drag rows to reorder, `Ctrl+arrows` move the selection around.
+- **Editing**: drag rows to reorder; `Alt+↑`/`Alt+↓` move the selection up or down;
+  `Ctrl+Z`/`Ctrl+B` go to the start/end; `Ctrl+F` opens the selected track's folder.
 - **Font**: `Ctrl+=` and `Ctrl+-` grow and shrink the text; `Ctrl+Shift+0` resets it.
+
+## Bookmarks
+
+Bookmarks store a point in a track so you can come back to it later.
+
+- `Ctrl+Alt+B` bookmarks the current position of the playing track.
+- `Ctrl+Alt+I` opens the bookmark list; there, `Go to` (or double-click, or Enter) starts
+  playing the bookmarked track at the saved time, and `Remove` (or `Delete`) removes the
+  bookmark.
+- With the playlist focused, `Alt+I` (or `Mark selection` in the playlist menu) adds the
+  selected rows as bookmarks at their start. The playlist context menu also offers
+  `Mark selection`.
+- A bookmark stores the path, title and time; it does not change the playlist. If the file
+  is gone, the jump fails and the bookmark stays in the list.
+
+Bookmarks live in `amplia.ini`, next to the preferences.
 
 ## The queue (N)
 
@@ -166,11 +183,19 @@ publisher) and BPM (`TBPM`). On the right, two readings:
 | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | New playlist / open / save |
 | `Delete` / `Ctrl+Delete` / `Ctrl+Shift+Delete` | Remove / keep only the selection / clear |
 | `Alt+Delete` | Remove the files that vanished |
-| `,` (comma) | Jump to file… |
+| `,` (comma) / `J` / `Num .` | Jump to file… |
+| `Ctrl+J` | Jump to time… |
+| `1`…`9` / `0` | Jump to 10%…100% of the track |
+| `Ctrl+Z` / `Ctrl+B` | Start / end of the list |
+| `Alt+↑` / `Alt+↓` | Move the selection in the playlist |
+| `Ctrl+F` | Open the selected track's folder (playlist) |
 | `Alt+3` | File information |
 | `Ctrl+Shift+Q` | Open and close the queue |
 | `Ctrl+Shift+R` | Shuffle the list (playlist) |
 | `Ctrl+Alt+A` / `Ctrl+Alt+D` / `Ctrl+I` | Select all / none / invert |
+| `Ctrl+Alt+B` / `Ctrl+Alt+I` | Bookmark the current track / edit bookmarks |
+| `Alt+I` | Bookmark the playlist selection |
+| `Shift+R` / `Ctrl+V` | Stop after the current track |
 | `Ctrl+T` | Toggle elapsed and remaining |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+Shift+0` | Playlist font: bigger / smaller / default |
 | `Alt+W` / `Alt+E` / `Alt+G` | Main window / playlist / equalizer |
@@ -182,7 +207,7 @@ publisher) and BPM (`TBPM`). On the right, two readings:
 
 Everything lives inside the Flatpak sandbox, under `~/.var/app/io.github.cassiofiorin.Amplia/`:
 
-- `config/amplia/amplia.ini` — preferences, window, playlist and queue;
+- `config/amplia/amplia.ini` — preferences, window, playlist, queue and bookmarks;
 - `data/cassiofiorin/Amplia/library.db` — library, ratings, radio history and saved moods;
 - `data/cassiofiorin/Amplia/` — caches (artwork, analysis).
 

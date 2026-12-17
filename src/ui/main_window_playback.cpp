@@ -682,8 +682,41 @@ void MainWindow::startReading() {
 }
 
 void MainWindow::togglePlayPause() {
-  engine_->togglePlayPause();
+  if (engine_->state() == wamp::PlaybackState::Playing) {
+    engine_->pause();
+  } else {
+    startPlayback();
+  }
   refresh();
+}
+
+void MainWindow::startPlayback() {
+  if (engine_->state() == wamp::PlaybackState::Idle) {
+    engine_->play();
+    // Sem faixa carregada no engine (após stop, ou antes do primeiro play), o play
+    // precisa escolher uma faixa da fila ou da playlist (item 54 do BACKLOG).
+    if (engine_->state() == wamp::PlaybackState::Idle) startPlaybackFromIdle();
+  } else {
+    engine_->play();
+  }
+}
+
+void MainWindow::startPlaybackFromIdle() {
+  if (!queueController_->pathQueue_.empty()) {
+    playNext();
+    return;
+  }
+  wamp::Playlist* playlist = playlistController_->playlist_.get();
+  if (playlist == nullptr || playlist->empty()) return;
+  std::size_t index = wamp::Playlist::kNone;
+  if (playlist->hasCurrent()) {
+    index = playlist->currentIndex();
+  } else if (shuffle_) {
+    index = playlist->shuffledNextIndex(shuffleLevel_);
+  } else {
+    index = playlist->nextIndex();
+  }
+  if (index != wamp::Playlist::kNone) playIndex(index);
 }
 
 void MainWindow::pruneArtCache() {

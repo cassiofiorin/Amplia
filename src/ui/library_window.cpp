@@ -292,7 +292,6 @@ LibraryWindow::LibraryWindow(QWidget* parent) : QWidget(parent, Qt::Tool) {
   auto* addFolderAction = optionsMenu->addAction(tr("Adicionar pasta…"));
   auto* refreshAction = optionsMenu->addAction(tr("Atualizar"));
   removeAction_ = optionsMenu->addAction(tr("Remover selecionadas"));
-  removeAction_->setShortcut(QKeySequence::Delete);
   removeAction_->setEnabled(false);
   optionsMenu->addSeparator();
   auto* clearAction = optionsMenu->addAction(tr("Limpar biblioteca…"));
@@ -1188,6 +1187,28 @@ QStringList LibraryWindow::selectedPaths() const {
   return paths;
 }
 
+void LibraryWindow::focusTable() {
+  if (table_ != nullptr) table_->setFocus(Qt::OtherFocusReason);
+}
+
+QString LibraryWindow::selectedTagInfoPath() const {
+  if (table_->selectionModel() != nullptr) {
+    const QModelIndexList rows = table_->selectionModel()->selectedRows();
+    if (!rows.isEmpty()) {
+      if (QTableWidgetItem* item = table_->item(rows.first().row(), 0)) {
+        return item->data(Qt::UserRole).toString();
+      }
+    }
+  }
+  const int row = table_->currentRow();
+  if (row >= 0) {
+    if (QTableWidgetItem* item = table_->item(row, 0)) {
+      return item->data(Qt::UserRole).toString();
+    }
+  }
+  return {};
+}
+
 void LibraryWindow::showMeasurementInfo() {
   QMessageBox box(this);
   box.setWindowTitle(tr("Como a medição de BPM e tom funciona"));
@@ -1470,8 +1491,43 @@ bool LibraryWindow::eventFilter(QObject* watched, QEvent* event) {
       return true;
     }
   }
-  if (watched == table_ && event->type() == QEvent::KeyPress) {
+  if (fromTable && event->type() == QEvent::ShortcutOverride) {
     auto* key = static_cast<QKeyEvent*>(event);
+    const Qt::KeyboardModifiers mods = key->modifiers() & ~Qt::KeypadModifier;
+    // Sem isso, os atalhos de janela da principal (setas = volume/seek) engolem as
+    // setas quando a Biblioteca é a janela ativa, como já acontecia com a playlist/fila.
+    if (mods == Qt::NoModifier) {
+      switch (key->key()) {
+        case Qt::Key_Up:
+        case Qt::Key_Down:
+        case Qt::Key_PageUp:
+        case Qt::Key_PageDown:
+        case Qt::Key_Home:
+        case Qt::Key_End:
+        case Qt::Key_Left:
+        case Qt::Key_Right:
+          key->accept();
+          return true;
+        default:
+          break;
+      }
+    }
+    if (key->key() == Qt::Key_A && mods == Qt::ControlModifier) {
+      key->accept();
+      return true;
+    }
+  }
+  if (fromTable && event->type() == QEvent::KeyPress) {
+    auto* key = static_cast<QKeyEvent*>(event);
+    // A ação global da janela principal já resolve a Biblioteca quando ela está ativa;
+    // este caminho cobre o caso em que a tecla chega direto à tabela (foco nela).
+    if (key->key() == Qt::Key_3 && key->modifiers().testFlag(Qt::AltModifier) &&
+        !key->modifiers().testFlag(Qt::ControlModifier) &&
+        !key->modifiers().testFlag(Qt::ShiftModifier)) {
+      const QString path = selectedTagInfoPath();
+      if (!path.isEmpty()) emit tagInfoRequested(path);
+      return true;
+    }
     // Ctrl+A seleciona tudo: antes o atalho estava preso ao "Sempre no topo" na janela
     // principal e a lista nunca recebia a tecla.
     if (key->key() == Qt::Key_A && key->modifiers().testFlag(Qt::ControlModifier)) {

@@ -40,6 +40,10 @@ class QueueController final {
   /// Bloco "Na fila": mostra/esconde e redesenha a partir de pathQueue_.
   void toggleQueuePanel();
 
+  /// Esvazia a fila sem tocar na playlist nem na faixa em reprodução. Encerra a
+  /// estação local, já que sem fila não há o que repor.
+  void clearQueue();
+
   void refreshQueuePanel();
 
   /// Acrescenta à fila (sem tocar na playlist) e atualiza o bloco/contagem.
@@ -71,6 +75,8 @@ class QueueController final {
   QListWidget* queueList_ = nullptr;
 
   QPushButton* queueToggle_ = nullptr;
+
+  QPushButton* queueClear_ = nullptr;
 
   bool queuePanelUserHidden_ = false;
 

@@ -58,6 +58,8 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QAbstractSpinBox>
+#include <QCheckBox>
 #include <QCloseEvent>
 #include <QDialog>
 #include <QCollator>
@@ -112,6 +114,8 @@
 #include <QSystemTrayIcon>
 #include <QStringList>
 #include <QTextStream>
+#include <QTextEdit>
+#include <QPlainTextEdit>
 #include <QTimer>
 
 #include <cerrno>

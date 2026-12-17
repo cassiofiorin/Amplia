@@ -29,8 +29,25 @@ painel da fila estiver aberto, a fila vem logo abaixo.
   da ordem, sem perder o resto. A fila tem origens: playlist, biblioteca ou rádio.
 - **Remover**: `Delete` ou `Alt+clique` numa linha da fila tira a faixa; `Delete` remove a seleção, `Ctrl+Delete` mantém só ela, `Alt+Delete` tira as
   faixas que sumiram do disco.
-- **Manipulação**: arraste linhas para reordenar, `Ctrl+setas` movem a seleção de lugar.
+- **Manipulação**: arraste linhas para reordenar; `Alt+↑`/`Alt+↓` movem a seleção uma
+  posição; `Ctrl+Z`/`Ctrl+B` vão ao início/fim; `Ctrl+F` abre a pasta da faixa selecionada.
 - **Fonte**: `Ctrl+=` e `Ctrl+-` aumentam e diminuem o texto; `Ctrl+Shift+0` volta ao padrão.
+
+## Marcadores
+
+Marcadores guardam um ponto de uma faixa para voltar direto a ele depois.
+
+- `Ctrl+Alt+B` adiciona o ponto atual da faixa que está tocando.
+- `Ctrl+Alt+I` abre a lista de marcadores; nela, `Ir para` (ou duplo clique, ou Enter)
+  começa a tocar a faixa do marcador no tempo salvo, e `Remover` (ou `Delete`) tira o
+  marcador.
+- Com a playlist em foco, `Alt+I` (ou `Marcar seleção` no menu da playlist) adiciona as
+  faixas selecionadas como marcadores no início delas. O menu de contexto da playlist
+  também traz `Marcar seleção`.
+- O marcador guarda caminho, título e tempo; ele não altera a playlist. Se o arquivo
+  sumiu, o salto falha e o marcador continua na lista.
+
+Os marcadores ficam em `amplia.ini`, junto das preferências.
 
 ## A fila (N)
 
@@ -161,11 +178,19 @@ compositor, gravadora) e o BPM (`TBPM`). À direita, duas leituras:
 | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | Nova playlist / abrir / salvar |
 | `Delete` / `Ctrl+Delete` / `Ctrl+Shift+Delete` | Remove / mantém só a seleção / limpa |
 | `Alt+Delete` | Remove as faixas que sumiram |
-| `,` (vírgula) | Ir para a faixa… |
+| `,` (vírgula) / `J` / `Num .` | Ir para a faixa… |
+| `Ctrl+J` | Ir para o tempo… |
+| `1`…`9` / `0` | Salta para 10%…100% da faixa |
+| `Ctrl+Z` / `Ctrl+B` | Início / fim da lista |
+| `Alt+↑` / `Alt+↓` | Move a seleção na playlist |
+| `Ctrl+F` | Abre a pasta da faixa selecionada (playlist) |
 | `Alt+3` | Informações do arquivo |
 | `Ctrl+Shift+Q` | Abre e fecha a fila |
 | `Ctrl+Shift+R` | Embaralha a lista (playlist) |
 | `Ctrl+Alt+A` / `Ctrl+Alt+D` / `Ctrl+I` | Selecionar tudo / nada / inverter |
+| `Ctrl+Alt+B` / `Ctrl+Alt+I` | Adicionar a faixa atual como marcador / editar marcadores |
+| `Alt+I` | Marcar a seleção da playlist como marcadores |
+| `Shift+R` / `Ctrl+V` | Parar depois da faixa atual |
 | `Ctrl+T` | Alterna entre decorrido e restante |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+Shift+0` | Fonte da playlist: maior / menor / padrão |
 | `Alt+W` / `Alt+E` / `Alt+G` | Janela principal / playlist / equalizador |
@@ -177,7 +202,7 @@ compositor, gravadora) e o BPM (`TBPM`). À direita, duas leituras:
 
 Tudo vive dentro do Flatpak, em `~/.var/app/io.github.cassiofiorin.Amplia/`:
 
-- `config/amplia/amplia.ini` — preferências, janela, playlist e fila;
+- `config/amplia/amplia.ini` — preferências, janela, playlist, fila e marcadores;
 - `data/cassiofiorin/Amplia/library.db` — biblioteca, notas, histórico da rádio e humores
   salvos;
 - `data/cassiofiorin/Amplia/` — caches (capas, análise).

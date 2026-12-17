@@ -106,6 +106,28 @@ void MainWindow::installPendingUpdate() {
 }
 
 void MainWindow::openFileInfo() {
+  QWidget* focus = QApplication::focusWidget();
+  if (wamp::ui::LibraryWindow* library = libraryController_->library_.get();
+      library != nullptr && (library->isActiveWindow() ||
+                             (focus != nullptr && library->isAncestorOf(focus)))) {
+    const QString path = library->selectedTagInfoPath();
+    if (!path.isEmpty()) {
+      openFileInfoFor(path);
+      return;
+    }
+  }
+  if (queueController_->queueList_ != nullptr) {
+    QListWidget* queue = queueController_->queueList_;
+    const bool queueFocused =
+        focus == queue || focus == queue->viewport() || queue->hasFocus();
+    const int row = queue->currentRow();
+    if (queueFocused && row >= 0 &&
+        static_cast<std::size_t>(row) < queueController_->pathQueue_.size()) {
+      openFileInfoFor(QString::fromStdString(
+          queueController_->pathQueue_[static_cast<std::size_t>(row)].path));
+      return;
+    }
+  }
   if (playlistController_->playlist_->empty()) {
     statusBar()->showMessage(tr("Nada para mostrar: a playlist está vazia"), 3000);
     return;
@@ -519,6 +541,7 @@ void MainWindow::showListMenu(const QPoint& globalPos) {
   menu.addSeparator();
   // Mesmo texto do menu da fila e da Biblioteca, para cair na mesma tradução.
   QAction* tagInfo = menu.addAction(tr("Ver tag (Alt+3)"));
+  QAction* bookmark = menu.addAction(tr("Marcar seleção"));
   QAction* remove = menu.addAction(tr("Remover da playlist"));
   QAction* dedupe = menu.addAction(tr("Remover faixas repetidas"));
 
@@ -533,6 +556,8 @@ void MainWindow::showListMenu(const QPoint& globalPos) {
     if (static_cast<std::size_t>(row) < items.size()) {
       openFileInfoFor(QString::fromStdString(items[static_cast<std::size_t>(row)]));
     }
+  } else if (chosen == bookmark) {
+    bookmarkSelectedPlaylistItems();
   } else if (chosen == remove) {
     playlistController_->playlist_->removeAt(static_cast<std::size_t>(row));
     playlistController_->playlistDirty_ = true;

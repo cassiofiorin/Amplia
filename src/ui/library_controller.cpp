@@ -163,6 +163,7 @@ void LibraryController::openLibrary() {
   library_->show();
   library_->raise();
   library_->activateWindow();
+  library_->focusTable();
 }
 
 QString LibraryController::librarySummary(const std::vector<wamp::LibraryEntry>& rows) const {
@@ -735,6 +736,8 @@ void LibraryController::startHumorStation(bool autoplay) {
     w_->statusBar()->showMessage(MainWindow::tr("Nenhuma faixa parecida o bastante para a estação"), 4000);
     return;
   }
+  stationPlayed_.clear();
+  stationPlayed_.insert(picked.begin(), picked.end());
   // Fila própria, origem 2 (estação). Tocando, a primeira escolha abre em pausa? Não: abrir
   // com o player agora, que é o que "Tocar" promete. Enfileirando, nada toca.
   const std::size_t first = autoplay ? 1 : 0;
@@ -926,19 +929,36 @@ void LibraryController::maybeReplenishStation() {
   const wamp::TrackInfo playing = w_->engine_->track();
   if (!playing.path.empty()) known.push_back(playing.path);
 
-  std::vector<wamp::RadioCandidate> fresh;
-  fresh.reserve(pool.size());
-  for (const wamp::RadioCandidate& candidate : pool) {
-    if (std::find(known.begin(), known.end(), candidate.path) == known.end()) {
+  auto isKnown = [&known](const std::string& path) {
+    return std::find(known.begin(), known.end(), path) != known.end();
+  };
+  auto collectFresh = [&](bool skipPlayed) {
+    std::vector<wamp::RadioCandidate> fresh;
+    fresh.reserve(pool.size());
+    for (const wamp::RadioCandidate& candidate : pool) {
+      if (isKnown(candidate.path)) continue;
+      if (skipPlayed && stationPlayed_.count(candidate.path) != 0) continue;
       fresh.push_back(candidate);
     }
-  }
-  if (fresh.empty()) return;
+    return fresh;
+  };
 
-  const std::vector<std::string> picked =
-      wamp::radioPick(mix, fresh, 20, 7, artistCap());
+  std::vector<wamp::RadioCandidate> fresh = collectFresh(true);
+  std::vector<std::string> picked = wamp::radioPick(mix, fresh, 20, 7, artistCap());
+  bool reusedPlayed = false;
+  if (picked.empty()) {
+    // O pool inédito da sessão acabou (ou nenhuma inédita passou no corte de pontuação):
+    // só então a repetição é liberada, e ainda assim fica de fora o que está na fila ou
+    // tocando agora.
+    fresh = collectFresh(false);
+    if (fresh.empty()) return;
+    picked = wamp::radioPick(mix, fresh, 20, 7, artistCap());
+    reusedPlayed = true;
+  }
   if (picked.empty()) return;
+  if (reusedPlayed) stationPlayed_.clear();
   for (const std::string& path : picked) {
+    stationPlayed_.insert(path);
     w_->queueController_->pathQueue_.push_back({path, 2, mix.track.path});
   }
   w_->queueController_->refreshQueuePanel();
@@ -963,6 +983,8 @@ void LibraryController::startRadioStation(const QString& seedPath, bool autoplay
     w_->statusBar()->showMessage(MainWindow::tr("Nenhuma faixa parecida o bastante para a estação"), 4000);
     return;
   }
+  stationPlayed_.clear();
+  stationPlayed_.insert(picked.begin(), picked.end());
   // Fila própria: as sugestões não entram na playlist do usuário.
   stationRunning_ = true;
   stationHumor_ = false;
@@ -998,6 +1020,7 @@ void LibraryController::playFromLibrary(const QString& path) {
   // Escolher na Biblioteca é sair da estação: a fila pode continuar valendo, mas o aviso
   // "a estação repõe" deixaria de ser verdade.
   stationRunning_ = false;
+  stationPlayed_.clear();
   w_->playlistController_->addPaths({path});
   w_->playIndex(w_->playlistController_->list_->count() - 1);
   w_->playlistController_->setPlaylistVisible(true);

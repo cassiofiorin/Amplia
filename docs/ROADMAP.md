@@ -865,20 +865,24 @@ aparece a cada uso — e fica na frente de funcionalidades grandes.
 | `Z` / `B` | anterior / próxima |
 | `L` / `Shift+L` | adicionar arquivos / pasta |
 | `Ctrl+O` / `Ctrl+N` / `Ctrl+S` | abrir playlist / nova / salvar |
-| `,` | ir para a faixa (Jump to File) |
+| `,` / `J` / `Num .` | ir para a faixa (Jump to File) |
 | `Alt+3` / `Alt+G` / `Ctrl+P` | informações / equalizador / preferências |
 | `S` / `R` / `Ctrl+Shift+R` | sorteio / repetir / embaralhar lista |
 | `Delete` / `Ctrl+Delete` / `Ctrl+Shift+Delete` | remover / manter só a seleção / limpar |
 | `Ctrl+R` / `Ctrl+Shift+1..3` | inverter / ordenar por título, arquivo, caminho |
 | `Alt+Delete` | remover inexistentes |
+| `Ctrl+J` | ir para o tempo… |
+| `1`…`9` / `0` | pular para 10%…100% da faixa |
+| `Ctrl+Z` / `Ctrl+B` | início / fim da lista |
+| `Alt+↑` / `Alt+↓` | mover a seleção na playlist |
+| `Ctrl+F` | abrir a pasta da faixa selecionada (playlist) |
+| `Ctrl+V` | parar depois da faixa atual (alias de `Shift+R`) |
+| `Ctrl+Alt+B` / `Ctrl+Alt+I` / `Alt+I` | marcadores: adicionar a faixa atual / editar / marcar a seleção |
 
 **A implementar (mapa clássico)**
 
 - `←` / `→` → retroceder/avançar 5 s; `↑` / `↓` → volume.
-- `1`…`9`, `0` → pular para 10%…100% da faixa.
 - `Ctrl+T` → alternar decorrido/restante no relógio.
-- `J` → abrir o Jump to File (hoje é `,`; manter os dois).
-- `Ctrl+J` → "ir para o tempo…" (diálogo com mm:ss).
 - `Ctrl+L` → adicionar URL.
 - `Alt+W` / `Alt+E` / `Alt+L` → mostrar janela, editor de playlist, biblioteca.
 - `T` (sempre no topo), `D` (double size — depende da F7), `Esc` (fechar diálogos).

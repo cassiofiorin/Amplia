@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QFontMetrics>
+#include <QAbstractItemView>
 #include <QPainter>
 #include <QStyle>
 
@@ -25,6 +26,15 @@ void PlaylistDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
   QStyleOptionViewItem opt(option);
   initStyleOption(&opt, index);
   const QString label = opt.text;
+  // O destaque de seleção é da área que tem o foco. Na outra lista a seleção continua
+  // guardada (para as ações em lote), mas não é pintada — é o que evita o Delete "no
+  // lugar errado" parecer que agiu na lista errada.
+  const QWidget* w = option.widget;
+  while (w != nullptr && qobject_cast<const QAbstractItemView*>(w) == nullptr) w = w->parentWidget();
+  const bool areaFocused = w == nullptr || w->hasFocus();
+  if (!areaFocused) {
+    opt.state &= ~(QStyle::State_Selected | QStyle::State_HasFocus);
+  }
 
   // Só fundo/seleção: `QStyledItemDelegate::paint` re-extrai o texto do modelo e
   // desenharia a legenda fora de lugar, então o controle é chamado direto no estilo.

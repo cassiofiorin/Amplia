@@ -39,6 +39,11 @@ class PlaylistController final {
 
   void invertSelection();
 
+  /// Início/fim da lista (Ctrl+Z / Ctrl+B): mostra a playlist, seleciona e foca a linha.
+  void selectFirst();
+
+  void selectLast();
+
   void cropSelected();
 
   void clearPlaylist();
@@ -58,6 +63,12 @@ class PlaylistController final {
 
   /// Move as linhas da playlist para a posição `at`, mantendo a faixa atual.
   void movePlaylistRows(const QList<int>& rows, int at);
+
+  /// Move a seleção uma posição para cima (-1) ou para baixo (+1) (Alt+setas).
+  void moveSelectedRows(int direction);
+
+  /// Abre a pasta da primeira faixa selecionada (Ctrl+F, com a playlist em foco).
+  void openSelectedFolder();
 
   void removeSelected();
 

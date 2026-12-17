@@ -63,6 +63,10 @@ class LibraryWindow final : public QWidget {
   /// Marca a faixa que está tocando (▶ no título). Caminho vazio limpa a marca.
   void setPlayingPath(const QString& path);
   void setRowPlaying(int row, bool playing);
+  /// Caminho da faixa selecionada (ou da linha atual), para o Alt+3 resolver a Biblioteca.
+  QString selectedTagInfoPath() const;
+  /// Dá foco à tabela de faixas (navegação por setas ao abrir a Biblioteca).
+  void focusTable();
 
   void setFilterOptions(const std::vector<std::string>& artists,
                         const std::vector<std::string>& albums,

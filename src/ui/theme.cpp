@@ -423,6 +423,12 @@ QString styleSheet(const Theme& t) {
        "; color: " % hex(t.listText) % "; font-family: monospace; }\n";
   s += "QListWidget::item:selected { background: " % hex(t.listSelectedBg) % "; color: " %
        hex(t.listSelectedText) % "; }\n";
+  // Playlist e fila mostram com borda qual delas tem o foco: 2 px na cor de destaque
+  // quando focada, um traço discreto quando não (D-177 / item 49 do BACKLOG).
+  const QString idleBorder = hex(mixColor(t.border, t.listBg, 0.75));
+  s += "QListWidget#playlistList, QListWidget#queueList { border: 2px solid " % idleBorder % "; }\n";
+  s += "QListWidget#playlistList:focus, QListWidget#queueList:focus { border: 2px solid " %
+       hex(t.accent) % "; }\n";
   s += "QStatusBar { color: " % hex(t.textMuted) % "; font-size: 11px; }\n";
   s += "QTabWidget::pane { border: 1px solid " % hex(t.border) % "; }\n";
   s += "QTabBar::tab { background: " % hex(t.controlBg) % "; color: " % hex(t.windowText) %

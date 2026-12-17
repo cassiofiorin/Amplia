@@ -4048,3 +4048,202 @@ sem implementação:
   que também depende do CI.
 - **Nada implementado**: nenhum release assinado, nenhum arquivo de build alterado. O caminho fica
   no ROADMAP, em R2.1k, sem data.
+
+## D-177 — Delete muda de escopo, Biblioteca enfileira tags e rebuild preserva rolagem
+
+Em 17/12 o autor reportou o Delete da fila que apagava a playlist (m29437), arquivos `.m3u`
+que não abrem pelo Explorer no Windows (m29646), faixas adicionadas pela Biblioteca sem tags
+e o arrasto da playlist voltando ao topo. Depois de uma rodada só de registro, pediu para
+corrigir os três pontos possíveis aqui e mapear o do Windows (m29953), fazer primeiro só o
+código e testar localmente (m29963, m29976). O que ficou decidido:
+
+- **Delete**: a ação do menu perdeu o atalho (`src/ui/main_window.cpp:1158`), e a tecla passa
+  a valer só com foco real na playlist (`src/ui/main_window_events.cpp:234`) ou na fila
+  (filtro `:6-13`). Sem foco, `MainWindow::keyPressEvent`
+  (`src/ui/main_window_events.cpp:265-286`) mostra um aviso único com "Não mostrar
+  novamente", salvo em `ui/deleteHintDismissed` (`src/ui/main_window_settings.cpp:112,474`),
+  ignorando campos de texto e valendo apenas com a janela principal ativa. O visual indica a
+  área em foco: borda de 2 px na cor de destaque, traço discreto na outra
+  (`src/ui/theme.cpp:427-431`), e o delegate não pinta a seleção na lista sem foco
+  (`src/ui/playlist_delegate.cpp`), preservando o estado da seleção.
+- **Tags da Biblioteca**: `PlaylistController::appendToPlaylist`
+  (`src/ui/playlist_controller.cpp:460`) passou a repetir o final de `addPaths`: `missesFor`,
+  `scanner_->enqueueAll`, `metadataTotal_`, `updateMetadataStatus`, `playlistDirty_`,
+  `rebuildPlaylist`, `updateNextUp`, `refresh` e `startReading`. Antes a linha entrava sem
+  metadados e ficava com o nome do arquivo até uma releitura forçada.
+- **Rolagem/seleção**: `PlaylistController::rebuildPlaylist`
+  (`src/ui/playlist_controller.cpp:312`) guarda as barras vertical/horizontal e os caminhos
+  selecionados, restaura a seleção por caminho e o current com
+  `QItemSelectionModel::NoUpdate`, e devolve as barras na hora e num `QTimer::singleShot(0)`;
+  `movePlaylistRows` deixou de chamar `setCurrentRow`. O rebuild extra agendado pelo drop em
+  `src/ui/main_window_events.cpp:142-149` permanece, agora sem perder o estado.
+- **Windows**: o conserto de `.m3u`/`.m3u8` ficou mapeado em `docs/WINDOWS.md` §4 item 21
+  (associação no `.iss` e `std::filesystem::path`/`QFile` em `playlist_file.cpp`), para ser
+  executado no ambiente Windows; nada de código Windows foi alterado nesta rodada.
+- **CIFS**: a falha de gravar tags em `//192.168.3.4/Music` foi diagnosticada como permissão
+  do servidor (a subpasta recusa escrita mesmo com `access(W_OK)` verdadeiro) e ficou no
+  BACKLOG item 53; o autor vai testar no servidor (m29953).
+- **Validação**: build no SDK Flatpak (`dev-build`) EXIT=0 e `ctest` 11/11 em 17/12. Sem
+  release, tag ou push nesta rodada; itens 49–53 em `docs/BACKLOG.md`.
+
+## D-178 — Atalhos seguem a área em foco; play em Idle começa pela fila
+
+Em 17/12 o autor reportou que o Alt+3 ignorava fila e Biblioteca (m30534/m30582) e
+pediu uma refatoração da família de atalhos em vez de correção item a item (m30585/m30616);
+depois autorizou trabalhar no item 54 e nos atalhos, com só build local de teste e sem
+builds multiplataforma (m30623). O que ficou decidido:
+
+- **Play em Idle**: `MainWindow::togglePlayPause()` (`src/ui/main_window_playback.cpp:684-691`)
+  agora pausa só quando o motor está `Playing`; nos demais estados chama `startPlayback()`.
+  `startPlayback()` (`:693-702`) tenta `engine_->play()` e, se o motor continuar `Idle` (sem
+  faixa carregada depois de `stop()` ou antes do primeiro play), chama
+  `startPlaybackFromIdle()` (`:704-720`): a fila vem primeiro (`playNext()`), depois a
+  playlist (faixa atual, ou `shuffledNextIndex`/`nextIndex`) por `playIndex()`. Botão,
+  atalho, bandeja e taskbar passam por esse mesmo caminho
+  (`src/ui/main_window.cpp:69,877,1516`). A ordem fila-primeiro é a mesma de `playNext()` e
+  `updateNextUp()`.
+- **Escopo dos atalhos**: a causa era o laço que registrava na janela todas as ações dos
+  menus de rodapé da playlist (`src/ui/main_window.cpp:1201-1207`, removido), somado ao
+  `Qt::WindowShortcut` padrão com que eram criadas. As ações só da playlist passaram para o
+  lambda `listShortcut` (`src/ui/main_window.cpp:1152-1160`): `QAction` com parent na própria
+  `list_` e `Qt::WidgetWithChildrenShortcut`, adicionada à lista e ao menu. Valem: selecionar
+  tudo/nada, inverter seleção, manter só a seleção, limpar playlist, ordenar por título/nome/
+  caminho, inverter lista, embaralhar e remover arquivos inexistentes. "Remover selecionada"
+  continua sem atalho; Delete é tratado pelos filtros de foco da playlist e da fila.
+- **Atalhos globais que permanecem**: Jump to File (`,`) e File Info (`Alt+3`) seguem ações da
+  janela (`src/ui/main_window.cpp:1179-1191`), porque o Jump vale da janela toda e o Alt+3
+  escolhe a faixa pela área em foco.
+- **Fila**: ganhou `ShortcutOverride` para Up/Down/PageUp/PageDown/Home/End
+  (`src/ui/main_window_events.cpp:26-43`), para a navegação da fila não trocar volume/seek
+  pelos atalhos globais; Space continua global (tocar/pausar) e Delete/Backspace seguem no
+  filtro da fila.
+- **Biblioteca e Alt+3**: o menu da Biblioteca perdeu o atalho Delete da ação (o Delete já é
+  tratado no `eventFilter` da tabela, `src/ui/library_window.cpp:1507-1512`), removendo a
+  duplicidade de escopo; o conflito de `Ctrl+Shift+R` com "Embaralhar lista" deixou de
+  existir. `LibraryWindow::selectedTagInfoPath()` (`:1190-1206`) devolve a primeira linha
+  selecionada (ou a linha atual). `MainWindow::openFileInfo()`
+  (`src/ui/main_window_tools.cpp:108-140`) resolve nesta ordem: Biblioteca ativa/contendo o
+  foco → fila com foco e `currentRow()` válido em `pathQueue_` → playlist (como antes). A
+  tabela da Biblioteca também trata Alt+3 como fallback (`:1490-1500`), emitindo
+  `tagInfoRequested`.
+- **Sem strings novas**: as ações mantêm os mesmos textos e não houve chamada nova a `tr()`;
+  o catálogo `i18n/amplia_en.ts` não precisou ser regerado.
+- **Limites**: só build local no SDK Flatpak (`dev-build`) e `ctest`; nenhuma build
+  multiplataforma, release, tag ou push. Os itens 52 (M3U/M3U8 no Windows) e 53 (CIFS)
+  continuam fora desta rodada.
+
+Validação: build local EXIT=0 e `ctest` 11/11 em 17/12; itens 54–56 em
+`docs/BACKLOG.md`.
+
+## D-179 — "Limpar fila" encerra a estação; setas ficam com a lista em foco
+
+Pedido do autor (m31020): corrigir a navegação por setas que só atuava na playlist (fora
+dela o volume mudava) e ter um botão "Limpar fila".
+
+- **Setas**: os atalhos globais de volume/seek continuam com `Qt::WindowShortcut`
+  (`src/ui/main_window.cpp:620-637`), porque são o mapa de teclas do F5. A navegação
+  acontece quando a lista sob o foco aceita o `ShortcutOverride`: a fila já tinha isso
+  (`src/ui/main_window_events.cpp:26-43`), a playlist passou a cobrir também a `viewport`
+  (`:231-262`), e os tratadores de `KeyPress` correspondentes agora também escutam a
+  `viewport` (não só o widget da lista). Fora dessas listas, as setas continuam no volume; a D-181 estendeu o critério à Biblioteca (ML).
+- **Limpar fila**: botão no rodapé do painel (`src/ui/main_window.cpp:1236-1240`), ao lado
+  de "Enfileirar"/"Fila", desabilitado com fila vazia
+  (`src/ui/queue_controller.cpp:123`). `QueueController::clearQueue()` (`:61-71`) limpa
+  `pathQueue_`, encerra a estação local (`stationRunning_ = false`), atualiza o cabeçalho e
+  o `updateNextUp`, e mostra "Fila limpa"; a playlist e a faixa em reprodução não são
+  tocadas. Mantém a fila vazia mesmo com estação de humor/estação normal em andamento.
+- **Rádio (item 57)**: nesta decisão a lógica de reposição continuava a mesma; a D-180
+  passou a excluir as faixas já escolhidas na sessão, e limpar a fila também limpa esse
+  histórico (`src/ui/queue_controller.cpp:68`).
+- **Limpeza de arquivos**: autorizada na mesma mensagem; removidos a cópia duplicada
+  `/run/media/system/Cassio_Arquivos/winamp`, `Winamp Flatpack/.git` e
+  `Winamp Flatpack/.flatpak-builder`, mantendo `Src` e o repositório `wamp`; liberou ~826 MB
+  (59 GB livres no volume).
+- **Sem build**: o autor não autorizou build nesta rodada (m31029); compilação e `ctest`
+  ficam pendentes. Nenhum commit, push, tag ou release.
+
+## D-180 — Rádio sem repetir faixas na mesma sessão
+
+Pedido do autor (m31114): corrigir a repetição da estação local depois de cerca de 1h30.
+Emenda a D-179: a lógica de reposição deixou de ser a mesma.
+
+- **Histórico da sessão**: `LibraryController::stationPlayed_`
+  (`src/ui/library_controller.h:120`) guarda os caminhos já escolhidos pela estação;
+  `startRadioStation` e `startHumorStation` limpam e preenchem o conjunto com as 20
+  escolhas, inclusive a faixa que abre no play (`src/ui/library_controller.cpp:738-739,
+  985-986`).
+- **Reposição**: `maybeReplenishStation()` (`:929-970`) tira `fresh` primeiro sem o
+  histórico da sessão; se não sobrar faixa inédita (ou nenhuma inédita passar no corte de pontuação), libera a repetição (limpa o histórico)
+  mas mantém fora o que está na fila ou tocando agora; cada escolha nova é registrada
+  (`:960`). A estação de humor usa o mesmo caminho.
+- **Fim da estação**: `playFromLibrary()` (`:1022`) e `QueueController::clearQueue()`
+  (`src/ui/queue_controller.cpp:68`) limpam o histórico. Ao restaurar a fila,
+  `MainWindow::loadSettings()` (`src/ui/main_window_settings.cpp:441-443`) repõe no
+  histórico as entradas de origem 2 que ficaram enfileiradas, para a primeira reposição
+  não repetir o que acabou de tocar.
+- **Escopo e validação**: só a estação local/humor; a playlist e a faixa em reprodução não
+  mudam. Build local no SDK Flatpak, `ctest` 11/11 verdes e atualização do Flatpak local
+  para teste em 17/12 (commit `491405f6d1001ca51c075a5c5769705e55651ce686d382d93602d4f59fb01139`);
+  sem build multiplataforma, release, tag ou push nesta rodada. Validação de escuta pelo
+  autor pendente.
+
+## D-181 — Setas na Biblioteca (ML) e foco inicial na tabela
+
+Relato do autor (m31269): "na ML as setas seguem não funcionando, na fila esta correto!".
+Emenda a D-179: o critério de foco das setas passou a incluir a Biblioteca.
+
+- **Causa**: a Biblioteca é uma janela `Qt::Tool` (`src/ui/library_window.cpp:279`) e seu
+  `eventFilter` não tratava `ShortcutOverride`; os atalhos de seta da janela principal
+  (`Qt::WindowShortcut`, `src/ui/main_window.cpp:620-638`) continuavam interceptando as
+  teclas quando a Biblioteca estava ativa. Além disso, `LibraryController::openLibrary()`
+  mostrava a janela sem dar foco à tabela (`src/ui/library_controller.cpp:163-165`), então
+  o foco inicial podia ficar na árvore de visões ou na busca.
+- **Correção**: `LibraryWindow::eventFilter` agora, quando o evento vem de `table_` ou de
+  `table_->viewport()` (`fromTable`), aceita `ShortcutOverride` para
+  Up/Down/PageUp/PageDown/Home/End/Left/Right sem modificadores e para Ctrl+A
+  (`src/ui/library_window.cpp:1494-1518`); o tratamento de `KeyPress` (Alt+3, Ctrl+A e
+  Delete) também passou a valer para a `viewport` (`:1520`). Foi criado
+  `LibraryWindow::focusTable()` (`src/ui/library_window.h:69`,
+  `src/ui/library_window.cpp:1190-1192`), chamado por `LibraryController::openLibrary()`
+  depois de `show()/raise()/activateWindow()` (`src/ui/library_controller.cpp:163-166`).
+  Playlist e fila permanecem com o tratamento de D-178/D-179.
+- **Validação**: build local no SDK Flatpak com `BUILD_EXIT=0`, `ctest` 11/11 verdes e
+  Flatpak local reinstalado para teste (commit `f2934ace3047e57c77a9935159e8add43928efa3d0986bbeba659594f5a1e9ed`) em 17/12; não há strings novas,
+  nem build multiplataforma, release, tag ou push. Validação visual pelo autor pendente.
+
+## D-182 — Faixa atual fora da playlist sobrevive à sessão (rádio/fila)
+
+Relato do autor (m31380): "a música que estou ouvindo na rádio não é a mesma que começa na
+próxima sessão..." e "pode ser a próxima, no início seguinte, quando faltarem menos de 15s
+pra faixa terminar". Emenda a D-029 (faixa da playlist restaurada em pausa, sem posição): a
+faixa atual fora da playlist agora também é lembrada.
+
+- **Causa**: `loadSettings` restaurava `playlist/items`/`playlist/current` e
+  `queue/items`, mas a faixa tocando fora da playlist (rádio local/fila) não está em
+  nenhum dos dois; na sessão seguinte o motor abria sem faixa e o Play em `Idle` começava
+  pela próxima da fila. A posição não é guardada (D-029): a faixa volta em pausa do início.
+- **Correção**: `saveSettings` (`src/ui/main_window_settings.cpp:674-693`) grava
+  `playback/current` só quando a faixa atual não é a `playlist/current`, e somente se a
+  duração for desconhecida (`<= 0`) ou restarem 15 s ou mais (`duration - position >=
+  15000`); com menos de 15 s a chave é removida e a sessão seguinte pode começar pela
+  próxima. `loadSettings` (`:447-456`) lê a chave e chama `openPath(currentPath, false,
+  false)` (em pausa, sem entrar na playlist), quando ainda não há faixa carregada; com a
+  estação ativa, insere o caminho em `stationPlayed_` para a primeira reposição não
+  escolher a mesma faixa. Playlist/fila restauradas continuam tendo prioridade quando o
+  caminho atual da playlist é carregado antes.
+- **Validação**: build local no SDK Flatpak (`BUILD_EXIT=0`), `ctest` 11/11 verdes e
+  Flatpak local reinstalado para teste (commit
+  `517565524e7f868b0fe1ccd38fa6c2508609152d379f821c2ab85f732cad9b73`) em 17/12; sem
+  strings novas, sem build multiplataforma, release, tag ou push. Validação de escuta pelo
+  autor pendente.
+
+## D-183 — Atalhos clássicos do Winamp e marcadores
+
+Pedido do autor (m31732): "vamos fazer até função nova / quando finalizar, atualize o conteudo da ajuda sobre tudo que for relevante". A escolha segue D-071/D-074: aproximar o teclado do Winamp sem copiar teclas sem função; onde a função faltava, ela foi criada.
+
+- **Escopo**: atalhos clássicos de baixo custo e a primeira função nova que conversa com eles, os marcadores (`Ctrl+Alt+B`/`Ctrl+Alt+I`/`Alt+I`). O teclado do equalizador e a busca na playlist (F3) ficam para depois; AOT, vídeo, skins e hotkeys globais ficam fora (D-112/D-043/F7).
+- **Atalhos novos**: `Ctrl+J` abre "Ir para o tempo…" e aceita `mm:ss`, `h:mm:ss` ou segundos (`MainWindow::jumpToTime`, `src/ui/main_window_bookmarks.cpp`); `1`…`9` e `0` saltam a 10%…100% da faixa (`jumpToPercent`); `J` e `Num .` são aliases de Jump to File (`,`), agora em `jumpAction->setShortcuts` (`src/ui/main_window.cpp`); `Ctrl+Z` e `Ctrl+B` vão ao início/fim da lista (`PlaylistController::selectFirst/selectLast`, `src/ui/playlist_controller.cpp`), abrindo a playlist se necessário; `Alt+↑`/`Alt+↓` movem a seleção na playlist (`moveSelectedRows`, `src/ui/main_window_events.cpp`); `Ctrl+F` abre a pasta da faixa selecionada (`openSelectedFolder`) e `Ctrl+V` repete o "parar depois" de `Shift+R`.
+- **Escolha de escopo dos atalhos**: `Ctrl+Z`/`Ctrl+B` são de janela (funcionam com a playlist fechada e a abrem); `Alt+↑/↓` são tratados no `KeyPress` da playlist (`src/ui/main_window_events.cpp`); `Ctrl+F` e `Alt+I` ficam presos à lista (`listShortcut`, `Qt::WidgetWithChildrenShortcut`), para não interferirem na fila, na Biblioteca nem no Ctrl+F do diálogo de tags (`src/ui/file_info_dialog.cpp:256-257`). Os dígitos e `Ctrl+J` são de janela; não há campo de texto na janela principal que os receba.
+- **Marcadores**: `Bookmark { path, title, positionMs }` em `src/ui/bookmarks.h/.cpp`; persistência em `amplia.ini`, chave JSON `bookmarks/items` (mesma INI de preferências/janela/playlist/fila, sem migração de banco). `Ctrl+Alt+B` marca o ponto atual da faixa tocando; `Ctrl+Alt+I` abre `BookmarkDialog` (`src/ui/bookmark_dialog.h/.cpp`), com "Ir para" (duplo clique/Enter) e "Remover" (`Delete`); `Alt+I` e o menu de contexto marcam a seleção da playlist no início da faixa; o salto usa `openPath(path, true, false)` e depois `seek` (`MainWindow::jumpToBookmark`, `src/ui/main_window_bookmarks.cpp`). O `bookmarks_` é carregado em `loadSettings` (`src/ui/main_window_settings.cpp:81`).
+- **Ajuda e traduções**: `help/ajuda-pt.md` e `help/ajuda-en.md` ganharam a seção "Marcadores"/"Bookmarks", todas as teclas novas e a correção `Alt+setas` no lugar do antigo `Ctrl+setas`; a lista de onde os dados moram agora cita marcadores. `i18n/amplia_en.ts` recebeu os textos novos nos contextos `MainWindow` e `wamp::ui::BookmarkDialog`.
+- **Validação**: implementação feita no código em 17/12; sem build nesta rodada porque o autor não pediu (AGENTS: build/tag/release só com pedido). Não houve commit, push, tag, release nem build multiplataforma. Validação visual e de execução pelo autor pendente.

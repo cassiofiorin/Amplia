@@ -18,6 +18,9 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
   setWindowFlag(Qt::FramelessWindowHint, true);
 #endif
   setAcceptDrops(true);
+  // Delete só atua dentro da playlist/fila; o MainWindow::keyPressEvent mostra o
+  // aviso quando a tecla chega sem foco nessas duas áreas (o atalho do menu foi
+  // retirado para não interceptar a tecla antes do filtro da fila).
   buildUi();
   buildMenus();
 #if defined(Q_OS_WIN)
@@ -63,7 +66,7 @@ MainWindow::MainWindow(QWidget* parent, bool restoreSession)
               [this] { return playlistController_->playlist_ && playlistController_->playlist_->hasCurrent() && playlistController_->playlist_->currentIndex() > 0; },
           .play =
               [this] {
-                engine_->play();
+                startPlayback();
                 refresh();
               },
           .pause =
@@ -871,7 +874,7 @@ void MainWindow::buildUi() {
     if (restartOnPlay_ && engine_->state() == wamp::PlaybackState::Playing) {
       engine_->seek(0);
     } else {
-      engine_->play();
+      startPlayback();
     }
     refresh();
   });
@@ -1004,6 +1007,7 @@ void MainWindow::buildUi() {
   central->installEventFilter(this);
 
   playlistController_->list_ = new PlaylistWidget(playlistController_->playlistPanel_);
+  playlistController_->list_->setObjectName(QStringLiteral("playlistList"));
   setPlaylistFontSize(playlistController_->playlistFontPx_);
   playlistController_->delegate_ = new PlaylistDelegate(playlistController_->list_);
   playlistController_->list_->setItemDelegate(playlistController_->delegate_);
@@ -1047,6 +1051,7 @@ void MainWindow::buildUi() {
   queueLayout->addWidget(queueController_->queueHeader_);
 
   queueController_->queueList_ = new QueueWidget(queueController_->queuePanel_);
+  queueController_->queueList_->setObjectName(QStringLiteral("queueList"));
   queueController_->queueList_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   queueController_->queueList_->setSelectionMode(QAbstractItemView::SingleSelection);
   // Sem teto: a altura quem decide é o divisor. O piso de cinco linhas garante que dá para
@@ -1064,8 +1069,6 @@ void MainWindow::buildUi() {
   queueController_->queueList_->setFont(playlistController_->list_->font());
   queueController_->queueDelegate_ = new PlaylistDelegate(queueController_->queueList_);
   queueController_->queueList_->setItemDelegate(queueController_->queueDelegate_);
-  queueController_->queueList_->setStyleSheet(QStringLiteral("QListWidget { background: %1; border: none; }")
-                                .arg(wamp::ui::activeTheme().listBg.name()));
   queueController_->queueList_->setContextMenuPolicy(Qt::CustomContextMenu);
   connect(queueController_->queueList_, &QListWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
     const QModelIndex index = queueController_->queueList_->indexAt(pos);
@@ -1143,26 +1146,74 @@ void MainWindow::buildUi() {
 
   auto* listButton = new QPushButton(tr("Playlist \u25be"), playlistController_->playlistPanel_);
   auto* listMenu = new QMenu(listButton);
-  listMenu->addAction(tr("Selecionar tudo"), QKeySequence(QStringLiteral("Ctrl+Alt+A")),
-                      this, [this] { playlistController_->selectAllItems(); });
-  listMenu->addAction(tr("Selecionar nada"), QKeySequence(QStringLiteral("Ctrl+Alt+D")),
-                      this, [this] { playlistController_->selectNone(); });
-  listMenu->addAction(tr("Inverter seleção"), QKeySequence(QStringLiteral("Ctrl+I")),
-                      this, [this] { playlistController_->invertSelection(); });
+  // Atalhos da lista: ficam presos à própria lista (WidgetWithChildrenShortcut), não à
+  // janela. Assim a tecla da playlist só vale com a lista focada — a fila e a Biblioteca
+  // não caem mais na playlist (itens 49/55 do BACKLOG).
+  const auto listShortcut = [this](QMenu* menu, const QString& text, const QKeySequence& keys,
+                                   auto handler) {
+    auto* action = new QAction(text, playlistController_->list_);
+    action->setShortcut(keys);
+    action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    connect(action, &QAction::triggered, this, handler);
+    playlistController_->list_->addAction(action);
+    menu->addAction(action);
+    return action;
+  };
+  // Atalhos de janela para ações que mudam a lista inteira (início/fim), mas não são
+  // "da lista": valem com a playlist fechada e a abrem, como no editor do Winamp.
+  const auto windowShortcut = [this](QMenu* menu, const QString& text,
+                                     const QKeySequence& keys, auto handler) {
+    auto* action = new QAction(text, this);
+    action->setShortcut(keys);
+    action->setShortcutContext(Qt::WindowShortcut);
+    connect(action, &QAction::triggered, this, handler);
+    addAction(action);
+    menu->addAction(action);
+    return action;
+  };
+  listShortcut(listMenu, tr("Selecionar tudo"), QKeySequence(QStringLiteral("Ctrl+Alt+A")),
+               [this] { playlistController_->selectAllItems(); });
+  listShortcut(listMenu, tr("Selecionar nada"), QKeySequence(QStringLiteral("Ctrl+Alt+D")),
+               [this] { playlistController_->selectNone(); });
+  listShortcut(listMenu, tr("Inverter seleção"), QKeySequence(QStringLiteral("Ctrl+I")),
+               [this] { playlistController_->invertSelection(); });
+  windowShortcut(listMenu, tr("Início da lista"), QKeySequence(QStringLiteral("Ctrl+Z")),
+                 [this] { playlistController_->selectFirst(); });
+  windowShortcut(listMenu, tr("Fim da lista"), QKeySequence(QStringLiteral("Ctrl+B")),
+                 [this] { playlistController_->selectLast(); });
   listMenu->addSeparator();
-  listMenu->addAction(tr("Remover selecionada"), QKeySequence(QKeySequence::Delete),
-                      this, [this] { playlistController_->removeSelected(); });
-  listMenu->addAction(tr("Manter só a seleção"), QKeySequence(QStringLiteral("Ctrl+Delete")),
-                      this, [this] { playlistController_->cropSelected(); });
-  listMenu->addAction(tr("Limpar playlist"), QKeySequence(QStringLiteral("Ctrl+Shift+Delete")),
-                      this, [this] { playlistController_->clearPlaylist(); });
+  // Sem atalho: Delete é tratado pelo filtro da playlist/fila, para não roubar a
+  // tecla quando a fila (ou outra área) está com o foco (item 49 do BACKLOG).
+  listMenu->addAction(tr("Remover selecionada"), this,
+                      [this] { playlistController_->removeSelected(); });
+  listShortcut(listMenu, tr("Manter só a seleção"), QKeySequence(QStringLiteral("Ctrl+Delete")),
+               [this] { playlistController_->cropSelected(); });
+  listShortcut(listMenu, tr("Limpar playlist"),
+               QKeySequence(QStringLiteral("Ctrl+Shift+Delete")),
+               [this] { playlistController_->clearPlaylist(); });
   listMenu->addSeparator();
-  listMenu->addAction(tr("Ir para a faixa…"), QKeySequence(Qt::Key_Comma), this,
-                      &MainWindow::openJumpToFile);
-  listMenu->addAction(tr("Informações do arquivo"), QKeySequence(QStringLiteral("Alt+3")),
-                      this, &MainWindow::openFileInfo);
-  listMenu->addAction(tr("Remover arquivos inexistentes"),
-                      QKeySequence(QStringLiteral("Alt+Delete")), this, [this] { playlistController_->removeMissing(); });
+  // Jump to File (",") e File Info (Alt+3) continuam globais: o Jump vale da janela toda
+  // e o Alt+3 escolhe a faixa pela área em foco (playlist, fila ou Biblioteca).
+  auto* jumpAction = new QAction(tr("Ir para a faixa…"), this);
+  jumpAction->setShortcuts({QKeySequence(Qt::Key_Comma), QKeySequence(Qt::Key_J),
+                            QKeySequence(Qt::Key_Period | Qt::KeypadModifier)});
+  jumpAction->setShortcutContext(Qt::WindowShortcut);
+  connect(jumpAction, &QAction::triggered, this, &MainWindow::openJumpToFile);
+  addAction(jumpAction);
+  listMenu->addAction(jumpAction);
+  auto* fileInfoAction = new QAction(tr("Informações do arquivo"), this);
+  fileInfoAction->setShortcut(QKeySequence(QStringLiteral("Alt+3")));
+  fileInfoAction->setShortcutContext(Qt::WindowShortcut);
+  connect(fileInfoAction, &QAction::triggered, this, &MainWindow::openFileInfo);
+  addAction(fileInfoAction);
+  listMenu->addAction(fileInfoAction);
+  listShortcut(listMenu, tr("Remover arquivos inexistentes"),
+               QKeySequence(QStringLiteral("Alt+Delete")),
+               [this] { playlistController_->removeMissing(); });
+  listShortcut(listMenu, tr("Abrir pasta"), QKeySequence(QStringLiteral("Ctrl+F")),
+               [this] { playlistController_->openSelectedFolder(); });
+  listShortcut(listMenu, tr("Marcar seleção"), QKeySequence(QStringLiteral("Alt+I")),
+               [this] { bookmarkSelectedPlaylistItems(); });
   listMenu->addSeparator();
   showPathAction_ = listMenu->addAction(tr("Mostrar caminho completo"));
   showPathAction_->setCheckable(true);
@@ -1177,29 +1228,21 @@ void MainWindow::buildUi() {
 
   auto* sortButton = new QPushButton(tr("Ordenar \u25be"), playlistController_->playlistPanel_);
   auto* sortMenu = new QMenu(sortButton);
-  sortMenu->addAction(tr("Por título"), QKeySequence(QStringLiteral("Ctrl+Shift+1")), this,
-                      [this] { playlistController_->sortPlaylist(0); });
-  sortMenu->addAction(tr("Por nome de arquivo"),
-                      QKeySequence(QStringLiteral("Ctrl+Shift+2")), this, [this] { playlistController_->sortPlaylist(1); });
-  sortMenu->addAction(tr("Por caminho"), QKeySequence(QStringLiteral("Ctrl+Shift+3")), this,
-                      [this] { playlistController_->sortPlaylist(2); });
+  listShortcut(sortMenu, tr("Por título"), QKeySequence(QStringLiteral("Ctrl+Shift+1")),
+               [this] { playlistController_->sortPlaylist(0); });
+  listShortcut(sortMenu, tr("Por nome de arquivo"),
+               QKeySequence(QStringLiteral("Ctrl+Shift+2")),
+               [this] { playlistController_->sortPlaylist(1); });
+  listShortcut(sortMenu, tr("Por caminho"), QKeySequence(QStringLiteral("Ctrl+Shift+3")),
+               [this] { playlistController_->sortPlaylist(2); });
   sortMenu->addSeparator();
-  sortMenu->addAction(tr("Inverter lista"), QKeySequence(QStringLiteral("Ctrl+R")), this,
-                      [this] { playlistController_->reverseList(); });
-  sortMenu->addAction(tr("Embaralhar lista"),
-                      QKeySequence(QStringLiteral("Ctrl+Shift+R")), this, [this] { playlistController_->shuffleList(); });
+  listShortcut(sortMenu, tr("Inverter lista"), QKeySequence(QStringLiteral("Ctrl+R")),
+               [this] { playlistController_->reverseList(); });
+  listShortcut(sortMenu, tr("Embaralhar lista"),
+               QKeySequence(QStringLiteral("Ctrl+Shift+R")),
+               [this] { playlistController_->shuffleList(); });
   sortButton->setMenu(sortMenu);
   panelButtons->addWidget(sortButton);
-
-  // Ações dentro de um QMenu preso a um botão não registram o atalho na janela: o menu
-  // só existe enquanto está aberto. Registrar no widget faz o atalho valer sempre.
-  for (QMenu* menu : {footerFileMenu, listMenu, sortMenu}) {
-    for (QAction* action : menu->actions()) {
-      // As ações compartilhadas com o menu do topo já vivem na janela; registrar de novo
-      // daria atalho ambíguo. Só as criadas aqui dentro precisam do registro.
-      if (action->parent() != this && !action->shortcut().isEmpty()) addAction(action);
-    }
-  }
 
   auto* queueButton = new QPushButton(tr("Enfileirar"), playlistController_->playlistPanel_);
   queueButton->setToolTip(tr("Toca a seleção antes de seguir a ordem (ou Alt+clique)"));
@@ -1210,6 +1253,12 @@ void MainWindow::buildUi() {
   queueController_->queueToggle_->setToolTip(tr("Ver ou esconder a fila (Ctrl+Shift+Q)"));
   connect(queueController_->queueToggle_, &QPushButton::clicked, this, [this] { queueController_->toggleQueuePanel(); });
   panelButtons->addWidget(queueController_->queueToggle_);
+
+  queueController_->queueClear_ = new QPushButton(tr("Limpar fila"), playlistController_->playlistPanel_);
+  queueController_->queueClear_->setToolTip(tr("Esvaziar a fila, sem mexer na playlist"));
+  queueController_->queueClear_->setEnabled(false);
+  connect(queueController_->queueClear_, &QPushButton::clicked, this, [this] { queueController_->clearQueue(); });
+  panelButtons->addWidget(queueController_->queueClear_);
 
   panelButtons->addStretch(1);
   panelLayout->addLayout(panelButtons);
@@ -1279,7 +1328,8 @@ void MainWindow::buildMenus() {
 
   stopAfterAction_ = new QAction(tr("Parar depois desta faixa"), this);
   stopAfterAction_->setCheckable(true);
-  stopAfterAction_->setShortcut(QKeySequence(QStringLiteral("Shift+R")));
+  stopAfterAction_->setShortcuts({QKeySequence(QStringLiteral("Shift+R")),
+                                  QKeySequence(QStringLiteral("Ctrl+V"))});
   connect(stopAfterAction_, &QAction::toggled, this, [this](bool on) {
     stopAfterCurrent_ = on;
     updateNextUp();
@@ -1287,6 +1337,11 @@ void MainWindow::buildMenus() {
                                 : tr("Sigo para a próxima"), 2500);
   });
   playMenu->addAction(stopAfterAction_);
+
+  auto* jumpTimeAction = new QAction(tr("Ir para o tempo…"), this);
+  jumpTimeAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+J")));
+  connect(jumpTimeAction, &QAction::triggered, this, &MainWindow::jumpToTime);
+  playMenu->addAction(jumpTimeAction);
 
   // Dormir (QoL 24): prazo em minutos; a reprodução termina no fim da faixa que estiver
   // tocando quando o prazo chegar — não corta música no meio.
@@ -1399,6 +1454,18 @@ void MainWindow::buildMenus() {
   connect(stopAction, &QAction::triggered, this, [this] { engine_->stop(); refresh(); });
   playMenu->addAction(stopAction);
 
+  // Marcadores: o recurso novo desta rodada. O ponto salvo é o tempo atual da faixa
+  // tocando; a lista também aceita faixas da playlist (que entram no início).
+  auto* bookmarksMenu = menuBar()->addMenu(tr("&Marcadores"));
+  auto* addBookmarkAction = new QAction(tr("Adicionar faixa atual como marcador"), this);
+  addBookmarkAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+B")));
+  connect(addBookmarkAction, &QAction::triggered, this, &MainWindow::addBookmark);
+  bookmarksMenu->addAction(addBookmarkAction);
+  auto* editBookmarksAction = new QAction(tr("Editar marcadores…"), this);
+  editBookmarksAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+I")));
+  connect(editBookmarksAction, &QAction::triggered, this, &MainWindow::openBookmarks);
+  bookmarksMenu->addAction(editBookmarksAction);
+
   // Tags: a porta de entrada do autotag. Fica no topo, ao lado de Opções, porque é ramo de
   // trabalho — e não um botão no rodapé, que convida o iniciante a clicar sem saber o que faz.
   auto* tagsMenu = menuBar()->addMenu(tr("&Tags"));
@@ -1491,7 +1558,7 @@ void MainWindow::wireShortcuts() {
   auto* playKey = new QAction(this);
   playKey->setShortcut(Qt::Key_X);
   connect(playKey, &QAction::triggered, this, [this] {
-    if (engine_->state() != wamp::PlaybackState::Playing) engine_->play();
+    if (engine_->state() != wamp::PlaybackState::Playing) startPlayback();
     refresh();
   });
   addAction(playKey);
@@ -1503,6 +1570,19 @@ void MainWindow::wireShortcuts() {
     refresh();
   });
   addAction(pauseKey);
+
+  // Saltos percentuais do Winamp: 1..9 vão a 10%..90% e 0 vai ao fim da faixa. Ficam
+  // como atalhos de janela; campos de texto continuam recebendo os dígitos.
+  const Qt::Key percentKeys[] = {Qt::Key_1, Qt::Key_2, Qt::Key_3, Qt::Key_4, Qt::Key_5,
+                                 Qt::Key_6, Qt::Key_7, Qt::Key_8, Qt::Key_9, Qt::Key_0};
+  for (int i = 0; i < 10; ++i) {
+    const int percent = (i + 1) * 10;
+    auto* percentKey = new QAction(this);
+    percentKey->setShortcut(QKeySequence(percentKeys[i]));
+    percentKey->setShortcutContext(Qt::WindowShortcut);
+    connect(percentKey, &QAction::triggered, this, [this, percent] { jumpToPercent(percent); });
+    addAction(percentKey);
+  }
 }
 
 void MainWindow::openFileDialog() {

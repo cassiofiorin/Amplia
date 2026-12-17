@@ -11,6 +11,7 @@
 #include <QMainWindow>
 
 #include "click_slider.h"
+#include "bookmarks.h"
 #include "display_panel.h"
 #include "theme.h"
 
@@ -29,6 +30,7 @@
 class PlaylistDelegate;
 class QAction;
 class QActionGroup;
+class QKeyEvent;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -112,6 +114,7 @@ class MainWindow final : public QMainWindow {
   void resizeEvent(QResizeEvent* event) override;
   void moveEvent(QMoveEvent* event) override;
   void showEvent(QShowEvent* event) override;
+  void keyPressEvent(QKeyEvent* event) override;
   /// Agenda a abertura da playlist pedida pela INI (idempotente).
   void schedulePendingPlaylistOpen();
   bool eventFilter(QObject* watched, QEvent* event) override;
@@ -128,6 +131,14 @@ class MainWindow final : public QMainWindow {
   void addFilesDialog();
   /// Jump to File (tecla ","): busca na playlist com o que já se sabe das faixas.
   void openJumpToFile();
+  /// Marcadores (bookmarks): adiciona o ponto atual, gerencia a lista e salta para um ponto.
+  void addBookmark();
+  void openBookmarks();
+  void bookmarkSelectedPlaylistItems();
+  void jumpToBookmark(const QString& path, std::int64_t positionMs);
+  /// Ir para o tempo (Ctrl+J) e saltos percentuais (1..9, 0).
+  void jumpToTime();
+  void jumpToPercent(int percent);
   void jumpPlay(const QString& path);
   void jumpQueue(const QString& path);
   /// File Info (Alt+3): abre as tags da faixa atual/selecionada.
@@ -159,6 +170,9 @@ class MainWindow final : public QMainWindow {
   // playlist do usuário crescer sozinha (D-160).
   bool openPath(const QString& path, bool autoplay = true, bool addToPlaylist = true);
   void togglePlayPause();
+  // Play no estado Idle sem faixa carregada: começa pela fila ou pela playlist.
+  void startPlayback();
+  void startPlaybackFromIdle();
 
   /// Explica por que o arquivo não toca; só em abertura explícita de um arquivo.
   void warnUnsupportedPath(const QString& path);
@@ -287,6 +301,8 @@ class MainWindow final : public QMainWindow {
   void setMissing(const std::string& path, bool missing);
 
   void showError(const QString& message);
+  /// Aviso único de Delete sem foco na playlist/fila; o checkbox fica na INI.
+  void showDeleteHint();
 
   void refresh();
 
@@ -372,6 +388,8 @@ class MainWindow final : public QMainWindow {
   QAction* actSavePlaylist_ = nullptr;
   wamp::ui::JumpDialog* jumpDialog_ = nullptr;
   wamp::ui::HelpDialog* helpDialog_ = nullptr;
+  /// Marcadores persistentes (INI): caminho, título e posição em ms.
+  QVector<wamp::ui::Bookmark> bookmarks_;
   wamp::ui::ClickSlider* volumeSlider_ = nullptr;
   class QVBoxLayout* mainLayout_ = nullptr;
 
@@ -381,6 +399,7 @@ class MainWindow final : public QMainWindow {
   bool restoreSession_ = true;
   bool stopAfterCurrent_ = false;
   bool easyMove_ = false;
+  bool deleteHintDismissed_ = false;
   qint64 metadataBatchStartMs_ = 0;  ///< início do lote atual (para o ETA)
   qint64 metadataLastMs_ = 0;
   qint64 metadataLastDone_ = 0;

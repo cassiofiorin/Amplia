@@ -4,7 +4,8 @@ Documento interno de planejamento, registrado em **15/12/2026** por pedido do au
 com o que foi combinado nas conversas de 14 e 15/12. **Não é compromisso público, não entra na
 vitrine nem nas notas de release** (princípio 7 — "Provar antes de prometer"), e a implementação
 **não começou**: a retomada depende de pedido do autor (m28413 — "Certo, vamos deixar isso em
-espera interna"). A decisão de registrar o plano está em D-175.
+espera interna"). A decisão de registrar o plano está em D-175. Atualizado em **17/12/2026**
+com a análise da Synology/DS Audio (m30411–m30430).
 
 ## Decisão
 
@@ -16,10 +17,10 @@ espera interna"). A decisão de registrar o plano está em D-175.
   de UX futura, não como requisito técnico (validação de 15/12).
 - **Agora, não.** A recomendação da avaliação de 15/12 foi de não começar; o autor concordou em
   deixar o assunto em espera interna e pediu só o registro do plano.
-- **Vitrine:** o `summary` do metainfo diz `(Android em planejamento!)`
-  (`packaging/io.github.cassiofiorin.Amplia.metainfo.xml:6-8`). A auditoria de 15/12 apontou a
-  tensão disso com o princípio 7; a decisão de manter ou retirar da vitrine é do autor e ainda
-  não foi tomada.
+- **Vitrine:** o `summary` do metainfo passou a dizer "multiplataforma desktop", sem menção ao
+  Android (decisão do autor em m29388); o plano do Android ficou só neste documento interno. A
+  auditoria de 15/12 apontou a tensão com o princípio 7; o Android segue em espera interna e fora
+  da vitrine.
 
 ## Base reaproveitável
 
@@ -116,6 +117,47 @@ pensando em viagem e num eventual empacotamento móvel. No celular, BPM/tom vêm
 o histórico de pulos/execuções e os presets ficam no SQLite local — sem nuvem e sem telemetria
 (princípio 2).
 
+## Synology e DS Audio (análise de 17/12)
+
+O autor perguntou qual seria a complexidade de conectar o player Android ao ambiente Synology
+para usar o Amplia no lugar do DS Audio (m30411). A resposta separou três coisas diferentes:
+
+| cenário | complexidade | observação |
+|---|---|---|
+| executar os arquivos já baixados pelo DS Audio | **baixa** | pasta local; é o caso escolhido para a função abaixo |
+| NAS como fonte remota (SMB/WebDAV) | **média** | exige cliente SMB/WebDAV embutido, fonte remota na biblioteca e VPN/Tailscale fora de casa |
+| substituir o DS Audio (API do Audio Station) | **alta** | API `SYNO.AudioStation.*` sem documentação pública ampla, OAuth/2FA e certificados; paridade total é trabalho recorrente |
+
+- **Executar os downloads do DS Audio:** o DS Audio grava em uma pasta configurável, em geral
+  pública (`/storage/emulated/0/DSAudio` e equivalentes em `Music/`, `Download/` e cartão SD), e
+  esses arquivos são áudio normal (o VLC os lê). Para o Amplia é só mais uma pasta local: varrer,
+  ler tags e capa pelo FFmpeg e indexar no SQLite — sem rede, login ou API.
+- **Função proposta (m30427, registrada a pedido em m30430):** em **Configurações ▸ Música
+  local/Biblioteca**, um botão **"Buscar músicas baixadas do DS Audio"** que:
+  - procura as pastas típicas (`DSAudio`, `Music/DSAudio`, `Download/DSAudio` e equivalentes no
+    cartão SD) e mostra a que encontrou; se não achar, abre o seletor de pasta (SAF) e guarda a
+    permissão;
+  - varre as extensões suportadas, importa só o que for novo (sem copiar os arquivos) e informa
+    "X faixas encontradas, Y novas";
+  - precisa de nova varredura quando o DS Audio baixar mais músicas (ou de um "atualizar
+    biblioteca") e remove do índice o que foi apagado;
+  - usa MediaStore/SAF e a permissão de leitura de áudio que o port já precisa para qualquer
+    música local. Com o port pronto, é um bloco pequeno (dias, não semanas); cobre a execução
+    offline, estimado pelo autor em ~90% do caso.
+- **O que fica fora:** se o DS Audio gravar em `Android/data/com.synology.DSaudio/…` (área privada),
+  outro app não lê no Android 11+ — é preciso mudar o caminho de download para uma pasta pública
+  ou copiar por ADB/root. Baixar músicas novas pelo Amplia é outro trabalho (API Audio
+  Station/FileStation), e playlists, avaliações e histórico do DS Audio não vêm nos arquivos.
+- **Não muda o escopo:** o celular continua "só toca" e o plano continua em espera interna; a
+  função entra como item do port Android, sem integração com a Synology nesta etapa.
+
+Fontes consultadas (17/12): KB do DS audio para Android
+(https://kb.synology.com/en-us/DSM/help/DSaudio/Android?version=7), relato de leitura dos
+arquivos baixados (https://community.synology.com/enu/forum/1/post/154547), OAuth Service do DSM
+(https://kb.synology.com/en-us/DSM/help/OAuthService/oauth_service_desc?version=7) e bibliotecas
+comunitárias do Audio Station (https://github.com/kwent/syno,
+https://packagist.org/packages/mikespub/synology).
+
 ## Camada de plataforma (o custo real)
 
 - **Arquivos**: SAF/MediaStore no lugar de caminhos de arquivo comuns; permissões de mídia do
@@ -140,6 +182,8 @@ o histórico de pulos/execuções e os presets ficam no SQLite local — sem nuv
 - O custo principal não é o código de biblioteca e estações, que já existe e é reaproveitável,
   nem a interface (que também é reaproveitada); é a camada de plataforma acima — em especial o
   fluxo de arquivos/permissões e o serviço de reprodução em segundo plano.
+- A busca dos downloads do DS Audio (seção acima), depois de o port ler arquivos locais, é um
+  bloco pequeno — da ordem de dias, não semanas — porque reaproveita a varredura e a biblioteca.
 
 ## O que falta decidir antes de começar
 
@@ -147,7 +191,8 @@ o histórico de pulos/execuções e os presets ficam no SQLite local — sem nuv
   layout do retrato), incluindo o tamanho da página da Biblioteca e o alcance das ações de
   seleção (página × consulta filtrada); QML só se o protótipo em Widgets se mostrar inadequado.
 - Como as músicas chegam ao aparelho: o plano assume músicas locais **escolhidas pelo usuário**
-  via SAF/MediaStore, sem servidor e sem sincronização.
+  via SAF/MediaStore, sem servidor e sem sincronização. A busca dos downloads do DS Audio (seção
+  acima) é uma opção: decidir o desenho do botão em Configurações e os caminhos procurados.
 - Comportamento em segundo plano, notificação e foco de áudio (serviço em primeiro plano).
 - Distribuição e assinatura do APK, e eventuais acertos de licenciamento do Qt no Android.
 
@@ -159,3 +204,5 @@ o histórico de pulos/execuções e os presets ficam no SQLite local — sem nuv
 - D-161 — TSV `norm/v1`, herança `analyzed = 2` + origem `shared`, consenso, nunca sobrescreve
   medição local.
 - D-175 — registro deste plano e da espera interna.
+- Registro de 17/12 (m30411–m30430) — análise Synology/DS Audio; função de busca dos downloads
+  mapeada, sem nova decisão.

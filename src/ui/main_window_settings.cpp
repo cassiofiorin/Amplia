@@ -79,6 +79,7 @@ void MainWindow::loadSettings() {
                           QFileDevice::ReadOwner | QFileDevice::WriteOwner);
   }
   QSettings settings(settingsFile(), QSettings::IniFormat);
+  bookmarks_ = wamp::ui::loadBookmarks();
   shuffle_ = settings.value(QStringLiteral("play/shuffle"), false).toBool();
   restartOnPlay_ = settings.value(QStringLiteral("play/restartOnPlay"), true).toBool();
   restartOnPlay_ = settings.value(QStringLiteral("play/restartOnPlay"), true).toBool();
@@ -109,6 +110,7 @@ void MainWindow::loadSettings() {
   libraryController_->seedBlend_ = std::clamp(settings.value(QStringLiteral("radio/seedBlend"), 0).toInt(), 0, 100);
 
   easyMove_ = settings.value(QStringLiteral("window/easyMove"), false).toBool();
+  deleteHintDismissed_ = settings.value(QStringLiteral("ui/deleteHintDismissed"), false).toBool();
   if (easyMoveAction_ != nullptr) easyMoveAction_->setChecked(easyMove_);
   if (display_ != nullptr) display_->setShowRemaining(remaining_);
 
@@ -436,6 +438,21 @@ void MainWindow::loadSettings() {
         libraryController_->stationRunning_ = true;
         libraryController_->stationHumor_ = kind == QStringLiteral("humor");
         libraryController_->stationSeedPath_ = settings.value(QStringLiteral("station/seed")).toString();
+        // O que já estava na fila da estação não deve voltar logo na primeira reposição.
+        libraryController_->stationPlayed_.clear();
+        for (const QueueEntry& entry : queueController_->pathQueue_) {
+          if (entry.origin == 2) libraryController_->stationPlayed_.insert(entry.path);
+        }
+      }
+    }
+    // Faixa atual fora da playlist (rádio ou fila): não está em playlist/items nem em
+    // queue/items; sem isto o Play da sessão seguinte começava pela próxima da fila. O
+    // fechamento só grava playback/current se ainda faltarem 15 s ou mais para terminar.
+    const QString currentPath = settings.value(QStringLiteral("playback/current")).toString();
+    if (!currentPath.isEmpty() && engine_->track().path.empty() &&
+        openPath(currentPath, false, false)) {
+      if (libraryController_->stationRunning_) {
+        libraryController_->stationPlayed_.insert(currentPath.toStdString());
       }
     }
   }
@@ -470,6 +487,7 @@ void MainWindow::saveSettings() {
     settings.setValue(QStringLiteral("playlist/queueSplit"), parts);
   }
   settings.setValue(QStringLiteral("window/easyMove"), easyMove_);
+  settings.setValue(QStringLiteral("ui/deleteHintDismissed"), deleteHintDismissed_);
   if (playlistController_->playlistWindow_ != nullptr && playlistController_->playlistWindow_->isVisible() &&
       !playlistController_->playlistWindow_->isMinimized() && !playlistController_->playlistWindow_->isMaximized()) {
     settings.setValue(QStringLiteral("window/playlistWidth"), playlistController_->playlistWindow_->width());
@@ -654,6 +672,26 @@ void MainWindow::saveSettings() {
       settings.remove(QStringLiteral("station/kind"));
       settings.remove(QStringLiteral("station/seed"));
     }
+    // Faixa atual fora da playlist (rádio/fila): a próxima sessão a carrega em pausa, em
+    // vez de começar pela próxima da fila. Perto do fim (menos de 15 s para terminar) a
+    // sessão seguinte pode começar pela próxima; essa é a única exceção.
+    bool saveCurrent = false;
+    const wamp::TrackInfo current = engine_->track();
+    if (!current.path.empty()) {
+      const bool onPlaylistCurrent =
+          playlistController_->playlist_ != nullptr && playlistController_->playlist_->hasCurrent() &&
+          playlistController_->playlist_->at(playlistController_->playlist_->currentIndex()) == current.path;
+      if (!onPlaylistCurrent) {
+        const std::int64_t duration = engine_->durationMs();
+        const std::int64_t remaining = duration - engine_->positionMs();
+        if (duration <= 0 || remaining >= 15000) {
+          settings.setValue(QStringLiteral("playback/current"),
+                            QString::fromStdString(current.path));
+          saveCurrent = true;
+        }
+      }
+    }
+    if (!saveCurrent) settings.remove(QStringLiteral("playback/current"));
   }
   if (scrobbler_) {
     const wamp::ScrobbleConfig scrobble = scrobbler_->config();

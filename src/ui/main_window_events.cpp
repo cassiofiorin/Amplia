@@ -3,12 +3,45 @@
 using namespace wamp::ui::detail;
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
-  if (watched == queueController_->queueList_ && event->type() == QEvent::KeyPress) {
+  if (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut) {
+    QWidget* area = nullptr;
+    if (playlistController_->list_ != nullptr &&
+        (watched == playlistController_->list_ || watched == playlistController_->list_->viewport())) {
+      area = playlistController_->list_;
+    } else if (queueController_->queueList_ != nullptr &&
+               (watched == queueController_->queueList_ ||
+                watched == queueController_->queueList_->viewport())) {
+      area = queueController_->queueList_;
+    }
+    if (auto* view = qobject_cast<QListWidget*>(area)) view->viewport()->update();
+  }
+  if (queueController_->queueList_ != nullptr &&
+      (watched == queueController_->queueList_ ||
+       watched == queueController_->queueList_->viewport()) &&
+      event->type() == QEvent::KeyPress) {
     auto* key = static_cast<QKeyEvent*>(event);
     if ((key->key() == Qt::Key_Delete || key->key() == Qt::Key_Backspace) &&
         queueController_->queueList_->currentRow() >= 0) {
       queueController_->rejectQueuedItem(static_cast<std::size_t>(queueController_->queueList_->currentRow()));
       return true;
+    }
+  }
+  if (queueController_->queueList_ != nullptr &&
+      (watched == queueController_->queueList_ ||
+       watched == queueController_->queueList_->viewport()) &&
+      event->type() == QEvent::ShortcutOverride) {
+    auto* key = static_cast<QKeyEvent*>(event);
+    switch (key->key()) {
+      case Qt::Key_Up:
+      case Qt::Key_Down:
+      case Qt::Key_PageUp:
+      case Qt::Key_PageDown:
+      case Qt::Key_Home:
+      case Qt::Key_End:
+        key->accept();
+        return true;
+      default:
+        break;
     }
   }
   // Arrastar de qualquer ponto: o painel do display e o fundo da janela iniciam o
@@ -199,7 +232,10 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
   // Qt entregar o evento ao widget em vez de disparar o atalho da janela (setas = volume,
   // Ctrl+A = sempre no topo). Sem isso, no modo integrado as setas mexiam no volume em vez
   // de rolar a lista.
-  if (playlistController_->list_ != nullptr && watched == playlistController_->list_ && event->type() == QEvent::ShortcutOverride) {
+  if (playlistController_->list_ != nullptr &&
+      (watched == playlistController_->list_ ||
+       watched == playlistController_->list_->viewport()) &&
+      event->type() == QEvent::ShortcutOverride) {
     auto* key = static_cast<QKeyEvent*>(event);
     const bool ctrl = key->modifiers().testFlag(Qt::ControlModifier);
     switch (key->key()) {
@@ -222,7 +258,10 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
         break;
     }
   }
-  if (playlistController_->list_ != nullptr && watched == playlistController_->list_ && event->type() == QEvent::KeyPress) {
+  if (playlistController_->list_ != nullptr &&
+      (watched == playlistController_->list_ ||
+       watched == playlistController_->list_->viewport()) &&
+      event->type() == QEvent::KeyPress) {
     auto* key = static_cast<QKeyEvent*>(event);
     if (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) {
       const int row = playlistController_->list_->currentRow();
@@ -246,8 +285,59 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
       playlistController_->list_->selectAll();
       return true;
     }
+    if (key->modifiers().testFlag(Qt::AltModifier) &&
+        !key->modifiers().testFlag(Qt::ControlModifier) &&
+        !key->modifiers().testFlag(Qt::ShiftModifier)) {
+      if (key->key() == Qt::Key_Up) {
+        playlistController_->moveSelectedRows(-1);
+        return true;
+      }
+      if (key->key() == Qt::Key_Down) {
+        playlistController_->moveSelectedRows(1);
+        return true;
+      }
+    }
   }
   return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::keyPressEvent(QKeyEvent* event) {
+  if (event->key() == Qt::Key_Delete && event->modifiers() == Qt::NoModifier) {
+    // Delete só deleta com foco real na playlist ou na fila. Sem área focada, mostra
+    // uma vez o aviso — e nunca atrapalha um campo de texto (que consome a tecla).
+    QWidget* focus = QApplication::focusWidget();
+    const auto inArea = [&](QListWidget* list) {
+      return list != nullptr && (focus == list || focus == list->viewport());
+    };
+    const bool areaFocused = inArea(playlistController_->list_) || inArea(queueController_->queueList_);
+    const bool editing = focus != nullptr &&
+                         (qobject_cast<QLineEdit*>(focus) != nullptr ||
+                          qobject_cast<QTextEdit*>(focus) != nullptr ||
+                          qobject_cast<QPlainTextEdit*>(focus) != nullptr ||
+                          qobject_cast<QAbstractSpinBox*>(focus) != nullptr);
+    if (!areaFocused && !editing && isActiveWindow()) {
+      if (!deleteHintDismissed_) showDeleteHint();
+      event->accept();
+      return;
+    }
+  }
+  QMainWindow::keyPressEvent(event);
+}
+
+void MainWindow::showDeleteHint() {
+  QMessageBox box(this);
+  box.setWindowTitle(QStringLiteral("Amplia"));
+  box.setIcon(QMessageBox::Information);
+  box.setText(tr("Você tentou deletar algo? Clique na fila ou na playlist e pressione Delete novamente."));
+  auto* dontShow = new QCheckBox(tr("Não mostrar novamente"), &box);
+  box.setCheckBox(dontShow);
+  box.setStandardButtons(QMessageBox::Ok);
+  box.setDefaultButton(QMessageBox::Ok);
+  box.exec();
+  if (dontShow->isChecked()) {
+    deleteHintDismissed_ = true;
+    saveSettings();
+  }
 }
 
 void MainWindow::schedulePendingPlaylistOpen() {

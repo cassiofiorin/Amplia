@@ -27,6 +27,11 @@ add_executable(wamp
   main_window_tools.cpp
   main_window_tray.cpp
   main_window_visual.cpp
+  main_window_bookmarks.cpp
+  bookmarks.h
+  bookmarks.cpp
+  bookmark_dialog.h
+  bookmark_dialog.cpp
   queue_controller.h
   queue_controller.cpp
   library_controller.h

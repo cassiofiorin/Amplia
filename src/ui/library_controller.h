@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include <QString>
@@ -114,6 +115,9 @@ class LibraryController final {
   bool stationHumor_ = false;
 
   QString stationSeedPath_;
+
+  /// Faixas já escolhidas pela estação nesta sessão (evita repetir enquanto há inéditas).
+  std::unordered_set<std::string> stationPlayed_;
 
   /// Humor aplicado (não o rascunho dos sliders): ponto, léxico do preset e mistura.
   wamp::HumorPoint humorPoint_;

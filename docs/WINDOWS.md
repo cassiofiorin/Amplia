@@ -308,6 +308,24 @@ externa, pendência conhecida do WASAPI ou decisão futura.
     **Pendente**: release Windows publicada, auto-update real, CI Windows, DPI/multimonitor
     físico/VM limpa e SMTC em barra real; assinatura descartada.
 
+21. [ ] **Abrir `.m3u`/`.m3u8` pelo Explorer e caminhos com acento.** Mapeado em 17/12
+    (m29953) para execução no Windows; no Linux as playlists abrem normalmente. Dois pontos:
+    - **Associação**: o instalador registra `Amplia.AudioFile` e `OpenWithProgids` só para
+      `.mp3 .flac .m4a .ogg .opus .wav .wma` (`packaging/windows/amplia.iss:71-80`).
+      Acrescentar `.m3u` e `.m3u8` ao `OpenWithProgids` (e, se for o caso, um ProgID próprio
+      de playlist) com o verbo `open` apontando para
+      `"{app}\{#MyAppExeName}" "%1"` (`:73`), e testar numa instalação limpa.
+    - **Caminhos acentuados**: `src/core/src/playlist_file.cpp` abre os arquivos por
+      `std::ifstream`/`std::ofstream` sobre `std::string` UTF-8 (`readWhole` `:194-195`,
+      `saveM3u` `:276-278` e os outros três `std::ofstream` em `:294/:318/:341`); no MSVC
+      isso vira a code page ANSI. Trocar por `std::filesystem::path`/`QFile` (o
+      `std::filesystem::path` já é usado em `resolveEntry`, `:184`) ao abrir, salvar e
+      resolver caminhos. O `main.cpp:97` já usa `QCoreApplication::arguments()` para os
+      argumentos de linha de comando.
+    - **Teste**: associar na instalação limpa, duplo clique no Explorer numa playlist com
+      `ç`/`ã` no caminho, "Abrir playlist…" pelo app, salvar e reabrir, e conferir também
+      `file:///C:/...` e caminho UNC; rodar `ctest` 11/11 e `verify-windows-build.ps1`.
+
 ## 5. Armadilhas já conhecidas
 
 * **`QT_PLUGIN_PATH`**: no Linux o AppImage exigiu `AppRun` exportando o caminho dos

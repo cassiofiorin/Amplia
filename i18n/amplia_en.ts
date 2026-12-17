@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS []>
+<!DOCTYPE TS>
 <TS version="2.1" language="en_US">
 <context>
     <name>MainWindow</name>
@@ -228,6 +228,18 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
         <translation>Show or hide the queue (Ctrl+Shift+Q)</translation>
     </message>
     <message>
+        <source>Limpar fila</source>
+        <translation>Clear queue</translation>
+    </message>
+    <message>
+        <source>Esvaziar a fila, sem mexer na playlist</source>
+        <translation>Empty the queue without touching the playlist</translation>
+    </message>
+    <message>
+        <source>Fila limpa</source>
+        <translation>Queue cleared</translation>
+    </message>
+    <message>
         <source>Salvar tema</source>
         <translation>Save theme</translation>
     </message>
@@ -240,8 +252,8 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
         <translation>Limit of %1 custom themes reached. Delete one first.</translation>
     </message>
     <message>
-        <source>Tema "%1" salvo</source>
-        <translation>Theme "%1" saved</translation>
+        <source>Tema &quot;%1&quot; salvo</source>
+        <translation>Theme &quot;%1&quot; saved</translation>
     </message>
     <message>
         <source>Importar temas</source>
@@ -272,8 +284,8 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
         <translation>Delete theme</translation>
     </message>
     <message>
-        <source>Excluir o tema "%1"? O arquivo CSV será apagado.</source>
-        <translation>Delete the theme "%1"? The CSV file will be removed.</translation>
+        <source>Excluir o tema &quot;%1&quot;? O arquivo CSV será apagado.</source>
+        <translation>Delete the theme &quot;%1&quot;? The CSV file will be removed.</translation>
     </message>
     <message>
         <source>Modelo de CSV</source>
@@ -321,7 +333,7 @@ To play: mount the share (or copy the files to disk) and drag from the mounted f
     </message>
     <message>
         <source>Vou parar no fim desta faixa</source>
-        <translation>I'll stop at the end of this track</translation>
+        <translation>I&apos;ll stop at the end of this track</translation>
     </message>
     <message>
         <source>Sigo para a próxima</source>
@@ -1150,6 +1162,14 @@ The files stay on disk.</numerusform>
         <translation>Remove from queue</translation>
     </message>
     <message>
+        <source>Você tentou deletar algo? Clique na fila ou na playlist e pressione Delete novamente.</source>
+        <translation>Were you trying to delete something? Click the queue or the playlist and press Delete again.</translation>
+    </message>
+    <message>
+        <source>Não mostrar novamente</source>
+        <translation>Don't show this again</translation>
+    </message>
+    <message>
         <source>Ainda lendo metadados</source>
         <translation>Still reading metadata</translation>
     </message>
@@ -1269,6 +1289,102 @@ The files stay on disk.</numerusform>
         <source>Não foi possível instalar a atualização: %1</source>
         <translation>Could not install the update: %1</translation>
     </message>
+    <message>
+        <source>Início da lista</source>
+        <translation>Start of list</translation>
+    </message>
+    <message>
+        <source>Fim da lista</source>
+        <translation>End of list</translation>
+    </message>
+    <message>
+        <source>Abrir pasta</source>
+        <translation>Open folder</translation>
+    </message>
+    <message>
+        <source>Marcar seleção</source>
+        <translation>Mark selection</translation>
+    </message>
+    <message>
+        <source>Ir para o tempo…</source>
+        <translation>Jump to time…</translation>
+    </message>
+    <message>
+        <source>Ir para o tempo</source>
+        <translation>Jump to time</translation>
+    </message>
+    <message>
+        <source>Marcadores</source>
+        <translation>Bookmarks</translation>
+    </message>
+    <message>
+        <source>Adicionar faixa atual como marcador</source>
+        <translation>Add current track as bookmark</translation>
+    </message>
+    <message>
+        <source>Editar marcadores…</source>
+        <translation>Edit bookmarks…</translation>
+    </message>
+    <message>
+        <source>Nenhuma faixa tocando para marcar</source>
+        <translation>No track playing to bookmark</translation>
+    </message>
+    <message>
+        <source>Este ponto já está marcado</source>
+        <translation>This point is already bookmarked</translation>
+    </message>
+    <message>
+        <source>Marcador adicionado em %1</source>
+        <translation>Bookmark added at %1</translation>
+    </message>
+    <message>
+        <source>Nenhuma faixa selecionada para marcar</source>
+        <translation>No track selected to bookmark</translation>
+    </message>
+    <message>
+        <source>Nenhuma faixa nova para marcar</source>
+        <translation>No new tracks to bookmark</translation>
+    </message>
+    <message>
+        <source>Não foi possível salvar os marcadores</source>
+        <translation>Could not save the bookmarks</translation>
+    </message>
+    <message>
+        <source>Não foi possível salvar o marcador</source>
+        <translation>Could not save the bookmark</translation>
+    </message>
+    <message>
+        <source>%1 faixa(s) marcada(s)</source>
+        <translation>%1 track(s) bookmarked</translation>
+    </message>
+    <message>
+        <source>Nenhuma faixa tocando</source>
+        <translation>No track playing</translation>
+    </message>
+    <message>
+        <source>Tempo (mm:ss):</source>
+        <translation>Time (mm:ss):</translation>
+    </message>
+    <message>
+        <source>Tempo inválido; use mm:ss</source>
+        <translation>Invalid time; use mm:ss</translation>
+    </message>
+    <message>
+        <source>Tempo além do fim da faixa</source>
+        <translation>Time beyond the end of the track</translation>
+    </message>
+    <message>
+        <source>Duração desconhecida</source>
+        <translation>Unknown duration</translation>
+    </message>
+    <message>
+        <source>Nenhuma faixa selecionada</source>
+        <translation>No track selected</translation>
+    </message>
+    <message>
+        <source>Não foi possível abrir a pasta</source>
+        <translation>Could not open the folder</translation>
+    </message>
 </context>
 <context>
     <name>PreferencesDialog</name>
@@ -1333,8 +1449,8 @@ The files stay on disk.</numerusform>
         <translation>Playback</translation>
     </message>
     <message>
-        <source>Anunciar "ouvindo agora" quando a faixa começa</source>
-        <translation>Announce "now playing" when a track starts</translation>
+        <source>Anunciar &quot;ouvindo agora&quot; quando a faixa começa</source>
+        <translation>Announce &quot;now playing&quot; when a track starts</translation>
     </message>
     <message>
         <source>Enviar scrobbles para o Last.fm</source>
@@ -1422,7 +1538,7 @@ The files stay on disk.</numerusform>
     </message>
     <message>
         <source>A medição lê a faixa que está tocando, em janelas de 12 s, e guarda o melhor resultado. Faixa que começa com fala, vinheta ou silêncio precisa de mais tentativas: o BPM e o tom só valem para quem parece música. Nada é gravado nas tags — o resultado fica no banco do Amplia.</source>
-        <translation>The measurement reads the playing track in 12 s windows and keeps the best result. A track that opens with speech, a jingle or silence needs more attempts: BPM and key only hold for what sounds like music. Nothing is written to the tags — the result stays in Amplia's database.</translation>
+        <translation>The measurement reads the playing track in 12 s windows and keeps the best result. A track that opens with speech, a jingle or silence needs more attempts: BPM and key only hold for what sounds like music. Nothing is written to the tags — the result stays in Amplia&apos;s database.</translation>
     </message>
     <message>
         <source>Análise</source>
@@ -1461,7 +1577,7 @@ The files stay on disk.</numerusform>
         <translation>Last.fm cannot withdraw the announcement: it stays on the profile until another scrobble arrives.</translation>
     </message>
     <message>
-        <source>Ligue o Last.fm ou o ListenBrainz para anunciar "ouvindo agora".</source>
+        <source>Ligue o Last.fm ou o ListenBrainz para anunciar &quot;ouvindo agora&quot;.</source>
         <translation>Turn on Last.fm or ListenBrainz to announce &amp;quot;now playing&amp;quot;.</translation>
     </message>
     <message>
@@ -1473,8 +1589,8 @@ The files stay on disk.</numerusform>
         <translation>I authorized — finish</translation>
     </message>
     <message>
-        <source>Autorize no navegador que abriu e clique de novo em "Já autorizei".</source>
-        <translation>Authorize in the browser that opened, then click "I authorized" again.</translation>
+        <source>Autorize no navegador que abriu e clique de novo em &quot;Já autorizei&quot;.</source>
+        <translation>Authorize in the browser that opened, then click &quot;I authorized&quot; again.</translation>
     </message>
     <message>
         <source>Autorização não concluída: %1</source>
@@ -1881,7 +1997,7 @@ The files stay on disk.</numerusform>
     </message>
     <message>
         <source>O SHA-256 do arquivo baixado não confere.</source>
-        <translation>The downloaded file's SHA-256 does not match.</translation>
+        <translation>The downloaded file&apos;s SHA-256 does not match.</translation>
     </message>
     <message>
         <source>A atualização foi baixada e verificada.</source>
@@ -1905,7 +2021,7 @@ The files stay on disk.</numerusform>
     </message>
     <message>
         <source>Não, vou atualizar depois</source>
-        <translation>No, I'll update later</translation>
+        <translation>No, I&apos;ll update later</translation>
     </message>
     <message>
         <source>Sim, quero atualizar</source>
@@ -1962,8 +2078,8 @@ The files stay on disk.</numerusform>
 <context>
     <name>wamp::ui</name>
     <message>
-        <source>Este arquivo não é do formato que o Amplia conhece (esperado: "%1").</source>
-        <translation>This file is not in the format Amplia knows (expected: "%1").</translation>
+        <source>Este arquivo não é do formato que o Amplia conhece (esperado: &quot;%1&quot;).</source>
+        <translation>This file is not in the format Amplia knows (expected: &quot;%1&quot;).</translation>
     </message>
     <message>
         <source>Não foi possível abrir o arquivo.</source>
@@ -2009,8 +2125,8 @@ The files stay on disk.</numerusform>
         <translation>Languages: %1</translation>
     </message>
     <message>
-        <source>Lançamentos: &lt;a href="https://github.com/cassiofiorin/Amplia/releases"&gt;github.com/cassiofiorin/Amplia/releases&lt;/a&gt;</source>
-        <translation>Releases: &lt;a href="https://github.com/cassiofiorin/Amplia/releases"&gt;github.com/cassiofiorin/Amplia/releases&lt;/a&gt;</translation>
+        <source>Lançamentos: &lt;a href=&quot;https://github.com/cassiofiorin/Amplia/releases&quot;&gt;github.com/cassiofiorin/Amplia/releases&lt;/a&gt;</source>
+        <translation>Releases: &lt;a href=&quot;https://github.com/cassiofiorin/Amplia/releases&quot;&gt;github.com/cassiofiorin/Amplia/releases&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Fechar</source>
@@ -2125,7 +2241,7 @@ The files stay on disk.</numerusform>
     </message>
     <message>
         <source>A avaliação lê 20 segundos de cada faixa direto do arquivo, sem tocar nenhum som, sem scrobbling e sem mexer na playlist. O resultado fica no banco do Amplia e é o que alimenta o BPM e o tom da Rádio local e do Humor.</source>
-        <translation>The evaluation reads 20 seconds of each track straight from the file, without playing any sound, without scrobbling and without touching the playlist. The result stays in Amplia's database and is what feeds the BPM and key of Local radio and Mood.</translation>
+        <translation>The evaluation reads 20 seconds of each track straight from the file, without playing any sound, without scrobbling and without touching the playlist. The result stays in Amplia&apos;s database and is what feeds the BPM and key of Local radio and Mood.</translation>
     </message>
     <message>
         <source>%1 s</source>
@@ -2868,6 +2984,29 @@ Album gain: %2</translation>
     <message>
         <source>(Nativo)</source>
         <translation>(Native)</translation>
+    </message>
+</context>
+<context>
+    <name>wamp::ui::BookmarkDialog</name>
+    <message>
+        <source>Marcadores</source>
+        <translation>Bookmarks</translation>
+    </message>
+    <message>
+        <source>Ir para</source>
+        <translation>Go to</translation>
+    </message>
+    <message>
+        <source>Remover</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Fechar</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Marcadores: %1</source>
+        <translation>Bookmarks: %1</translation>
     </message>
 </context>
 <context>
@@ -3642,8 +3781,8 @@ To measure the whole library silently: Options ▸ Measure BPM and key of the li
         <translation>Unmeasured tracks — Amplia</translation>
     </message>
     <message>
-        <source>O motivo é registrado quando a medição falha. "Re-medir estas" devolve todas à fila; a próxima avaliação tenta de novo.</source>
-        <translation>The reason is recorded when a measurement fails. "Measure these again" puts all of them back in the queue; the next evaluation tries again.</translation>
+        <source>O motivo é registrado quando a medição falha. &quot;Re-medir estas&quot; devolve todas à fila; a próxima avaliação tenta de novo.</source>
+        <translation>The reason is recorded when a measurement fails. &quot;Measure these again&quot; puts all of them back in the queue; the next evaluation tries again.</translation>
     </message>
     <message>
         <source>Motivo / faixa</source>

@@ -58,6 +58,20 @@ void QueueController::toggleQueuePanel() {
   refreshQueuePanel();
 }
 
+void QueueController::clearQueue() {
+  if (pathQueue_.empty()) return;
+  pathQueue_.clear();
+  // A estação escolhe as próximas justamente para a fila: sem fila, o aviso "a estação
+  // repõe" deixaria de ser verdade e a próxima reposição traria faixas de volta.
+  if (w_->libraryController_ != nullptr) {
+    w_->libraryController_->stationRunning_ = false;
+    w_->libraryController_->stationPlayed_.clear();
+  }
+  refreshQueuePanel();
+  w_->updateNextUp();
+  w_->statusBar()->showMessage(MainWindow::tr("Fila limpa"), 3000);
+}
+
 void QueueController::refreshQueuePanel() {
   if (queueList_ == nullptr || queueHeader_ == nullptr) return;
   queueList_->clear();
@@ -109,6 +123,7 @@ void QueueController::refreshQueuePanel() {
     // O botão abre e fecha a caixa mesmo vazia: a visibilidade não depende do número.
     queueToggle_->setEnabled(true);
   }
+  if (queueClear_ != nullptr) queueClear_->setEnabled(!empty);
   queuePanel_->setVisible(!queuePanelUserHidden_);
 }
 
