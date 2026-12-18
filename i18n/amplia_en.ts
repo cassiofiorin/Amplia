@@ -1314,8 +1314,8 @@ The files stay on disk.</numerusform>
         <translation>Jump to time</translation>
     </message>
     <message>
-        <source>Marcadores</source>
-        <translation>Bookmarks</translation>
+        <source>&amp;Marcadores</source>
+        <translation>&amp;Bookmarks</translation>
     </message>
     <message>
         <source>Adicionar faixa atual como marcador</source>
