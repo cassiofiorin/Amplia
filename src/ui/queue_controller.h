@@ -11,6 +11,7 @@
 #include <QStringList>
 
 class PlaylistDelegate;
+class QFrame;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -46,6 +47,10 @@ class QueueController final {
 
   void refreshQueuePanel();
 
+  /// Atualiza a linha de "tocando agora" acima da fila (representação da faixa atual,
+  /// fora de pathQueue_). Chamada pelo refresh periódico e pelo refresh do painel.
+  void refreshNowPlaying();
+
   /// Acrescenta à fila (sem tocar na playlist) e atualiza o bloco/contagem.
   void enqueuePaths(const QStringList& paths, int origin, const std::string& seed = {});
 
@@ -64,6 +69,11 @@ class QueueController final {
   friend class MainWindow;
   friend class LibraryController;
   friend class PlaylistController;
+
+  /// Aplica a borda de foco ao bloco da fila (o QSS usa a propriedade dinâmica
+  /// `focused` no QFrame que envolve a linha atual e a lista).
+  void updateFocusStyle();
+
   MainWindow* w_ = nullptr;
 
   std::vector<QueueEntry> pathQueue_;
@@ -77,6 +87,20 @@ class QueueController final {
   QPushButton* queueToggle_ = nullptr;
 
   QPushButton* queueClear_ = nullptr;
+
+  /// Bloco que envolve a linha da faixa atual e a lista da fila.
+  QFrame* queueBox_ = nullptr;
+
+  /// Linha única de "tocando agora": representação da faixa atual, não um QueueEntry.
+  QListWidget* queueCurrent_ = nullptr;
+
+  PlaylistDelegate* queueCurrentDelegate_ = nullptr;
+
+  QString nowPlayingPath_;
+  QString nowPlayingTitle_;
+  QString nowPlayingDuration_;
+  bool nowPlayingShown_ = false;
+  int nowPlayingTrackCount_ = 0;
 
   bool queuePanelUserHidden_ = false;
 

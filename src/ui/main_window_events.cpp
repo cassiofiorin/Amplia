@@ -12,6 +12,10 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
                (watched == queueController_->queueList_ ||
                 watched == queueController_->queueList_->viewport())) {
       area = queueController_->queueList_;
+    } else if (queueController_->queueCurrent_ != nullptr &&
+               (watched == queueController_->queueCurrent_ ||
+                watched == queueController_->queueCurrent_->viewport())) {
+      area = queueController_->queueCurrent_;
     }
     if (auto* view = qobject_cast<QListWidget*>(area)) view->viewport()->update();
   }
@@ -42,6 +46,38 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
         return true;
       default:
         break;
+    }
+  }
+  // A linha da faixa atual é representação: aceita Alt+3 (atalho da janela), mas não pode
+  // deixar setas/Page/Home/End virarem volume ou seek, nem Delete apagar algo por engano.
+  if (queueController_->queueCurrent_ != nullptr &&
+      (watched == queueController_->queueCurrent_ ||
+       watched == queueController_->queueCurrent_->viewport())) {
+    if (event->type() == QEvent::MouseButtonPress &&
+        static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
+      queueController_->queueCurrent_->setFocus(Qt::MouseFocusReason);
+    }
+    if (event->type() == QEvent::KeyPress) {
+      auto* key = static_cast<QKeyEvent*>(event);
+      if (key->key() == Qt::Key_Delete || key->key() == Qt::Key_Backspace) {
+        key->accept();
+        return true;
+      }
+    }
+    if (event->type() == QEvent::ShortcutOverride) {
+      auto* key = static_cast<QKeyEvent*>(event);
+      switch (key->key()) {
+        case Qt::Key_Up:
+        case Qt::Key_Down:
+        case Qt::Key_PageUp:
+        case Qt::Key_PageDown:
+        case Qt::Key_Home:
+        case Qt::Key_End:
+          key->accept();
+          return true;
+        default:
+          break;
+      }
     }
   }
   // Arrastar de qualquer ponto: o painel do display e o fundo da janela iniciam o

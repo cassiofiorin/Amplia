@@ -67,6 +67,7 @@ void QueueController::clearQueue() {
     w_->libraryController_->stationRunning_ = false;
     w_->libraryController_->stationPlayed_.clear();
   }
+  w_->scheduleSettingsSave();
   refreshQueuePanel();
   w_->updateNextUp();
   w_->statusBar()->showMessage(MainWindow::tr("Fila limpa"), 3000);
@@ -125,6 +126,79 @@ void QueueController::refreshQueuePanel() {
   }
   if (queueClear_ != nullptr) queueClear_->setEnabled(!empty);
   queuePanel_->setVisible(!queuePanelUserHidden_);
+  refreshNowPlaying();
+}
+
+void QueueController::refreshNowPlaying() {
+  if (queueCurrent_ == nullptr || queueCurrent_->count() == 0 || w_ == nullptr ||
+      w_->engine_ == nullptr) {
+    return;
+  }
+  const wamp::PlaybackState state = w_->engine_->state();
+  const wamp::TrackInfo track = w_->engine_->track();
+  const bool show = !track.path.empty() &&
+                    (state == wamp::PlaybackState::Playing || state == wamp::PlaybackState::Paused);
+  if (!show) {
+    if (!nowPlayingShown_) return;
+    nowPlayingShown_ = false;
+    nowPlayingTrackCount_ = 0;
+    nowPlayingPath_.clear();
+    nowPlayingTitle_.clear();
+    nowPlayingDuration_.clear();
+    queueCurrent_->hide();
+    updateFocusStyle();
+    return;
+  }
+
+  const QString path = QString::fromStdString(track.path);
+  const QString name = QString::fromStdString(track.title);
+  const QString artist = QString::fromStdString(track.artist.empty() ? track.albumArtist : track.artist);
+  QString title = path.section(QLatin1Char('/'), -1);
+  if (!name.isEmpty()) title = artist.isEmpty() ? name : artist + QStringLiteral(" — ") + name;
+  QString duration;
+  const std::int64_t length = w_->engine_->durationMs();
+  if (length > 0) {
+    const qint64 seconds = length / 1000;
+    duration = QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
+  }
+  const int trackCount = std::max(1, static_cast<int>(pathQueue_.size()));
+  if (nowPlayingShown_ && path == nowPlayingPath_ && title == nowPlayingTitle_ &&
+      duration == nowPlayingDuration_ && trackCount == nowPlayingTrackCount_) {
+    return;
+  }
+
+  nowPlayingShown_ = true;
+  nowPlayingPath_ = path;
+  nowPlayingTitle_ = title;
+  nowPlayingDuration_ = duration;
+  nowPlayingTrackCount_ = trackCount;
+  auto* row = queueCurrent_->item(0);
+  if (row == nullptr) {
+    row = new QListWidgetItem(queueCurrent_);
+    row->setFlags(Qt::ItemIsEnabled);
+  }
+  row->setData(kNowPlayingRole, 1);
+  row->setText(title);
+  row->setData(kDurationRole, duration);
+  row->setData(kOriginRole, QString());
+  row->setData(Qt::UserRole, path);
+  row->setToolTip(path);
+  if (queueCurrentDelegate_ != nullptr) queueCurrentDelegate_->setTrackCount(trackCount);
+  if (queueCurrent_->isHidden()) queueCurrent_->show();
+  queueCurrent_->viewport()->update();
+  updateFocusStyle();
+}
+
+void QueueController::updateFocusStyle() {
+  if (queueBox_ == nullptr) return;
+  const QWidget* focus = QApplication::focusWidget();
+  const bool focused = focus != nullptr && queueBox_->isAncestorOf(focus);
+  const QString wanted = focused ? QStringLiteral("true") : QStringLiteral("false");
+  if (queueBox_->property("focused").toString() == wanted) return;
+  queueBox_->setProperty("focused", wanted);
+  queueBox_->style()->unpolish(queueBox_);
+  queueBox_->style()->polish(queueBox_);
+  queueBox_->update();
 }
 
 void QueueController::enqueuePaths(const QStringList& paths, int origin, const std::string& seed) {

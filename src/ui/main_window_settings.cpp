@@ -443,6 +443,19 @@ void MainWindow::loadSettings() {
         for (const QueueEntry& entry : queueController_->pathQueue_) {
           if (entry.origin == 2) libraryController_->stationPlayed_.insert(entry.path);
         }
+        // O histórico escolhido pela estação vai além da fila: sem isto, o que já tocou
+        // antes de fechar (e não está mais enfileirado) volta a ser candidato na sessão
+        // seguinte, e a rádio repete a sequência depois de algumas faixas.
+        const QString playedJson = settings.value(QStringLiteral("station/played")).toString();
+        if (!playedJson.isEmpty()) {
+          const QJsonDocument playedDoc = QJsonDocument::fromJson(playedJson.toUtf8());
+          if (playedDoc.isArray()) {
+            for (const QJsonValue& value : playedDoc.array()) {
+              const QString path = value.toString();
+              if (!path.isEmpty()) libraryController_->stationPlayed_.insert(path.toStdString());
+            }
+          }
+        }
       }
     }
     // Faixa atual fora da playlist (rádio ou fila): não está em playlist/items nem em
@@ -663,14 +676,22 @@ void MainWindow::saveSettings() {
         settings.setValue(QStringLiteral("station/kind"),
                           libraryController_->stationHumor_ ? QStringLiteral("humor") : QStringLiteral("radio"));
         settings.setValue(QStringLiteral("station/seed"), libraryController_->stationSeedPath_);
+        QJsonArray played;
+        for (const std::string& path : libraryController_->stationPlayed_) {
+          played.append(QString::fromStdString(path));
+        }
+        settings.setValue(QStringLiteral("station/played"),
+                          QString::fromUtf8(QJsonDocument(played).toJson(QJsonDocument::Compact)));
       } else {
         settings.remove(QStringLiteral("station/kind"));
         settings.remove(QStringLiteral("station/seed"));
+        settings.remove(QStringLiteral("station/played"));
       }
     } else {
       settings.remove(QStringLiteral("queue/items"));
       settings.remove(QStringLiteral("station/kind"));
       settings.remove(QStringLiteral("station/seed"));
+      settings.remove(QStringLiteral("station/played"));
     }
     // Faixa atual fora da playlist (rádio/fila): a próxima sessão a carrega em pausa, em
     // vez de começar pela próxima da fila. Perto do fim (menos de 15 s para terminar) a

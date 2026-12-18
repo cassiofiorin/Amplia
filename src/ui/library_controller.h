@@ -116,7 +116,8 @@ class LibraryController final {
 
   QString stationSeedPath_;
 
-  /// Faixas já escolhidas pela estação nesta sessão (evita repetir enquanto há inéditas).
+  /// Faixas já escolhidas pela estação (evita repetir enquanto há inéditas); persiste
+  /// entre sessões para a rádio não recomeçar a mesma sequência ao reabrir o app.
   std::unordered_set<std::string> stationPlayed_;
 
   /// Humor aplicado (não o rascunho dos sliders): ponto, léxico do preset e mistura.

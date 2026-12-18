@@ -1050,13 +1050,51 @@ void MainWindow::buildUi() {
   queueController_->queueHeader_->setStyleSheet(QStringLiteral("color: %1;").arg(wamp::ui::activeTheme().windowText.name()));
   queueLayout->addWidget(queueController_->queueHeader_);
 
-  queueController_->queueList_ = new QueueWidget(queueController_->queuePanel_);
+  // A linha da faixa atual fica no mesmo bloco visual da fila, mas fora dela: não entra
+  // em pathQueue_, não conta no cabeçalho e não é tocada/limpa/reordenada com a fila.
+  const int rowHeight = std::max(18, playlistController_->list_->fontMetrics().height() + 8);
+  const int currentRowHeight = std::max(18, playlistController_->list_->fontMetrics().height() + 6);
+  queueController_->queueBox_ = new QFrame(queueController_->queuePanel_);
+  queueController_->queueBox_->setObjectName(QStringLiteral("queueBox"));
+  queueController_->queueBox_->setProperty("focused", false);
+  auto* queueBoxLayout = new QVBoxLayout(queueController_->queueBox_);
+  queueBoxLayout->setContentsMargins(0, 0, 0, 0);
+  queueBoxLayout->setSpacing(0);
+
+  queueController_->queueCurrent_ = new QListWidget(queueController_->queueBox_);
+  queueController_->queueCurrent_->setObjectName(QStringLiteral("queueCurrent"));
+  queueController_->queueCurrent_->setSelectionMode(QAbstractItemView::NoSelection);
+  queueController_->queueCurrent_->setFocusPolicy(Qt::ClickFocus);
+  queueController_->queueCurrent_->setFrameShape(QFrame::NoFrame);
+  queueController_->queueCurrent_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  queueController_->queueCurrent_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  queueController_->queueCurrent_->setDragEnabled(false);
+  queueController_->queueCurrent_->setAcceptDrops(false);
+  queueController_->queueCurrent_->viewport()->setAcceptDrops(false);
+  queueController_->queueCurrent_->setDropIndicatorShown(false);
+  queueController_->queueCurrent_->setDragDropMode(QAbstractItemView::NoDragDrop);
+  queueController_->queueCurrent_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  queueController_->queueCurrent_->setContextMenuPolicy(Qt::PreventContextMenu);
+  queueController_->queueCurrent_->setFont(playlistController_->list_->font());
+  queueController_->queueCurrent_->setFixedHeight(currentRowHeight);
+  auto* currentRow = new QListWidgetItem(queueController_->queueCurrent_);
+  currentRow->setFlags(Qt::ItemIsEnabled);
+  currentRow->setData(kNowPlayingRole, 1);
+  queueController_->queueCurrent_->setCurrentRow(0);
+  queueController_->queueCurrentDelegate_ = new PlaylistDelegate(queueController_->queueCurrent_);
+  queueController_->queueCurrentDelegate_->setTrackCount(1);
+  queueController_->queueCurrent_->setItemDelegate(queueController_->queueCurrentDelegate_);
+  queueController_->queueCurrent_->installEventFilter(this);
+  queueController_->queueCurrent_->viewport()->installEventFilter(this);
+  queueController_->queueCurrent_->hide();
+  queueBoxLayout->addWidget(queueController_->queueCurrent_);
+
+  queueController_->queueList_ = new QueueWidget(queueController_->queueBox_);
   queueController_->queueList_->setObjectName(QStringLiteral("queueList"));
   queueController_->queueList_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   queueController_->queueList_->setSelectionMode(QAbstractItemView::SingleSelection);
   // Sem teto: a altura quem decide é o divisor. O piso de cinco linhas garante que dá para
   // ler e rolar a fila sem arrastar nada primeiro.
-  const int rowHeight = std::max(18, playlistController_->list_->fontMetrics().height() + 8);
   queueController_->queueList_->setMinimumHeight(rowHeight * 5);
   playlistController_->list_->setMinimumHeight(rowHeight * 5);
   queueController_->queueList_->setDragEnabled(true);
@@ -1098,12 +1136,16 @@ void MainWindow::buildUi() {
   // A fila também recebe arrasto: soltar aqui enfileira com origem "BIBLIOTECA".
   queueController_->queueList_->setAcceptDrops(true);
   queueController_->queueList_->viewport()->setAcceptDrops(true);
-  queueLayout->addWidget(queueController_->queueList_);
+  queueBoxLayout->addWidget(queueController_->queueList_);
+  queueLayout->addWidget(queueController_->queueBox_);
   queueController_->queuePanel_->hide();
   queueController_->queuePanelUserHidden_ = true;
   split_->addWidget(queueController_->queuePanel_);
-  queueController_->queuePanel_->setMinimumHeight(rowHeight * 5 + queueController_->queueHeader_->sizeHint().height() + 8);
+  queueController_->queuePanel_->setMinimumHeight(rowHeight * 6 + queueController_->queueHeader_->sizeHint().height() + 16);
   connect(split_, &QSplitter::splitterMoved, this, [this] { scheduleSettingsSave(); });
+  connect(qApp, &QApplication::focusChanged, this, [this] {
+    if (queueController_ != nullptr) queueController_->updateFocusStyle();
+  });
 
   // Ações com atalho vivem num lugar só: dois QAction com o mesmo atalho fariam o Qt
   // reclamar de atalho ambíguo. Topo e rodapé apontam para as mesmas instâncias.

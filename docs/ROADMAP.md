@@ -5,8 +5,8 @@ toca de ponta a ponta — nada de três frentes abertas ao mesmo tempo.
 
 Cada fase concluída publica uma versão com **todos os formatos de empacotamento** disponíveis
 naquele momento (D-130). No Linux são cinco — Flatpak, AppImage, `.deb`, `.rpm` e portátil
-`.tar.gz` (desde a 1.3.2); o Windows entrou na 1.3.2 com instalador e portátil, e a 1.3.3
-(15/12) saiu só no Linux — o Windows entra em janela, não a cada mudança (item 10 dos
+`.tar.gz` (desde a 1.3.2); o Windows entrou na 1.3.2 com instalador e portátil, e as 1.3.3
+(15/12) e 1.4.0 (17/12) saíram só no Linux — o Windows entra em janela, não a cada mudança (item 10 dos
 `PRINCIPIOS.md`). O que resta do R2.1 é o AUR, o Flathub, a importação de dados do Flatpak e
 a release única pelo CI (R2.1h).
 

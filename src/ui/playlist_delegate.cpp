@@ -60,12 +60,13 @@ void PlaylistDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
   painter->setClipRect(opt.rect);
 
   const bool selected = opt.state & QStyle::State_Selected;
+  const bool nowPlaying = index.data(kNowPlayingRole).toInt() != 0;
 
   // Número da faixa, à direita do gutter para as unidades ficarem alinhadas.
   const QRect numberRect(opt.rect.left() + 4, opt.rect.top(), gutter - 12, opt.rect.height());
-  painter->setPen(selected ? numberColorSelected : numberColorOpt);
+  painter->setPen(selected ? numberColorSelected : (nowPlaying ? th.accent : numberColorOpt));
   painter->drawText(numberRect, Qt::AlignRight | Qt::AlignVCenter,
-                    QString::number(index.row() + 1));
+                    nowPlaying ? QStringLiteral("\u25b6") : QString::number(index.row() + 1));
 
   // Rótulo: elide no meio para preservar "Artista" e o fim do título.
   const int originExtra = index.data(kOriginRole).toString().isEmpty() ? 0 : originWidth;

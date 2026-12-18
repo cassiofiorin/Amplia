@@ -15,6 +15,10 @@ inline constexpr int kMissingRole = Qt::UserRole + 4;
 /// fila usa o mesmo delegate da playlist e mostra a origem antes do tempo.
 inline constexpr int kOriginRole = Qt::UserRole + 5;
 
+/// Role com 1 na linha de "tocando agora" exibida acima da fila: o gutter mostra ▶
+/// em vez do número da posição. A linha é representação, não um item de pathQueue_.
+inline constexpr int kNowPlayingRole = Qt::UserRole + 6;
+
 /// Desenha a linha da playlist em colunas: número da faixa num gutter à esquerda,
 /// título no meio (elidido), duração alinhada à direita e, colado na borda, o número
 /// da posição na fila quando a faixa está enfileirada.

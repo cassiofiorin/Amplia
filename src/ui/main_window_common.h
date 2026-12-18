@@ -84,6 +84,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QFrame>
+#include <QStyle>
 #include <QLocale>
 #include <QMenu>
 #include <QInputDialog>

@@ -128,6 +128,16 @@ void MainWindow::openFileInfo() {
       return;
     }
   }
+  if (queueController_->queueCurrent_ != nullptr) {
+    QListWidget* current = queueController_->queueCurrent_;
+    const bool currentFocused =
+        focus == current || focus == current->viewport() || current->hasFocus();
+    const wamp::TrackInfo track = engine_->track();
+    if (currentFocused && !track.path.empty()) {
+      openFileInfoFor(QString::fromStdString(track.path));
+      return;
+    }
+  }
   if (playlistController_->playlist_->empty()) {
     statusBar()->showMessage(tr("Nada para mostrar: a playlist está vazia"), 3000);
     return;

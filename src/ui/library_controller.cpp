@@ -760,6 +760,7 @@ void LibraryController::startHumorStation(bool autoplay) {
     w_->queueController_->refreshQueuePanel();
   }
   const QString preset = library_ != nullptr ? library_->humorPresetName() : QString();
+  w_->scheduleSettingsSave();
   w_->statusBar()->showMessage(MainWindow::tr("Estação de humor: %1 faixa(s) · %2")
                                .arg(picked.size())
                                .arg(preset.isEmpty() ? MainWindow::tr("humor") : preset),
@@ -961,6 +962,7 @@ void LibraryController::maybeReplenishStation() {
     stationPlayed_.insert(path);
     w_->queueController_->pathQueue_.push_back({path, 2, mix.track.path});
   }
+  w_->scheduleSettingsSave();
   w_->queueController_->refreshQueuePanel();
   w_->statusBar()->showMessage(MainWindow::tr("Estação reposta: %1 faixa(s) a caminho").arg(picked.size()), 3000);
 }
@@ -1006,6 +1008,7 @@ void LibraryController::startRadioStation(const QString& seedPath, bool autoplay
     w_->queueController_->queuePanelUserHidden_ = false;
     w_->queueController_->refreshQueuePanel();
   }
+  w_->scheduleSettingsSave();
   w_->statusBar()->showMessage(autoplay ? MainWindow::tr("Estação local: %1 faixa(s) a partir de “%2”")
                                           .arg(picked.size())
                                           .arg(MainWindow::tr("Mix pessoal"))
@@ -1021,6 +1024,7 @@ void LibraryController::playFromLibrary(const QString& path) {
   // "a estação repõe" deixaria de ser verdade.
   stationRunning_ = false;
   stationPlayed_.clear();
+  w_->scheduleSettingsSave();
   w_->playlistController_->addPaths({path});
   w_->playIndex(w_->playlistController_->list_->count() - 1);
   w_->playlistController_->setPlaylistVisible(true);

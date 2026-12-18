@@ -57,6 +57,12 @@ The `Fila (N) ⌄` button opens and closes the panel. Each row says where the tr
 app stores the list and the origins, and on the next start it comes back — paused, on the
 same track, so you decide when to continue.
 
+While a track is playing (or paused), it appears on its own line at the top of the queue
+block, marked with ▶, so you can see what is playing without looking in the playlist.
+That line is display only: it is not counted in *Queue (N)*, is not played, removed or
+reordered with the queue, and goes away when playback stops or the track ends. On it,
+`Alt+3` shows the file information; no other actions apply.
+
 Rejecting a radio track (removing it from the queue) is information: it feeds the history
 the station uses to avoid what you did not want to hear.
 

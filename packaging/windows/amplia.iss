@@ -1,8 +1,8 @@
-﻿; Instalador do Amplia para Windows (Inno Setup 6).
+; Instalador do Amplia para Windows (Inno Setup 6).
 ;
 ; O conteúdo de {#SourceDir} é a pasta que o build deixa pronta (executável + as DLLs
 ; que o windeployqt copiou). Gerar com:
-;   iscc /DMyAppVersion=1.3.3 /DSourceDir=...\dist\windows\Amplia packaging\windows\amplia.iss
+;   iscc /DMyAppVersion=1.4.0 /DSourceDir=...\dist\windows\Amplia packaging\windows\amplia.iss
 ;
 ; Instalação por usuário (PrivilegesRequired=lowest): sem UAC nenhum. É o que permite o
 ; atualizador do próprio app trocar os arquivos sem pedir senha — em Program Files

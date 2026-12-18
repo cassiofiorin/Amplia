@@ -30,12 +30,14 @@ O código foi escrito em parceria com um agente de IA (DeepSeek, através do Dee
 
 ## Estado
 
-**Versão 1.3.3 (`v1.3.3`)** — os cinco pacotes Linux (AppImage, `.deb`, `.rpm`, portátil
-`.tar.gz` e Flatpak), com os controladores da janela extraídos (`MainWindow` dividido em
-arquivos menores, sem mudança de comportamento) e os ajustes da auditoria. **A versão do
-Windows não foi coberta nesta vez**: o Windows segue na **1.3.2**, com instalador e portátil
-(o build do Windows entra em janela, não a cada mudança — item 10 dos
+**Versão 1.4.0 (`v1.4.0`)** — os cinco pacotes Linux (AppImage, `.deb`, `.rpm`, portátil
+`.tar.gz` e Flatpak), com os atalhos clássicos do Winamp, os marcadores, a faixa atual no
+topo da fila e a Rádio local que lembra o que já tocou. **A versão do Windows não foi
+coberta nesta vez**: o Windows segue na **1.3.2**, com instalador e portátil (o build do
+Windows entra em janela, não a cada mudança — item 10 dos
 [princípios](docs/PRINCIPIOS.md)).
+
+**1.3.3** — controladores do `MainWindow` extraídos, janela dividida em arquivos menores e ajustes da auditoria; cinco pacotes Linux (Windows não coberto).
 
 **1.3.2** — pacotes Linux, instalador e portátil do **Windows**, atualizações dentro do app
 (Ajuda ▸ "Verificar atualizações…") e a varredura que completa a biblioteca.
@@ -93,7 +95,7 @@ publicação no Flathub, o AUR, a importação de dados do Flatpak e a release �
 | F5 | Análises compartilhadas: BPM e tom por obra, exportar, pré-visualizar, importar e desfazer | **concluída** |
 | F13 (era F6) | Perfis compartilhados: humor, mistura e léxico com nome e autor (condicional à adesão) | aguardando uso |
 | F6c | Documentação pública (este README bilíngue, `NOTICE`) | **concluída** |
-| R2.1 (era F7) | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Windows, Flathub e AUR | **em andamento** — os formatos Linux saem desde a 1.3.2; o Windows entrou na 1.3.2 e a 1.3.3 saiu só no Linux; faltam AUR, Flathub, importar dados do Flatpak e a release única pelo CI (R2.1h) |
+| R2.1 (era F7) | Empacotamento e alcance: AppImage, `.deb`, `.rpm`, portátil, Windows, Flathub e AUR | **em andamento** — os formatos Linux saem desde a 1.3.2; o Windows entrou na 1.3.2; as 1.3.3 e 1.4.0 saíram só no Linux; faltam AUR, Flathub, importar dados do Flatpak e a release única pelo CI (R2.1h) |
 | F12 (era F8) | Skins clássicas `.wsz` (a comunidade pode assumir) | fim da fila |
 | F11 (era F9) | Plugins `.so` (DSP/visualização) | adiada |
 | F2D.1 | Acoplamento de janelas (só X11) | avaliado, não planejado |
@@ -112,11 +114,12 @@ publicação no Flathub, o AUR, a importação de dados do Flatpak e a release �
 | 1.3.0 | Análises compartilhadas: exportar, pré-visualizar, importar e desfazer | superada pela 1.3.1 |
 | 1.3.1 | Avaliação ao alcance do rodapé, critério único com link explicativo, degradê no espectro e fila com divisor | superada pela 1.3.2 |
 | 1.3.2 | Pacotes Linux (AppImage, `.deb`, `.rpm`, portátil `.tar.gz`, Flatpak), instalador e portátil do Windows, atualizações dentro do app | superada pela 1.3.3 |
-| 1.3.3 | Controladores do `MainWindow` extraídos, janela dividida em arquivos e ajustes da auditoria; cinco pacotes Linux (Windows não coberto nesta versão) | **atual** |
+| 1.3.3 | Controladores do `MainWindow` extraídos, janela dividida em arquivos e ajustes da auditoria; cinco pacotes Linux (Windows não coberto nesta versão) | superada pela 1.4.0 |
+| 1.4.0 | Atalhos clássicos, marcadores, faixa atual na fila e Rádio local que lembra o histórico; cinco pacotes Linux (Windows não coberto nesta versão) | **atual** |
 
 Cada fase concluída sai numa versão com os formatos de empacotamento disponíveis — e o
-Windows entra em janela (item 10 dos princípios), não a cada mudança: a 1.3.3 não foi coberta
-no Windows. No Linux são cinco: Flatpak (o de suporte), AppImage, `.deb`, `.rpm` e o portátil
+Windows entra em janela (item 10 dos princípios), não a cada mudança: as 1.3.3 e 1.4.0 não
+foram cobertas no Windows. No Linux são cinco: Flatpak (o de suporte), AppImage, `.deb`, `.rpm` e o portátil
 `.tar.gz`; no Windows, desde a 1.3.2, há o instalador `.exe` e o portátil `.zip`. O Flathub,
 o AUR, a importação de dados do Flatpak e a release única pelo CI são o que resta da R2.1.
 
@@ -127,20 +130,20 @@ plano em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 ## Instalar o pacote pronto
 
 Cada release Linux traz os cinco pacotes; o Windows, desde a 1.3.2, tem instalador e portátil
-(a 1.3.3 não foi coberta no Windows). O Flatpak
+(as 1.3.3 e 1.4.0 não foram cobertas no Windows). O Flatpak
 (`Amplia-<versão>-x86_64.flatpak`) é o formato de suporte do projeto: roda no runtime do KDE,
 que o próprio `flatpak` baixa do Flathub na primeira instalação, e é o caminho normal no
 Bazzite e no Fedora Atomic. Os outros quatro do Linux são autossuficientes — levam Qt, FFmpeg
 e TagLib dentro — e servem para qualquer distribuição com glibc 2.36 ou mais nova, sem Flatpak
 instalado. Os dois do Windows (instalador e `.zip` portátil) são os da 1.3.2.
 
-Nos exemplos abaixo, troque `1.3.3` pela versão que você quer baixar.
+Nos exemplos abaixo, troque `1.4.0` pela versão que você quer baixar.
 
 **Flatpak** (o formato de suporte):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.flatpak
-flatpak install --user ./Amplia-1.3.3-x86_64.flatpak
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.flatpak
+flatpak install --user ./Amplia-1.4.0-x86_64.flatpak
 flatpak run io.github.cassiofiorin.Amplia
 ```
 
@@ -153,8 +156,8 @@ sobrevivem à atualização.
 `/usr/bin/amplia`):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.deb
-sudo apt install ./Amplia-1.3.3-x86_64.deb
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.deb
+sudo apt install ./Amplia-1.4.0-x86_64.deb
 ```
 
 > O `apt` pode mostrar uma nota de que o arquivo não pôde ser lido pelo usuário
@@ -166,27 +169,27 @@ sudo apt install ./Amplia-1.3.3-x86_64.deb
 **Fedora, Bazzite e derivados do RPM** (`.rpm`, mesmo layout do `.deb`):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.rpm
-sudo dnf install ./Amplia-1.3.3-x86_64.rpm
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.rpm
+sudo dnf install ./Amplia-1.4.0-x86_64.rpm
 ```
 
 **AppImage** (um arquivo só, roda de qualquer pasta):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.AppImage
-chmod +x Amplia-1.3.3-x86_64.AppImage
-./Amplia-1.3.3-x86_64.AppImage
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.AppImage
+chmod +x Amplia-1.4.0-x86_64.AppImage
+./Amplia-1.4.0-x86_64.AppImage
 ```
 
 **Portátil** (`.tar.gz`, para descompactar onde quiser — inclusive pendrive):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.tar.gz
-tar xf Amplia-1.3.3-x86_64.tar.gz -C ~/Apps
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.tar.gz
+tar xf Amplia-1.4.0-x86_64.tar.gz -C ~/Apps
 ~/Apps/Amplia/AppRun
 ```
 
-**Windows** (Windows 10/11 x64; instalador por usuário, sem UAC, ou o `.zip` portátil — arquivos da **1.3.2**, a última versão com build do Windows; a 1.3.3 não foi coberta):
+**Windows** (Windows 10/11 x64; instalador por usuário, sem UAC, ou o `.zip` portátil — arquivos da **1.3.2**, a última versão com build do Windows; as 1.3.3 e 1.4.0 não foram cobertas):
 
 ```powershell
 # instalador (Inno Setup, instala em %LOCALAPPDATA%\Programs\Amplia)
@@ -796,11 +799,14 @@ and this README are mine. The record of how the project was built is in
 
 ## Status
 
-**Version 1.3.3 (`v1.3.3`)** — the five Linux packages (AppImage, `.deb`, `.rpm`, portable
-`.tar.gz` and Flatpak), with the window controllers extracted (`MainWindow` split into smaller
-files, no behaviour change) and the audit fixes. **The Windows build was not covered this
-time**: Windows stays on **1.3.2**, with the installer and portable zip (the Windows build
-ships in batches, not on every change — item 10 of the [principles](docs/PRINCIPIOS.md)).
+**Version 1.4.0 (`v1.4.0`)** — the five Linux packages (AppImage, `.deb`, `.rpm`, portable
+`.tar.gz` and Flatpak), with the classic Winamp shortcuts, bookmarks, the current track at
+the top of the queue and a local Radio that remembers what has already played. **The Windows
+build was not covered this time**: Windows stays on **1.3.2**, with the installer and
+portable zip (the Windows build ships in batches, not on every change — item 10 of the
+[principles](docs/PRINCIPIOS.md)).
+
+**1.3.3** — `MainWindow` controllers extracted, window split into smaller files and audit fixes; five Linux packages (Windows not covered).
 
 **1.3.2** — Linux packages, the **Windows** installer and portable zip, updates from inside
 the app (Help ▸ "Check for updates…") and the sweep that completes the library.
@@ -858,7 +864,7 @@ the Flathub listing, the AUR, importing Flatpak data and the single-release CI p
 | F5 | Shared analysis: BPM and key per work, export, preview, import and undo | **done** |
 | F13 (was F6) | Shared profiles: mood, blend and lexicon with a name and an author (conditional on adoption) | waiting for use |
 | F6c | Public documentation (this bilingual README, `NOTICE`) | **done** |
-| R2.1 (was F7) | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Windows, Flathub and AUR | **in progress** — the Linux formats ship since 1.3.2; Windows shipped in 1.3.2 and 1.3.3 was Linux-only; AUR, Flathub, importing Flatpak data and the single-release CI pipeline (R2.1h) remain |
+| R2.1 (was F7) | Packaging and reach: AppImage, `.deb`, `.rpm`, portable tarball, Windows, Flathub and AUR | **in progress** — the Linux formats ship since 1.3.2; Windows shipped in 1.3.2; 1.3.3 and 1.4.0 were Linux-only; AUR, Flathub, importing Flatpak data and the single-release CI pipeline (R2.1h) remain |
 | F12 (was F8) | Classic `.wsz` skins (the community may take it) | end of the line |
 | F11 (was F9) | `.so` plugins (DSP/visualization) | deferred |
 | F2D.1 | Window snapping (X11 only) | evaluated, not planned |
@@ -877,11 +883,12 @@ the Flathub listing, the AUR, importing Flatpak data and the single-release CI p
 | 1.3.0 | Shared analyses: export, preview, import and undo | superseded by 1.3.1 |
 | 1.3.1 | Evaluation reachable from the footer, one criterion with an explanatory link, spectrum gradient and a resizable queue | superseded by 1.3.2 |
 | 1.3.2 | Linux packages (AppImage, `.deb`, `.rpm`, portable `.tar.gz`, Flatpak), Windows installer and portable zip, updates from inside the app | superseded by 1.3.3 |
-| 1.3.3 | `MainWindow` controllers extracted, window split into files and audit fixes; five Linux packages (Windows not covered in this release) | **current** |
+| 1.3.3 | `MainWindow` controllers extracted, window split into files and audit fixes; five Linux packages (Windows not covered in this release) | superseded by 1.4.0 |
+| 1.4.0 | Classic shortcuts, bookmarks, current track in the queue and a local Radio that remembers its history; five Linux packages (Windows not covered in this release) | **current** |
 
 Every finished phase ships a version with the packaging formats available at the time — and
-Windows ships in batches (item 10 of the principles), not on every change: 1.3.3 did not cover
-Windows. On Linux there are five: Flatpak (the supported one), AppImage, `.deb`, `.rpm` and the
+Windows ships in batches (item 10 of the principles), not on every change: 1.3.3 and 1.4.0
+did not cover Windows. On Linux there are five: Flatpak (the supported one), AppImage, `.deb`, `.rpm` and the
 portable `.tar.gz`; on Windows, since 1.3.2, the installer `.exe` and the portable `.zip`.
 Flathub, the AUR, importing Flatpak data and the single-release CI pipeline are what is left
 of R2.1.
@@ -893,20 +900,20 @@ is detailed in [`docs/DECISIONS.md`](docs/DECISIONS.md) and the plan in
 ## Installing the ready-made package
 
 Every Linux release carries the five packages; Windows, since 1.3.2, has the installer and the
-portable zip (1.3.3 did not cover Windows). The Flatpak
+portable zip (1.3.3 and 1.4.0 did not cover Windows). The Flatpak
 (`Amplia-<version>-x86_64.flatpak`) is the supported format: it runs on the KDE runtime, which
 `flatpak` itself downloads from Flathub on the first install, and it is the normal path on
 Bazzite and Fedora Atomic. The other four Linux files are self-contained — they bring Qt,
 FFmpeg and TagLib inside — and serve any distribution with glibc 2.36 or newer, no Flatpak
 needed. The two Windows files (installer and portable `.zip`) are the 1.3.2 ones.
 
-In the examples below, replace `1.3.3` with the version you want to download.
+In the examples below, replace `1.4.0` with the version you want to download.
 
 **Flatpak** (the supported format):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.flatpak
-flatpak install --user ./Amplia-1.3.3-x86_64.flatpak
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.flatpak
+flatpak install --user ./Amplia-1.4.0-x86_64.flatpak
 flatpak run io.github.cassiofiorin.Amplia
 ```
 
@@ -918,8 +925,8 @@ preferences) lives in `~/.var/app/io.github.cassiofiorin.Amplia/` and survives u
 `/usr/bin/amplia`):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.deb
-sudo apt install ./Amplia-1.3.3-x86_64.deb
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.deb
+sudo apt install ./Amplia-1.4.0-x86_64.deb
 ```
 
 > `apt` may note that the file could not be read by the `_apt` user and that this
@@ -931,27 +938,27 @@ sudo apt install ./Amplia-1.3.3-x86_64.deb
 **Fedora, Bazzite and RPM derivatives** (`.rpm`, same layout as the `.deb`):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.rpm
-sudo dnf install ./Amplia-1.3.3-x86_64.rpm
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.rpm
+sudo dnf install ./Amplia-1.4.0-x86_64.rpm
 ```
 
 **AppImage** (a single file, runs from any folder):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.AppImage
-chmod +x Amplia-1.3.3-x86_64.AppImage
-./Amplia-1.3.3-x86_64.AppImage
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.AppImage
+chmod +x Amplia-1.4.0-x86_64.AppImage
+./Amplia-1.4.0-x86_64.AppImage
 ```
 
 **Portable** (`.tar.gz`, unpack anywhere — a USB stick included):
 
 ```bash
-curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.3.3/Amplia-1.3.3-x86_64.tar.gz
-tar xf Amplia-1.3.3-x86_64.tar.gz -C ~/Apps
+curl -LO https://github.com/cassiofiorin/Amplia/releases/download/v1.4.0/Amplia-1.4.0-x86_64.tar.gz
+tar xf Amplia-1.4.0-x86_64.tar.gz -C ~/Apps
 ~/Apps/Amplia/AppRun
 ```
 
-**Windows** (Windows 10/11 x64; per-user installer without UAC, or the portable `.zip` — files from **1.3.2**, the last release with a Windows build; 1.3.3 did not cover it):
+**Windows** (Windows 10/11 x64; per-user installer without UAC, or the portable `.zip` — files from **1.3.2**, the last release with a Windows build; 1.3.3 and 1.4.0 did not cover it):
 
 ```powershell
 # installer (Inno Setup, installs to %LOCALAPPDATA%\Programs\Amplia)

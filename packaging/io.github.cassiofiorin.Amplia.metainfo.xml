@@ -81,6 +81,19 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.4.0" date="2026-12-17">
+      <description>
+        <p>Classic Winamp shortcuts, bookmarks and a local radio that remembers what it played.</p>
+        <ul>
+          <li>Jump to time with Ctrl+J, number keys jump to 10%–100%, J and Num . open Jump to File, Ctrl+Z/Ctrl+B go to the start/end of the list, Alt+arrows move playlist tracks and Ctrl+F/Ctrl+V open the folder and stop-after.</li>
+          <li>Bookmarks: Ctrl+Alt+B marks the current position, Ctrl+Alt+I manages them and Alt+I marks selected playlist tracks.</li>
+          <li>The current track appears as a separate line at the top of the queue, with Alt+3 for its metadata.</li>
+          <li>The local radio keeps its played history between sessions and gapless playback now updates play counts, avoiding repeated sequences.</li>
+          <li>Focus and session fixes: Delete acts only in the focused list, arrow keys follow the playlist, queue and library, Play from Idle starts from the queue, and the current radio track survives a restart.</li>
+          <li>The Windows build was not covered in this release; Windows stays on 1.3.2.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.3" date="2026-12-15">
       <description>
         <p>Window controllers out of the main file, and the five Linux packages.</p>

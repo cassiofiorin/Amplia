@@ -136,6 +136,9 @@ void MainWindow::applyGaplessTrackChange(const QString& path) {
     if (cache_) cache_->store(track);
     updateArtwork(track);
     beginScrobble(track);
+    // A emenda pelo gapless não passa por openPath(); sem armar aqui, a faixa fica fora
+    // das estatísticas e do histórico recente que a rádio usa para escolher.
+    armPlaycount(track.path);
   }
   scanner_->enqueue(native);
   updateNextUp();
@@ -873,6 +876,7 @@ void MainWindow::refresh() {
   const QString playing = QString::fromStdString(engine_->track().path);
   if (libraryController_->library_) libraryController_->library_->setPlayingPath(playing);
   if (jumpDialog_ != nullptr) jumpDialog_->setPlayingPath(playing);
+  if (queueController_ != nullptr) queueController_->refreshNowPlaying();
   const wamp::PlaybackState state = engine_->state();
   // Play e pause são botões separados, como na skin clássica; o aceso mostra o estado.
   playButton_->setChecked(state == wamp::PlaybackState::Playing);

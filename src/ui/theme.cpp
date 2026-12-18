@@ -426,9 +426,14 @@ QString styleSheet(const Theme& t) {
   // Playlist e fila mostram com borda qual delas tem o foco: 2 px na cor de destaque
   // quando focada, um traço discreto quando não (D-177 / item 49 do BACKLOG).
   const QString idleBorder = hex(mixColor(t.border, t.listBg, 0.75));
-  s += "QListWidget#playlistList, QListWidget#queueList { border: 2px solid " % idleBorder % "; }\n";
-  s += "QListWidget#playlistList:focus, QListWidget#queueList:focus { border: 2px solid " %
-       hex(t.accent) % "; }\n";
+  s += "QListWidget#playlistList { border: 2px solid " % idleBorder % "; }\n";
+  s += "QListWidget#playlistList:focus { border: 2px solid " % hex(t.accent) % "; }\n";
+  // A fila ganhou a linha "tocando agora" dentro do mesmo bloco: a borda de foco é do
+  // contêiner, não de cada lista, para as duas parecerem uma única área (item 62).
+  s += "QFrame#queueBox { background: " % hex(t.listBg) % "; border: 2px solid " % idleBorder %
+       "; }\n";
+  s += "QFrame#queueBox[focused=\"true\"] { border: 2px solid " % hex(t.accent) % "; }\n";
+  s += "QListWidget#queueList, QListWidget#queueCurrent { border: none; background: transparent; }\n";
   s += "QStatusBar { color: " % hex(t.textMuted) % "; font-size: 11px; }\n";
   s += "QTabWidget::pane { border: 1px solid " % hex(t.border) % "; }\n";
   s += "QTabBar::tab { background: " % hex(t.controlBg) % "; color: " % hex(t.windowText) %

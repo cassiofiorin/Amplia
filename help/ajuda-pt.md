@@ -56,6 +56,12 @@ O botão `Fila (N) ⌄` abre e fecha o painel. Cada linha diz de onde a faixa ve
 app guarda a lista e as origens, e na abertura seguinte ela volta — em pausa, na mesma
 faixa, para você decidir quando continuar.
 
+Quando há uma faixa tocando (ou em pausa), ela aparece numa linha própria no topo do
+bloco da fila, marcada com ▶, para você ver o que está tocando sem procurar na playlist.
+Essa linha é só representação: não entra em *Na fila (N)*, não é tocada, removida nem
+reordenada com a fila, e some quando a reprodução para ou a faixa termina. Nela,
+`Alt+3` mostra as informações do arquivo; não há outras ações.
+
 Recusar uma faixa da rádio (tirar da fila) é uma informação: ela alimenta o histórico que
 a estação usa para não repetir o que você não quis ouvir.
 

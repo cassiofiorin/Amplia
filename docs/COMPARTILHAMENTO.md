@@ -251,7 +251,7 @@ e a lista de artistas que dá a semelhança real. Nada de data de reprodução o
 
 ```tsv
 # amplia gosto/v1
-# id 9f2c1a7b4e6d0c83	mes 2026-12	app 1.3.3
+# id 9f2c1a7b4e6d0c83	mes 2026-12	app 1.4.0
 total	reproducoes	4521
 total	pulos	137
 total	horas	320
